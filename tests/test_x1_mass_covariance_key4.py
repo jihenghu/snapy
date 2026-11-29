@@ -8,7 +8,10 @@ Fields vary along x1 only (reflecting walls, w = 1e-4 sin(pi x), x2 periodic); e
 hydro_u and the stored x1 flux F1 is compared with the exact point flux at faces 4 clear of the walls.
   1. key 4, option on: the energy row converges at order >= 4.5 on nx1 32, 64, 128, error <= 2e-9 at 128
      (applied twice it falls to order 2.7, 8.1e-9);
-  2. key 2, option on: the x1 mass and energy errors equal the values recorded before this change (1e-13).
+  2. key 2, option on: the x1 mass and energy errors equal the values recorded before this change to 1e-13 of
+     the row's acoustic flux scale, max rho c (mass) and max (E + p) c (energy) over the checked faces: the
+     round-off of an x1 flux is set by rho c (the solver's interface velocity comes from p jumps over rho c),
+     not by the small error itself, so this is platform-robust and still catches any change above 1e-13.
 
   python test_x1_mass_covariance_key4.py
 """
@@ -28,7 +31,7 @@ MIN_ORDER, MAX_ERR = 4.5, 2.e-9
 KEY2 = {32: (3.5662005420946893e-07, 1.181152887927417e-06),
         64: (1.1224457572520672e-08, 3.9494598527502786e-08),
         128: (2.596517338790893e-09, 1.239150204904063e-09)}
-KEY2_TOL = 1.e-13
+KEY2_TOL = 1.e-13  # times the row's acoustic flux scale (see 2. above)
 TWO_PI = 2. * math.pi
 
 
@@ -94,8 +97,10 @@ def errors(n1, key):
     rf, pf, wf = rho(xf), pres(xf), wvel(xf)
     exact_mass, exact_energy = rf * wf, (pf / 0.4 + 0.5 * rf * wf * wf + pf) * wf
     faces = slice(NG + SKIP, nc1 - NG - SKIP + 1)
+    c = np.sqrt(1.4 * pf / rf)
     return (float(np.abs(F1[kIDN][faces] - exact_mass[faces]).max()),
-            float(np.abs(F1[kIPR][faces] - exact_energy[faces]).max()))
+            float(np.abs(F1[kIPR][faces] - exact_energy[faces]).max()),
+            float((rf * c)[faces].max()), float(((pf / 0.4 + pf) * c)[faces].max()))
 
 
 def main():
@@ -109,11 +114,12 @@ def main():
                         % (min(orders), MIN_ORDER, e4[-1], MAX_ERR, NX1[-1]))
     for n in NX1:
         got, ref = errors(n, 2), KEY2[n]
-        rel = max(abs(g - r) / r for g, r in zip(got, ref))
-        print("key 2, nx1 %d: mass %.16e energy %.16e (recorded rel diff %.1e)" % (n, got[0], got[1], rel),
+        dev = max(abs(g - r) / (KEY2_TOL * s) for g, r, s in zip(got[:2], ref, got[2:]))
+        print("key 2, nx1 %d: mass %.16e energy %.16e (deviation / bound %.1e)" % (n, got[0], got[1], dev),
               flush=True)
-        if rel > KEY2_TOL:
-            failures.append("key 2, nx1 %d: x1 errors moved by %.1e from the recorded values" % (n, rel))
+        if dev > 1.:
+            failures.append("key 2, nx1 %d: x1 errors moved by %.1e of the bound from the recorded values"
+                            % (n, dev))
     for f in failures:
         print("FAIL:", f)
     if failures:
