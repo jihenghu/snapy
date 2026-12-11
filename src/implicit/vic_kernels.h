@@ -60,11 +60,41 @@ DISPATCH_MACRO bool vic_skipped(char* const* p) {
   return static_cast<int32_t>(vic_op<T>(p, kVicStatus)[0]) & kVicSkipColumn;
 }
 
+//! dynamics/sound-reduction on cell i's 5x5 blocks: the linearised PVS
+//! operator (I/dt + P M) with P = I - alpha r g^T, g = dp/dU = (gamma - 1)
+//! (|v|^2/2, -v, 1) and r = dU/dp at fixed v, s = (1, v, H) / c^2 in the
+//! solve's (rho, m, E) rows, c^2 = gamma p / rho, H = |v|^2/2 + gamma/(gamma-1)
+//! p / rho (g . r = 1); the right-hand side is projected once before the solve
+template <typename T>
+DISPATCH_MACRO void vic_rsst_project(Eigen::Matrix<T, 5, 5>& a,
+                                     Eigen::Matrix<T, 5, 5>& b,
+                                     Eigen::Matrix<T, 5, 5>& c, T const* w,
+                                     T const* gamma, int i, int stride1,
+                                     int stride2, double dt, double alpha) {
+  auto at = [&](int row) { return w[row * stride1 + i * stride2]; };
+  T rho = at(IDN), p = at(IPR), g = gamma[i * stride2], gm1 = g - T(1.);
+  T v1 = at(IVX), v2 = at(IVY), v3 = at(IVZ);
+  T k2 = v1 * v1 + v2 * v2 + v3 * v3;
+  T c2 = g * p / rho;
+  Eigen::Matrix<T, 5, 1> r, gp;
+  r << T(1.), v1, v2, v3, T(0.5) * k2 + g / gm1 * p / rho;
+  r /= c2;
+  gp << gm1 * T(0.5) * k2, -gm1 * v1, -gm1 * v2, -gm1 * v3, gm1;
+  Eigen::Matrix<T, 5, 5> P = Eigen::Matrix<T, 5, 5>::Identity();
+  P.noalias() -= T(alpha) * r * gp.transpose();
+  a.diagonal().array() -= T(1. / dt);
+  a = (P * a).eval();
+  a.diagonal().array() += T(1. / dt);
+  b = (P * b).eval();
+  c = (P * c).eval();
+}
+
 //! assemble a[i], b[i], c[i] of cell i
 template <typename T, int N>
 DISPATCH_MACRO void vic_assemble_cell(char* const* p, VicLayout const& L, int i,
                                       double dt, double grav, int dir,
-                                      bool periodic = false) {
+                                      bool periodic = false,
+                                      double rsst_alpha = 0.) {
   using Matrix = Eigen::Matrix<T, N, N>;
   using Vector = Eigen::Matrix<T, N, 1>;
   auto du = vic_op<T>(p, kVicDu);
@@ -101,6 +131,9 @@ DISPATCH_MACRO void vic_assemble_cell(char* const* p, VicLayout const& L, int i,
     vic_assemble_full_impl(a, b, c, w, gamma, area, vol, work_lo, work_hi, i, 0,
                            nlayer - 1, dt, grav, dir, L.ny, L.stride1, stride2,
                            /*first_block=*/true, /*last_block=*/true, periodic);
+    if (rsst_alpha != 0.)
+      vic_rsst_project<T>(a[i], b[i], c[i], w, gamma, i, L.stride1, stride2, dt,
+                          rsst_alpha);
   }
 }
 
@@ -326,12 +359,14 @@ void vic_stage_run(at::TensorIterator& iter, VicLayout L,
   double const* dt_device = prm.dt_device;
   int dir = prm.dir;
   bool periodic = prm.periodic;
+  double rsst_alpha = prm.rsst_alpha;
   switch (prm.stage) {
     case VicStage::assemble:
       Launch::template cells<kVicStatus + 1>(
           iter, L.nlayer, [=] DISPATCH_MACRO(char* const* p, int i) {
             double dt = dt_device ? *dt_device : host_dt;
-            vic_assemble_cell<T, N>(p, L, i, dt, grav, dir, periodic);
+            vic_assemble_cell<T, N>(p, L, i, dt, grav, dir, periodic,
+                                    rsst_alpha);
           });
       break;
     case VicStage::solve:

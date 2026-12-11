@@ -56,6 +56,10 @@ struct VicParams {
   //! couples the two ends (no wall merge) and the solve is the cyclic block
   //! Thomas plus block Woodbury (vic_cyclic_impl.h); false everywhere else
   bool periodic = false;
+  //! dynamics/sound-reduction: 1 - 1/xi^2; the 5x5 blocks become
+  //! a = 1/dt + P (a - 1/dt), b = P b, c = P c with the cell's PVS projection
+  //! P = I - rsst_alpha r g^T (vic_rsst_project); 0 leaves them untouched
+  double rsst_alpha = 0.;
 };
 
 }  // namespace snap

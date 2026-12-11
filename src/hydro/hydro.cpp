@@ -136,6 +136,23 @@ void HydroImpl::reset() {
                 "dynamics/perturbation-flux requires anomaly storage and HLLC");
   }
 
+  // all-direction RSST (hydro_forward.cpp step 7, VIC assembly)
+  if (options->sound_reduction() != 1.) {
+    auto const* needs = "dynamics/sound-reduction other than 1 needs ";
+    TORCH_CHECK(options->horizontal_sound_reduction() == 1.,
+                "dynamics: give sound-reduction or horizontal-sound-reduction, "
+                "not both");
+    TORCH_CHECK(!pmb->pcoord || pmb->pcoord->options->type() == "cartesian",
+                needs, "Cartesian geometry");
+    TORCH_CHECK(options->riemann()->type() == "lmars", needs,
+                "riemann-solver lmars, got ", options->riemann()->type());
+    TORCH_CHECK(!options->anomaly() && !fp32(), needs,
+                "FP64 total storage (no anomaly, precision float64)");
+    TORCH_CHECK(!options->icorr() || (options->icorr()->scheme() == 9 &&
+                                      options->icorr()->directions().size() == 1),
+                needs, "implicit-scheme 9 with implicit-directions: [1]");
+  }
+
   // horizontal RSST (hydro_forward.cpp step 6): the forms it is written for
   if (options->horizontal_sound_reduction() != 1.) {
     auto const* needs = "dynamics/horizontal-sound-reduction other than 1 needs ";
@@ -340,6 +357,8 @@ double HydroImpl::max_time_step(torch::Tensor w) const {
 
   auto dt_min = torch::tensor({1.e9, 1.e9, 1.e9},
                               torch::dtype(w.dtype()).device(w.device()));
+  // c / xi everywhere under dynamics/sound-reduction
+  if (double xa = options->sound_reduction(); xa != 1.) cs = cs / xa;
   // x2/x3 sound speed: c / xi under dynamics/horizontal-sound-reduction
   double xi = options->horizontal_sound_reduction();
   auto csh = xi != 1. ? cs / xi : cs;

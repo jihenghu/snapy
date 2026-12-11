@@ -557,6 +557,8 @@ torch::Tensor ImplicitHydroImpl::forward_stage(
     prm.stage = s;
     prm.n = options->size();
     prm.woodbury = woodbury;
+    if (double xa = phydro->options->sound_reduction(); xa != 1.)
+      prm.rsst_alpha = 1. - 1. / (xa * xa);
     // V3 C4: a device dt is read by the kernels (vic_stage_run); a host dt
     // is passed by value
     if (dt.on_device()) {

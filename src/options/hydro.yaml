@@ -86,6 +86,20 @@ options:
       lmars faces and the x2/x3 time-step limit use c / xi. x1 is unchanged.
       Needs Cartesian geometry, lmars, FP64 totals and explicit x2/x3. 1 is
       off: every path is unchanged.
+  - name: sound_reduction
+    key: sound-reduction
+    type: double
+    default: 1.0
+    python: false
+    doc: >
+      xi >= 1: the speed of sound is reduced to c / xi in every direction
+      (RSST, Iijima, Hotta & Imada 2019, semi-conservative PVS form): per
+      stage the whole pressure tendency (all flux divergences and forcings) is
+      cut by 1/xi^2 at fixed velocity, mass fractions and entropy, and the x1
+      implicit correction solves the same projected operator. lmars faces and
+      the time-step limit use c / xi. Needs Cartesian geometry, lmars, FP64
+      totals, implicit-scheme 9 with implicit-directions [1] (or no implicit
+      correction) and horizontal-sound-reduction 1. 1 is off.
   - name: conserve_axial_momentum
     key: conserve-axial-momentum
     type: string
@@ -132,5 +146,7 @@ options:
       Earth's rate, C16, 200 steps, drifts 29.8 times below off (transport
       1.1). Not yet run in a GCM configuration.
 checks:
+  - cond: "std::isfinite(op.sound_reduction()) && op.sound_reduction() >= 1."
+    message: ['"dynamics/sound-reduction must be a finite number >= 1, got "', "op.sound_reduction()"]
   - cond: "std::isfinite(op.horizontal_sound_reduction()) && op.horizontal_sound_reduction() >= 1."
     message: ['"dynamics/horizontal-sound-reduction must be a finite number >= 1, got "', "op.horizontal_sound_reduction()"]

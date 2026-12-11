@@ -1250,22 +1250,17 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
     du.index(interior) = -dt * _div.index(interior);
   }
 
-  // horizontal RSST (Iijima, Hotta & Imada 2019, PVS form, Eqs. 19-21) on
-  // the x2/x3 part of the tendency: dP_h, the pressure change the x2/x3
-  // fluxes alone make, is cut to dP_h / xi^2 at fixed velocity, mass
-  // fractions and entropy, du -= (1 - 1/xi^2) (dU/dP)_{v,y,s} dP_h, before
-  // the forcings and the x1 implicit correction. Both factors are EOS
-  // differences: dP_h = P(U + dU_h) - P(U) and (dU/dP) dP_h = U(w + dw) - U(w)
-  // with dw = (dP_h / a^2 in rho, dP_h in p). reset() limits the forms.
-  if (double xi = options->horizontal_sound_reduction(); xi != 1.) {
+  // RSST (Iijima, Hotta & Imada 2019, PVS form, Eqs. 19-21): the pressure
+  // change dP of a tendency part dU is cut to dP / xi^2 at fixed velocity,
+  // mass fractions and entropy, du -= (1 - 1/xi^2) (dU/dP)_{v,y,s} dP. Both
+  // factors are EOS differences: dP = P(U + dU) - P(U) and (dU/dP) dP =
+  // U(w + dw) - U(w) with dw = (dP / a^2 in rho, dP in p). reset() limits
+  // the forms.
+  auto pvs_project = [&](torch::Tensor const& dpart, double xi) {
     TORCH_CHECK(!eb && !sphere_eb && !sphere_split,
-                "dynamics/horizontal-sound-reduction: no embedded boundaries");
-    auto duh = torch::zeros_like(du);
-    duh.index(interior) =
-        -dt * pmb->pcoord->divergence(torch::Tensor(), _flux2, _flux3)
-                  .index(interior);
+                "dynamics/(horizontal-)sound-reduction: no embedded boundaries");
     auto ut = u.to(du.scalar_type());
-    auto dp = peos->compute("U->W", {ut + duh})[IPR] -
+    auto dp = peos->compute("U->W", {ut + dpart})[IPR] -
               peos->compute("U->W", {ut.clone()})[IPR];
     auto wd = w.to(du.scalar_type());
     auto a2 = peos->adiabatic_index(wd) * wd[IPR] / wd[IDN];
@@ -1274,7 +1269,25 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
     wp[IPR] += dp;
     auto dudp = peos->compute("W->U", {wp}) - peos->compute("W->U", {wd.clone()});
     du.index(interior) -= (1. - 1. / (xi * xi)) * dudp.index(interior);
+  };
+  // horizontal-sound-reduction: the x2/x3 part of the tendency only, before
+  // the forcings and the x1 implicit correction
+  if (double xi = options->horizontal_sound_reduction(); xi != 1.) {
+    auto duh = torch::zeros_like(du);
+    duh.index(interior) =
+        -dt * pmb->pcoord->divergence(torch::Tensor(), _flux2, _flux3)
+                  .index(interior);
+    pvs_project(duh, xi);
   }
+  // sound-reduction: the whole tendency (every flux divergence and forcing),
+  // once, after the forcings and before the x1 implicit correction, whose
+  // blocks carry the same projection (VicParams::rsst_alpha)
+  double const xa = options->sound_reduction();
+  auto pvs_all = [&]() {
+    auto dpart = torch::zeros_like(du);
+    dpart.index(interior) = du.index(interior);
+    pvs_project(dpart, xa);
+  };
 
   if (eb) {
     auto area = eb->wall_area_vector.to(w.options());
@@ -1451,6 +1464,7 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
       du[IPR].slice(-1, is, ie) += gravity_energy_correction;
       gravity_energy_correction = torch::Tensor();
     }
+    if (xa != 1.) pvs_all();
     auto implicit = _apply_implicit_correction(du, w, dt_corr, dt);
     if (eb) _eb_transport.add_(implicit.to(_eb_transport.options()));
 
@@ -1462,6 +1476,7 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
     int ie = pmb->pcoord->iu() + 1;
     du[IPR].slice(-1, is, ie) += gravity_energy_correction;
   }
+  if (!picorr && xa != 1.) pvs_all();
 
   // R-5, post_implicit starts: S's prescribed x1 faces on the total and the
   // kept x1 parts, before any reader (a no-op until S sets a mask). After the

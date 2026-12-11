@@ -297,11 +297,14 @@ torch::Tensor RiemannSolverImpl::solve(torch::Tensor wl, torch::Tensor wr,
   } else if (kind == RiemannKind::lmars) {
     // dynamics/horizontal-sound-reduction: c / xi on the x2/x3 faces (dim
     // DIM2 = 2, DIM3 = 1); lmars reads gamma only in its sound speed cbar
+    // dynamics/sound-reduction: c / xi on every face
     double xi = phydro->options->horizontal_sound_reduction();
-    bool reduce = xi != 1. && dim != 3;
+    double xa = phydro->options->sound_reduction();
+    double s2 = (xa != 1. ? xa * xa : 1.) * (xi != 1. && dim != 3 ? xi * xi : 1.);
+    bool reduce = s2 != 1.;
     for (auto [side, w] : {std::pair{ILT, wl}, std::pair{IRT, wr}}) {
       elr[side] = peos->compute("W->I", {w}) / w[IDN];
-      glr[side] = reduce ? peos->adiabatic_index(w) / (xi * xi)
+      glr[side] = reduce ? peos->adiabatic_index(w) / s2
                          : peos->adiabatic_index(w);
     }
     e = elr, gamma = glr;
