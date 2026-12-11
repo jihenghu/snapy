@@ -1250,6 +1250,32 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
     du.index(interior) = -dt * _div.index(interior);
   }
 
+  // horizontal RSST (Iijima, Hotta & Imada 2019, PVS form, Eqs. 19-21) on
+  // the x2/x3 part of the tendency: dP_h, the pressure change the x2/x3
+  // fluxes alone make, is cut to dP_h / xi^2 at fixed velocity, mass
+  // fractions and entropy, du -= (1 - 1/xi^2) (dU/dP)_{v,y,s} dP_h, before
+  // the forcings and the x1 implicit correction. Both factors are EOS
+  // differences: dP_h = P(U + dU_h) - P(U) and (dU/dP) dP_h = U(w + dw) - U(w)
+  // with dw = (dP_h / a^2 in rho, dP_h in p). reset() limits the forms.
+  if (double xi = options->horizontal_sound_reduction(); xi != 1.) {
+    TORCH_CHECK(!eb && !sphere_eb && !sphere_split,
+                "dynamics/horizontal-sound-reduction: no embedded boundaries");
+    auto duh = torch::zeros_like(du);
+    duh.index(interior) =
+        -dt * pmb->pcoord->divergence(torch::Tensor(), _flux2, _flux3)
+                  .index(interior);
+    auto ut = u.to(du.scalar_type());
+    auto dp = peos->compute("U->W", {ut + duh})[IPR] -
+              peos->compute("U->W", {ut.clone()})[IPR];
+    auto wd = w.to(du.scalar_type());
+    auto a2 = peos->adiabatic_index(wd) * wd[IPR] / wd[IDN];
+    auto wp = wd.clone();
+    wp[IDN] += dp / a2;
+    wp[IPR] += dp;
+    auto dudp = peos->compute("W->U", {wp}) - peos->compute("W->U", {wd.clone()});
+    du.index(interior) -= (1. - 1. / (xi * xi)) * dudp.index(interior);
+  }
+
   if (eb) {
     auto area = eb->wall_area_vector.to(w.options());
     auto norm = area.square().sum(0).sqrt();

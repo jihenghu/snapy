@@ -136,6 +136,19 @@ void HydroImpl::reset() {
                 "dynamics/perturbation-flux requires anomaly storage and HLLC");
   }
 
+  // horizontal RSST (hydro_forward.cpp step 6): the forms it is written for
+  if (options->horizontal_sound_reduction() != 1.) {
+    auto const* needs = "dynamics/horizontal-sound-reduction other than 1 needs ";
+    TORCH_CHECK(!pmb->pcoord || pmb->pcoord->options->type() == "cartesian",
+                needs, "Cartesian geometry");
+    TORCH_CHECK(options->riemann()->type() == "lmars", needs,
+                "riemann-solver lmars, got ", options->riemann()->type());
+    TORCH_CHECK(!options->anomaly() && !fp32(), needs,
+                "FP64 total storage (no anomaly, precision float64)");
+    TORCH_CHECK(!options->icorr() || options->icorr()->directions().size() == 1,
+                needs, "explicit x2 and x3 (implicit-directions: [1])");
+  }
+
   //// ---- (6) set up implicit solver ---- ////
   if (options->icorr()) {
     picorr = ImplicitHydroImpl::create(options->icorr(), this);
@@ -327,6 +340,9 @@ double HydroImpl::max_time_step(torch::Tensor w) const {
 
   auto dt_min = torch::tensor({1.e9, 1.e9, 1.e9},
                               torch::dtype(w.dtype()).device(w.device()));
+  // x2/x3 sound speed: c / xi under dynamics/horizontal-sound-reduction
+  double xi = options->horizontal_sound_reduction();
+  auto csh = xi != 1. ? cs / xi : cs;
 
   auto icorr = options->icorr();
 
@@ -348,12 +364,12 @@ double HydroImpl::max_time_step(torch::Tensor w) const {
     }
 
     if (cs.size(1) > 1) {
-      auto denom2 = !implicit(2) ? (w[IVY].abs() + cs) : w[IVY].abs() * adv;
+      auto denom2 = !implicit(2) ? (w[IVY].abs() + csh) : w[IVY].abs() * adv;
       dt_min[1] = (pmb->pcoord->center_width2() / denom2).index(sub3).min();
     }
 
     if (cs.size(0) > 1) {
-      auto denom3 = !implicit(3) ? (w[IVZ].abs() + cs) : w[IVZ].abs() * adv;
+      auto denom3 = !implicit(3) ? (w[IVZ].abs() + csh) : w[IVZ].abs() * adv;
       dt_min[2] = (pmb->pcoord->center_width3() / denom3).index(sub3).min();
     }
 
@@ -394,13 +410,13 @@ double HydroImpl::max_time_step(torch::Tensor w) const {
     }
 
     if (cs.size(1) > 1) {
-      dt_min[1] = (pmb->pcoord->center_width2() / (w[IVY].abs() + cs))
+      dt_min[1] = (pmb->pcoord->center_width2() / (w[IVY].abs() + csh))
                       .index(sub3)
                       .min();
     }
 
     if (cs.size(0) > 1) {
-      dt_min[2] = (pmb->pcoord->center_width3() / (w[IVZ].abs() + cs))
+      dt_min[2] = (pmb->pcoord->center_width3() / (w[IVZ].abs() + csh))
                       .index(sub3)
                       .min();
     }

@@ -73,6 +73,19 @@ options:
       riemann.* counters (V3 C5). Off: none of their masks is formed and the
       counters read 0; the states are the same either way.
   - {name: precision, key: precision, type: string, default: float64, doc: "Dynamics precision. float32 uses FP32 reconstruction and face fluxes with FP64 conserved state, updates and hydrostatic reference on CPU and CUDA."}
+  - name: horizontal_sound_reduction
+    key: horizontal-sound-reduction
+    type: double
+    default: 1.0
+    python: false
+    doc: >
+      xi >= 1: the speed of sound of the x2/x3 dynamics is reduced to c / xi
+      (RSST, Iijima, Hotta & Imada 2019, A&A 622, A157, semi-conservative PVS
+      form, Eqs. 19-21). Per stage, the pressure change the x2/x3 fluxes make
+      is cut by 1/xi^2 at fixed velocity, mass fractions and entropy; the x2/x3
+      lmars faces and the x2/x3 time-step limit use c / xi. x1 is unchanged.
+      Needs Cartesian geometry, lmars, FP64 totals and explicit x2/x3. 1 is
+      off: every path is unchanged.
   - name: conserve_axial_momentum
     key: conserve-axial-momentum
     type: string
@@ -118,3 +131,6 @@ options:
       relative; without the closure (the old full) Williamson 2 at the
       Earth's rate, C16, 200 steps, drifts 29.8 times below off (transport
       1.1). Not yet run in a GCM configuration.
+checks:
+  - cond: "std::isfinite(op.horizontal_sound_reduction()) && op.horizontal_sound_reduction() >= 1."
+    message: ['"dynamics/horizontal-sound-reduction must be a finite number >= 1, got "', "op.horizontal_sound_reduction()"]
