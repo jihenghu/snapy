@@ -4,13 +4,18 @@
 // The two-rank schedule is allowed to differ from the one-rank schedule in
 // how many halo layers it exchanges and in how it splits the smoothing into
 // regions; neither may reach the owned cells of the increment it adds to du.
+//
+// --case rounding, one rank: a rounding-size change of the initial pressure
+// must stay at rounding size over five cycles (#469).
 #include <snap/snap.h>
 #include <unistd.h>
 #include <yaml-cpp/yaml.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <snap/hydro/hydro.hpp>
@@ -87,7 +92,8 @@ torch::Tensor uniform_dyes() {
   return torch::arange(1, 5, torch::kFloat64).view({4, 1, 1, 1}) / 16.;
 }
 
-MeshVariables initial(Mesh mesh) {
+// nudge is a relative change of the initial pressure, with a varying sign.
+MeshVariables initial(Mesh mesh, double nudge = 0.) {
   MeshVariables state(mesh->blocks.size());
   for (size_t i = 0; i < state.size(); ++i) {
     auto block = mesh->blocks[i];
@@ -107,6 +113,7 @@ MeshVariables initial(Mesh mesh) {
     auto p = 1.e5 * torch::exp(gravity * z / (289. * 300.));
     w[IDN].copy_(p / (289. * 300.));
     w[IPR].copy_(p + 100. * phase.sin());
+    if (nudge) w[IPR].mul_(1. + nudge * (7. * phase).sin().sign());
     w[IVX].copy_(.4 * phase.cos());
     w[IVY].copy_(.5 * (.8 * phase).sin());
     w[IVZ].copy_(.3 * (.5 * phase).cos());
@@ -233,12 +240,53 @@ bool require_equal(torch::Tensor const &local, torch::Tensor const &split,
   }
   return false;
 }
+
+// The owned pressure of every block after each of five RK3 cycles.
+std::vector<torch::Tensor> pressures(double nudge) {
+  auto mesh = build(1);
+  auto state = initial(mesh, nudge);
+  std::vector<torch::Tensor> result;
+  for (int cycle = 1; cycle <= 5; ++cycle) {
+    mesh->set_cycle(cycle);
+    auto dt = mesh->max_time_step(state);
+    for (int s = 0; s < 3; ++s) mesh->forward(state, dt, s);
+    TORCH_CHECK(mesh->check_redo(state) == 0, "unexpected RK3 retry");
+    std::vector<torch::Tensor> rows;
+    for (size_t i = 0; i < state.size(); ++i)
+      rows.push_back(state[i]["hydro_w"][IPR].index(mesh->blocks[i]->part(
+          {0, 0, 0}, PartOptions().exterior(false).ndim(3))));
+    result.push_back(torch::stack(rows).clone());
+  }
+  return result;
+}
+
+// The cloud evaporates in the first cycle and leaves residues of about
+// 1e-19 in cells that rounding selects. They must not steer the filter.
+void rounding() {
+  auto a = pressures(0.);
+  auto b = pressures(std::numeric_limits<double>::epsilon());
+  double worst = 0.;
+  for (size_t c = 0; c < a.size(); ++c) {
+    TORCH_CHECK(a[c].isfinite().all().item<bool>());
+    auto d = (a[c] - b[c]).abs().max().item<double>();
+    std::cout << "cycle " << c + 1 << " max |dp| = " << d << " Pa" << std::endl;
+    worst = std::max(worst, d);
+  }
+  TORCH_CHECK(worst > 0., "the initial pressure change was lost");
+  TORCH_CHECK(worst < 1.e-6, "a rounding-size change grew to ", worst, " Pa");
+}
 }  // namespace
 
 int main(int argc, char **argv) {
   torch::set_num_threads(1);
   torch::set_num_interop_threads(1);
-  TORCH_CHECK(argc == 1, "no arguments");
+  if (argc == 3 && std::string(argv[1]) == "--case" &&
+      std::string(argv[2]) == "rounding") {
+    TORCH_CHECK(get_world_size() == 1, "run the rounding case with one rank");
+    rounding();
+    return 0;
+  }
+  TORCH_CHECK(argc == 1, "usage: ", argv[0], " [--case rounding]");
   TORCH_CHECK(get_world_size() == 1 || get_world_size() == 2,
               "run with one or two ranks");
   bool ok = true;

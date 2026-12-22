@@ -6,7 +6,7 @@ enable_testing()
 
 add_executable(test_acoustic_filter test_acoustic_filter.cpp)
 target_include_directories(test_acoustic_filter PRIVATE ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR})
-foreach(case jacobian conservation cloud_edge tracer_pair cosine panel_regions)
+foreach(case jacobian conservation cloud_edge trace_donor tracer_pair cosine panel_regions)
   add_test(NAME test_acoustic_filter_${case} COMMAND test_acoustic_filter --case ${case})
 endforeach()
 # The mesh executable defaults to the partition comparison.
@@ -33,8 +33,12 @@ setup_test(test_acoustic_filter_increment)
 add_test(NAME test_acoustic_filter_increment_mp.${buildl}
   COMMAND torchrun --standalone --no-python --nproc-per-node=2
     $<TARGET_FILE:test_acoustic_filter_increment.${buildl}>)
+# a rounding-size change of the initial state must stay at rounding size (#469)
+add_test(NAME test_acoustic_filter_increment_rounding.${buildl}
+  COMMAND test_acoustic_filter_increment.${buildl} --case rounding)
 set_tests_properties(test_acoustic_filter_increment.${buildl}
   test_acoustic_filter_increment_mp.${buildl}
+  test_acoustic_filter_increment_rounding.${buildl}
   PROPERTIES TIMEOUT 180 LABELS "hydro;parallel"
   ENVIRONMENT "DEVICE=cpu;BACKEND=gloo;OMP_NUM_THREADS=1")
 
