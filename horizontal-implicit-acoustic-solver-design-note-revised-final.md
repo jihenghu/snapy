@@ -6,7 +6,7 @@
 
 1. **Recommendation: do not build the solver now.** Approve only a short series of tests (section 6, about 3.0 GPU-hours, plus 3 more if they pass), stopping at the first failure.
 2. **Rule:** go only if the whole implicit step costs C ≤ 0.5 × (dt/dt_control)/2.48 control steps, which means at least 2x less wall time than the #446 filter. On Earth that allows 3.4-3.8 at advective Courant 1.0, 2.4-2.7 at 0.7 and 1.7-1.9 at 0.5.
-3. **Cost:** the 12-07 prototype took 5.2 of its own control steps, or about 6.9 Earth control steps, which fails every cap. Loosening the tolerance might bring it to about 2.4-2.8 without setup. That is scaled from a Jupiter run and holds only if the tolerance is redefined, because today's is not relative to the right-hand side. A separate latency estimate for the Earth grid gives 2.7-5.8, so the cost there is open until it is timed.
+3. **Cost:** the 12-07 prototype took 5.2 of its own control steps, or about 6.9 Earth control steps, which fails every cap. Loosening the tolerance might bring it to a conditional 2.4-2.8 without setup. That is scaled from a Jupiter run and holds only if the tolerance is redefined, because today's is not relative to the right-hand side. A separate, also conditional latency estimate for the Earth grid gives 3.0-6.2, so the cost there is open until it is timed.
 4. **Only Earth has measured room.** Moist and hot Jupiter miss even break-even at this cost. Venus, Saturn, the ice giants and brown dwarfs have no snapy limit measurement, so nothing here supports relaxing the factor of 2.
 5. **If it is built:** one 3-D stage solve that includes the vertical implicit terms, GMRES on the model's own high-order acoustic flux, and setup done on the GPU. Start from the 12-07 line preconditioner, and add a global mode solve only if iterations grow.
 
@@ -100,7 +100,7 @@ A_v is the vertical column matrix, a linear and centred counterpart of what the 
 - **One solve with VIC, not two in sequence.** VIC now runs once per stage on the finished increment (`src/hydro/hydro_forward.cpp:1536`, `:1557`). A horizontal solve after it leaves a splitting error of order τ⁴, and the vertical acoustic Courant number is about 580 at Δt = 1900 s [D]. VIC should become the column part of the preconditioner.
 - **An outer iteration is still needed** for horizontal temperature variation, terrain, non-orthogonal metrics and the high-order flux. The GMRES loop provides it.
 - **The operator must match the explicit flux.** In Sihe's 1-D model, a compact operator under ARK3 is stable only to Co ≈ 3.4. The high-order one is stable through Co = 6, the highest value reported [M, r7 draft]. The compact Helmholtz operator can therefore be the preconditioner only.
-- **The needed Co is at that edge.** Even at the loosened costs in section 2, the rule needs dt of about 2,450-2,920 s, or Co of about 6-7 [D].
+- **The needed Co is at that edge.** Even at the conditional 1e-3 costs in section 2, the rule needs dt of about 2,450-2,920 s, or Co of about 6-7 [D].
 - **Jiachen's seed is a starting point, not the full solver.** Its line solves are Cartesian and lag the flux at block ends. Used as the solver itself, lagged ends were unstable above Co = 2 in my earlier eigenvalue study [M]. Inside GMRES they affect only the iteration count.
 
 **The #446 filter must not be configured in implicit mode.** It raises an error unless the integrator is `rk3` and cfl is at most 1.8 (`src/hydro/acoustic_filter.cpp:347-348`). That check comes before the early return for small cfl (`:349`), so the filter cannot simply be left on and bypassed. It stays as the default production route and the explicit rival.
@@ -166,7 +166,8 @@ The 12-07 control is **rk3s4, four stages** (P:`jupiter.cpp:425`). The A13 contr
 
 - **"Unresolved"** depends only on the 4/3: 3.1 would pass and 4.1 fails.
 - **The 1e-3 range.** Cutting k to 3/8 leaves 11.7 calls per step. Scaling the solve by calls gives 2.0, or 2.7 A13 steps, in line with Linfeng's 2.6-2.7 [L]. The two ends of the rest-of-step range give 2.4 and 2.8 [E]. Xi's simpler scaling also gives 2.4 [XS].
-- **It could be higher.** The 3/8 assumes that the 1e-8 solve started from a scaled residual of 1. If it started at 1e-2, reaching 1e-3 of the right-hand side takes half the iterations, and the cost is about 2.9 A13 steps [E]. If Linfeng's 8-10 iterations held here, it would be 4.5-5.2 without setup and fail every cap [D].
+- **It could be higher.** The 3/8 assumes that the 1e-8 solve started from a scaled residual of 1. If it started at 1e-2, reaching 1e-3 of the right-hand side takes half the iterations, and the conditional cost is about 2.9 A13 steps [E].
+- **If Linfeng's 8-10 iterations held here,** a step would take 28-34 calls and cost a conditional 3.4-3.9 of the 12-07 control steps without setup, or 4.5-5.2 A13 steps at 4/3 [D]. That fails every cap. Without the 4/3 it would be borderline at Co_adv = 1.0 and still fail at 0.7 and 0.5. The count comes from an idealized 2-D check and does not predict this solver's.
 - **Setup must move to the GPU or be reused.** At 2.1 of 5.2 steps it costs more than all the operator calls (1.8). At Co_adv = 1.0 the conditional costs leave 0.6-1.4 A13 steps for it, against 2.8 now [D].
 - **The two routes need different tests** [L]. Assembly on the GPU keeps the operator current, so it is mainly a cost test. Reuse across steps changes the operator being solved, so it also needs stability and accuracy checks.
 
@@ -179,24 +180,43 @@ The 12-07 control is **rk3s4, four stages** (P:`jupiter.cpp:425`). The A13 contr
 
 ### Time per operator call on Earth
 
-A small grid may not make the call proportionally faster. No call has been timed at or below about 350,000 cells [S12], so this is an **estimate** until E0. It assumes 5 ms per six-panel halo exchange, one exchange per call [Sihe's review], and about 4 ms per iteration for reductions. I inferred the 4 ms: it reproduces the 1.7-4.8 range quoted in the thread.
+A small grid may not make the call proportionally faster. No call has been timed at or below about 350,000 cells [S12], so this is an **estimate** until E0. It uses two measurements from Sihe's X13 step timing of 12-20 on one L40S (`dt_ms`):
+- **Full six-panel, three-ghost exchange: 4.7-5.3 ms** at every size from 38,000 to 1.38 million cells [M]. The estimate charges one per operator call.
+- **Δt all-reduce: 2.6-3.1 ms** [M].
+
+**The solver makes k + 4 reductions per solve, or 3k + 14 per step.** Each iteration makes one fused reduction (P:`ark.cpp:72`). The fixed 14 are four norms per solve (P:`ark.cpp:45`, `:47` twice, `:49`) and two sums for the operator-norm probe (P:`mesh_ark.cpp:430`) [S]. An iteration that reorthogonalizes adds two more (P:`ark.cpp:84`, `:88`).
+
+| k | Reductions per step | Time per step [E] |
+|---:|---:|---:|
+| 2 | 20 | 52-62 ms |
+| 3 | 23 | 60-71 ms |
+
+The time is an estimate. It assumes that each solver reduction costs the same as the measured Δt all-reduce. A new solver might merge some of the fixed ones. The prototype also makes at least ten all-reduces per step outside the solves, for step size, scaling and positivity checks [S]. They belong to the rest of the step and are not counted here.
 
 | Kernel time per call | Calls only, k = 2 / 3 | With exchange and reductions, k = 2 / 3 |
 |---|---:|---:|
-| 10 ms: 0.30 of an A13 stage, as in the 12-07 run | 1.0 / 1.3 control steps | **1.7 / 2.3** |
-| 30 ms: **assumed** floor | 2.9 / 3.8 | **3.7 / 4.8** |
+| 10 ms: 0.30 of an A13 stage, as in the 12-07 run | 1.0 / 1.3 control steps | **2.0-2.1 / 2.5-2.7** |
+| 30 ms: **assumed** floor | 2.9 / 3.8 | **3.9-4.1 / 5.0-5.2** |
 
 Scaling 0.111 s by cell count also gives about 29 ms, if the two GPUs are equally fast. Adding one control step for the rest gives the whole step, without setup:
 
-| Whole-step estimate at 1e-3, no setup | A13 steps | Basis |
+| Whole-step estimate at 1e-3, no setup, conditional | A13 steps | Basis |
 |---|---:|---|
 | Xi's scaling | 2.4 | **Jupiter-derived**, at 4/3 |
 | Scaling with 3k + 4 calls | 2.7 (2.4-2.8) | **Jupiter-derived**, at 4/3 |
-| Earth latency estimate, k = 2-3 | **2.7-5.8** | Table above; the 30 ms floor is assumed |
+| Earth latency estimate, k = 2-3 | **3.0-6.2** | Table above; the 30 ms floor is assumed |
 
-**At the 30 ms floor the step fails every cap** at k = 2-3 (4.7-5.8). At 10 ms it passes at Co_adv = 1.0 (2.7-3.3).
+**At a 30 ms kernel floor the step fails every cap,** at 4.9-6.2. This does not depend on the rest of the step: at k = 2 the calls, exchanges and reductions alone cost 3.9-4.1, above the highest cap of 3.8. Only if 30 ms already included the exchange and the reductions would the rest matter. Then k = 2 costs 3.9 with one control step for the rest and fails, but 3.74 with about 0.8 and just passes the 3.8 top, in line with Linfeng's 3.73 [L].
 
-**Limits for E4, in ms per operator call.** The budget covers the call with its seam exchange and preconditioner, **plus the reductions on top**. The rest of the step is taken as one control step. The range covers both days.
+**At 10 ms and Co_adv = 1.0,** k = 2 passes (3.0-3.1) and k = 3 is borderline (3.5-3.7 against 3.4-3.8). Both fail at 0.7 and 0.5.
+
+**Limits for E0 and E4, in ms per operator call.** Both tests use one definition:
+
+```
+time per call = (all operator calls, each with its seam exchange + all reductions) / number of operator calls
+```
+
+The preconditioner counts as part of the call. The rest of the step is taken as one control step. The range covers both days.
 
 | Co_adv | Setup | k = 1 (7 calls) | k = 2 (10) | k = 3 (13) |
 |---:|---|---:|---:|---:|
@@ -206,7 +226,7 @@ Scaling 0.111 s by cell count also gives about 29 ms, if the two GPUs are equall
 | 1.0 | 0.5 step | 27-33 | 19-23 | 15-18 |
 | 0.7 | 0.5 step | 13-17 | 9-12 | 7-9 |
 
-If the rest costs 4/3, subtract 4.9, 3.4 and 2.6 ms at k = 1, 2 and 3 [D].
+At k = 2 the reductions take 5.2-6.2 ms per call. A 28 ms limit therefore leaves about 22-23 ms for the call with its exchange, and a 25 ms limit about 19-20 ms [E]. If the rest costs 4/3, subtract 4.9, 3.4 and 2.6 ms at k = 1, 2 and 3 [D].
 
 ### Communication per step
 
@@ -216,13 +236,13 @@ If the rest costs 4/3, subtract 4.9, 3.4 and 2.6 ms at k = 1, 2 and 3 [D].
 | Filtered explicit, distributed | Same | 9 (3 state + 6 filter) |
 | Classical GMRES, Zoey's check | 15-162 | 18-30, plus preconditioner |
 | 12-07 method, as run | 3k + 14, about 34, plus reorthogonalization | At least 24-25 [S12], from 24.4 calls |
-| Modes + multigrid, k = 4-7 / 8-10 | 12-21 / 24-30, plus norms | 124-277 / 244-394 |
+| Modes + multigrid, k = 4-7 / 8-10 | 26-35 / 38-44 | 124-277 / 244-394 |
 | Modes + gathered solve, k = 4-7 / 8-10 | Same, plus one all-gather per iteration | 16-25 / 28-34 |
 
 - **The 24-25 is a lower bound,** one exchange per operator call. In the source each call has three exchange phases: halo, face states and owner fluxes (P:`sphere.cpp:214`, `:241`, `:268`). Unmerged, that is about 73 [D].
 - **Halo rows** use 3k + 4 operator calls. Multigrid adds 9-12 halos per iteration, three solves per step [D].
-- **The 3k + 14 reductions** are one per iteration, four norms per solve and two for the probe [S, P:`ark.cpp:45-49`, `:72`; P:`mesh_ark.cpp:430`].
-- **Multigrid is out at C48 on one GPU.** At 5 ms per six-panel exchange, the 108-252 halos inside it at k = 4-7 cost 5-12 control steps by themselves [D]. On six GPUs the exchange time is unmeasured, so that case stays open until E5.
+- **Reduction rows** use 3k + 14, sourced above. The mode rows assume the same fixed 14.
+- **Multigrid is out at C48 on one GPU.** At the measured 4.7-5.3 ms per six-panel exchange, the 108-252 halos inside it at k = 4-7 cost 5-13 control steps by themselves [D]. On six GPUs the exchange time is unmeasured, so that case stays open until E5.
 
 > **Recommendation 2.** Start from the 12-07 lines, the only preconditioner with a measurement. Redefine the tolerance, move setup to the GPU, and measure the call time at Earth size. Add the mode solve only if the count grows with Co or GPU count.
 
@@ -274,7 +294,7 @@ The ideal gain is about 1 + c/U, cut by whichever limit binds next. Max C applie
 - **Jupiter's vertical limit does not move with cfl.** The x1 advective bound is scaled by cfl over its own advective cfl, so cfl cancels when the step is formed (`src/hydro/hydro.cpp:404-411`, `src/mesh/meshblock_advance.cpp:81`) [S]. A higher filter cfl does not lift it.
 - **Minimum room.** At the conditional costs of 2.4-2.8, the rule needs G of about 3.9-4.7. With setup at 5.2-5.6 it needs about 8.6-9.3, which nothing reaches [D]. Only Earth JW06 has a measured G above 3.9.
 
-**Is there a multi-planet case for relaxing the factor of 2? This note does not show one.** The two giants with a limit miss even break-even at 2.4, so relaxing the factor would not help them. The unmeasured cases cannot argue for it: horizontal wind alone suggested 11x on Jupiter, and the measured limit cut that to 1.4-1.9x. A case would need A12-style limits from at least two more decks, and those decks do not exist in snapy yet.
+**Is there a multi-planet case for relaxing the factor of 2? This note does not show one.** The two giants with a limit miss even break-even at the conditional 2.4, so relaxing the factor would not help them. The unmeasured cases cannot argue for it: horizontal wind alone suggested 11x on Jupiter, and the measured limit cut that to 1.4-1.9x. A case would need A12-style limits from at least two more decks, and those decks do not exist in snapy yet.
 
 > **Recommendation 4.** Treat this as an Earth-class spin-up tool. For Jupiter, work on the vertical advective limit. For hot Jupiters, stay explicit.
 
@@ -288,6 +308,7 @@ The ideal gain is about 1 + c/U, cut by whichever limit binds next. Max C applie
 | Residual restart | FP64, **only if FP32 stalls** | About one more operator call per affected solve [E] |
 
 - **Tolerance.** 1e-3 to 1e-4 of the right-hand side should be reachable in FP32 [E]. An FP64 residual every iteration is not justified at 1e-3. The 12-07 run was FP64, so it says nothing about FP32.
+- **Keep the prototype's row-scaled conservative vectors** for the Krylov basis and the residual (P:`README.md:65`; scaling at P:`mesh_ark.cpp:308-310`). Without the scaling, the density rows are lost against energy in the norms and dot products.
 - **Perturbation form fits well.** The solve is for increments, so the hydrostatic reference cancels before FP32 arithmetic starts. The reference stays FP64 (`src/mesh/precision_policy.hpp:29`). The linearization column should be at least as warm as the flow (Simmons, Hoskins and Burridge 1978) [H for snapy].
 - **Conservation.** Do not add the solver's δp to the state. Compute one flux per face, owned by one side, and update from its divergence. Mass, tracers and total energy are then conserved to rounding at any tolerance.
 - **Moisture.** Freeze composition, heat-capacity ratio and the frozen sound speed during a solve. Saturation and chemistry run once per step on the last stage (`src/mesh/meshblock_advance.cpp:433`, `:516`), so longer steps mean fewer, larger adjustments. Physics may need its own shorter step, and settling can limit Δt by itself.
@@ -300,7 +321,7 @@ The ideal gain is about 1 + c/U, cut by whichever limit binds next. Max C applie
 
 **GO only if the measured whole-step cost satisfies C ≤ 0.5 × (dt/dt_control)/2.48,** where dt is the longest step that passes the accuracy and stability checks. Between that and break-even, the solver beats the filter but is not a go.
 
-**Outcome today:** no-go as measured (6.9) at every Co_adv. At the conditional 1e-3 cost with nearly free setup (2.4-2.8), it could pass at 1.0, is borderline at best at 0.7, and fails at 0.5 with the assumed 4/3. The Earth latency estimate, 2.7-5.8, passes only at its low end and only at 1.0.
+**Outcome today:** no-go as measured (6.9) at every Co_adv. At the conditional 1e-3 cost with nearly free setup (2.4-2.8), it could pass at 1.0, is borderline at best at 0.7, and fails at 0.5 with the assumed 4/3. The Earth latency estimate, a conditional 3.0-6.2, passes only at its low end and only at 1.0.
 
 A go also requires all of these:
 - Iterations rise by no more than 20% from C24 to C96, from 6 to 24 blocks, and from Co = 3 to the target.
@@ -308,7 +329,8 @@ A go also requires all of these:
 - The section 3 equilibrium test passes.
 
 **Stop if** any of these holds:
-- **E1's usable Co_adv is below 0.7.** The cheapest estimate (2.4) needs 0.63-0.70. If the filter at cfl 1.8 becomes clean, the line rises to about 0.75-0.85. A result of 0.5 settles no-go only with E0's measured conversion.
+- **E0's time per call exceeds 28 ms at k = 2.** Recompute the limit from E0's measured step conversion before applying it: (3.79 − rest of the step) × 102 / 10. It is about 25 ms if the rest costs 4/3 (2.45 × 102 / 10). Passing means only "not ruled out at Co_adv = 1.0". At 0.7 the limit is 14-17 ms.
+- **E1's usable Co_adv is below 0.7.** The cheapest conditional estimate (2.4) needs 0.63-0.70. If the filter at cfl 1.8 becomes clean, the line rises to about 0.75-0.85. A result of 0.5 settles no-go only with E0's measured conversion.
 - **E3 shows the step needs a tolerance near 1e-8,** and E0 confirms a conversion near 4/3.
 - **E4's projected total cost exceeds the cap** at E1's Co_adv.
 - **The high-order operator is unstable** at the target Co (E2).
@@ -319,10 +341,10 @@ Costs use the A13 figures: 0.102 s per control step, 42.3 s per control day and 
 
 | # | Purpose and method | Pass / fail | Cost |
 |---|---|---|---|
-| **E0** | **First on the GPU: unit conversion and call time.** Time rk3 and rk3s4 on the day-9 state, 100 steps each, and check whether rk3s4 is clean at cfl 1.4. Time the operator call at about 350,000 cells, with its seam exchange included, and the reductions separately on top. The prototype accepts only the Jupiter setup (P:`sphere.cpp:112-115`), so use that deck with fewer levels | No pass mark. Replaces the 4/3 and the assumed 30 ms | About 0.1 GPU-h (about 24 s of steps, plus calls and start-up) |
+| **E0** | **First on the GPU: unit conversion and call time.** Time rk3 and rk3s4 on the day-9 state, 100 steps each, and check whether rk3s4 is clean at cfl 1.4. Time the operator call at about 350,000 cells, with its seam exchange included, and time the reductions separately. Combine them as defined in section 2. The prototype accepts only the Jupiter setup (P:`sphere.cpp:112-115`), so use that deck with fewer levels | **Stop if the time per call exceeds 28 ms at k = 2,** after recomputing that limit from the measured conversion (about 25 ms if the rest costs 4/3). Passing means only "not ruled out at Co_adv = 1.0"; at 0.7 the limit is 14-17 ms. Also replaces the 4/3 and the assumed 30 ms | About 0.1 GPU-h (about 24 s of steps, plus calls and start-up) |
 | **E1** | **Which Co_adv does the explicit part tolerate on this Earth state?** Freeze the day-9 and day-10 winds. Carry dry mass and tracers with the model's WENO5 fluxes for five days, with RK3 and with ARK3's explicit part, at Co_adv 0.5 to 1.1 in steps of 0.1 | Stable, no negative values, tracer error at most 1.5x that at 0.5, on both days. The largest passing value sets dt | About 0.3 GPU-h (about 9,200 control-step equivalents) |
 | E2 | Linear stability of ARK3 with high-order and compact operators, Co 3-10, with wind and a panel seam | Amplification at most 1 + 1e-6 at the target Co | 0 GPU-h; CPU, minutes to hours (allowance) |
-| E3 | **Tolerance sweep** with the 12-07 prototype, target Co 4: 1e-8 to 1e-2 in decades, two model days each, plus a control. **First redefine the tolerance against the right-hand side.** Log the starting residual in both the prototype norm and the plain relative norm, plus iterations, zero-iteration solves, retries, clipped cells and error. **Repeat 1e-8 and 1e-3 with the floor clip at 1e-8** (`--hard-clip-relative 1e-8`); the 12-07 run had it off | At 1e-3: k at most 4, no zero-iteration solves, no more retries or clipping than at 1e-8, and a difference from the 1e-8 run at most 10% of that run's difference from the control | About 1.1 GPU-h, upper bound (9 × about 53 steps × 7.7 s, plus about 135 × 1.49 s) |
+| E3 | **Tolerance sweep** with the 12-07 prototype, target Co 4: 1e-8 to 1e-2 in decades, two model days each, plus a control. **First redefine the tolerance against the right-hand side.** Log the starting residual in both the prototype norm and the plain relative norm, plus iterations, zero-iteration solves, retries, clipped cells and error. **Repeat 1e-8 and 1e-3 with the floor clip at 1e-8** (`--hard-clip-relative 1e-8`); the 12-07 record used `inf`. These two repeats show whether the clip rule or the iteration count sets the usable tolerance | At 1e-3: k at most 4, no zero-iteration solves, no more retries or clipping than at 1e-8, and a difference from the 1e-8 run at most 10% of that run's difference from the control | About 1.1 GPU-h, upper bound (9 × about 53 steps × 7.7 s, plus about 135 × 1.49 s) |
 | E4 | **Main decision.** Offline solves on JW06 day 8-10 states: C24/48/96, Co 3.5, 5, 7 and 9, at E3's tolerance. Lines first, then modes. Time operator coefficients and line factors **separately**. GPU assembly: test cost. Reuse across steps: also test **stability and accuracy** | **Projected total C within the cap at E1's Co_adv**, using the ms-per-call table. Iterations and setup are reported, not judged separately | 1 GPU-h (allowance) |
 | E9 | FP32 against FP64 solves on the E4 states | Same k within one; residual reaches 1e-4 of the right-hand side; budgets at rounding | 0.5 GPU-h (allowance) |
 | E5 | **Only if E4 passes.** Time the halo exchange, reduction and all-gather on six GPUs at real sizes. This also decides multigrid | Communication at most 25% of the step, **judged from the measured six-GPU exchange**, not from one-GPU values | 3 GPU-h (0.5 h × 6, allowance) |
@@ -332,7 +354,7 @@ Costs use the A13 figures: 0.102 s per control step, 42.3 s per control day and 
 
 - **Order.** E0 comes first on the GPU, then E1, E3, E4 and E9: 0.1 + 0.3 + 1.1 + 1 + 0.5 = **3.0 GPU-hours**. E5 runs only if E4 passes and adds 3, for **6.0**. E2 needs no GPU and can go at any time. Nothing starts before Xi decides. E6-E8 need a working solver and come only after a go from Xi.
 - **E1 is necessary, not sufficient.** It tests transport only. The full model cannot reach these steps with explicit sound waves, so momentum, Coriolis and the acoustic remainder wait for E2 and E7. It needs a small driver script.
-- **E3 runs at Co 4 on Jupiter,** not on Earth. Development time is the larger expense and is not estimated here.
+- **E3 runs at Co 4 on Jupiter,** not on Earth. Its limit of k = 4 is looser than the cost estimate: k = 4 costs a conditional 3.1 control steps, above 2.4-2.8. E4's total-cost limit would catch that. Development time is the larger expense and is not estimated here.
 
 > **Recommendation 6. No-go for implementation today.** Run the tests in order and return to Xi with measured numbers. If the usable Co_adv is below about 0.7, close this option unless a much cheaper solver can be argued.
 
@@ -340,7 +362,8 @@ Costs use the A13 figures: 0.102 s per control step, 42.3 s per control day and 
 
 - **Usable Co_adv** on this state, and stability of the high-order operator above Co = 6 or with wind, limiters and seams.
 - **The 1e-3 costs,** including whether the step is stable and accurate there and where the residual starts.
-- **The 4/3 conversion,** the cost of the rest of the step, and any operator-call, exchange or reduction time at Earth size. The 4 ms per iteration for reductions is my inference.
+- **The 4/3 conversion,** the cost of the rest of the step, and any operator-call time at Earth size.
+- **The cost of a solver reduction.** It is taken equal to the measured Δt all-reduce. I quote both X13 timings from Sihe and have not opened that record.
 - **Iteration growth** above a mean Co of 3.54, both sets of mode-based iteration counts, GPU setup time, the effect of setup reuse, and the cost of vertical coupling.
 - **The 12-07 record file.** I quote Sihe's post of its fields and have not opened the file. How setup splits between coefficients and line factors is unmeasured.
 - **The A13 timing logs.** I rely on Sihe. The stored A12 files reproduce the advective ranges and the binding acoustic limits.
