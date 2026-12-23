@@ -10,6 +10,8 @@ walls, mesh seams, nonlinear weights, limiting and phase changes are absent.
 The separate vertical implicit correction (VIC) check uses a dry fluid
 at rest, with explicit horizontal directions and a vertically implicit
 column. It omits diffusion, settling, tracers and background shear.
+It also has no gravity, so no buoyancy: it does not show stability for a
+stratified column.
 """
 
 from functools import lru_cache
@@ -149,12 +151,17 @@ def vic_step(theta, aspect, cfl, fraction=1.0):
     # the horizontal pressure correction before blending the RK stage.
     # Clipping the step changes dt in both operators. The filter strength
     # and stress coefficient above keep their configured CFL.
+    # As in HydroImpl::_add_filter_change, solve, filter the solved
+    # increment, then solve the filter's change: Y = V R + V (F - I) V R.
     dt = fraction * cfl
     identity = np.eye(d + 1)
     step = identity
     for b in (1, 1 / 4, 2 / 3):
-        change = np.linalg.solve(identity + b * dt * jac, -dt * op)
-        change[:, 0, :] *= gain[:, None]
+        solve = identity + b * dt * jac
+        change = np.linalg.solve(solve, -dt * op)
+        filtered = np.zeros_like(change)
+        filtered[:, 0, :] = (gain[:, None] - 1) * change[:, 0, :]
+        change = change + np.linalg.solve(solve, filtered)
         step = (1 - b) * identity + b * (identity + change) @ step
 
     # With no vertical variation the stage weights must recover explicit RK3.
@@ -175,6 +182,7 @@ def check_vic(d, n=12):
     theta = np.array([(z, *h) for z in vertical for h in horizontal]).T
     aspects = (0.1, 0.5, 1, 2, 5, 10, 30, 100)
     print(f"VIC {d}D at rest, {theta.shape[1]} angles, dx_h/dx1 {aspects}")
+    print("  no gravity, so no buoyancy: not a stability check for a stratified column")
     for cfl in (BASE[d], 1.2, 1.35, 1.5, TARGET):
         fractions = (1.0,)
         if cfl > 1.2:
