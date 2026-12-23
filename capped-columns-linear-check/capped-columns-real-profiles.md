@@ -6,6 +6,7 @@ This version corrects the second version, sha256 `98ea70aef29f0c51f2dde2695e4f08
 - The vertical wind of the 8-16 cell wave peaks at level 80, about 12 levels below the cap base, not at level 67. Level 67 came from a density-weighted profile. The argument that the wave's position rules out a cap origin is withdrawn.
 - Added where the wave's kinetic energy sits and how it responds to removing or adding top levels. Whether the model lid or the cap drives it is stated as a hypothesis.
 - Added the 200 random columns: the 8-16 cell growth is about as common there, so it is not specific to capped columns. The filter/control ratio of 0.95 to 1.00 is marked as a 2-6 cell figure.
+- Fourth version, replacing sha256 `5c2b4d65aa3970f3d371f50bb609e6b3727f3ac5dbd6ce3988c4f4b2449fd360` (the changes above are the third version's). Two corrections in section 5. The filter/control ratio at 8-16 cells stays below 1; the 1.01 came from dividing the growth per step by the step length, which ignores compounding. The non-oscillating growth peaks at levels 44 to 85 in the four sampled columns; the earlier 43 to 83 came from a density-weighted profile.
 
 The second version added section 7 (where the profiles come from, and where the fastest columns sit) and the script location. Its results were unchanged from the first version, sha256 `1828a3659607f5891e548b5471652fec8e76b1d053b59471f523a7cccbb91da1`; the table of all columns is section 8.
 
@@ -131,7 +132,7 @@ Filter over control, rate per second (min / median / max over columns):
 | 2.5-4 | 0.973 / 0.989 / 0.997 | 0.972 / 0.988 / 0.997 |
 | 4-6 | 0.973 / 0.991 / 0.997 | 0.972 / 0.991 / 0.997 |
 
-At 2-6 cells the filter runs grow slightly slower per second than the control in every column (ratio 0.95 to 1.00). That range is for 2-6 cells only; at 8-16 cells the ratio reaches 1.01. All 567 columns contain at least one slightly unstable layer (N2 < 0), and growth is faster where that layer is more unstable (rank correlation -0.96). In four sampled columns it peaks at levels 43 to 83, below the cap. This looks like dry convection in a model with no moist physics; I have not tested that further.
+The filter runs grow slightly slower per second than the control in every column, at 2-6 cells (ratio 0.95 to 1.00) and at 8-16 cells (0.984 / 0.998 / 0.998 at 1188 s and 0.983 / 0.997 / 0.998 at 1235 s, min / median / max). The ratio is that of ln(1 + growth per step) / step, using each column's largest real growth in the band at each step. All 567 columns contain at least one slightly unstable layer (N2 < 0), and growth is faster where that layer is more unstable (rank correlation -0.96). In four sampled columns (62, 192, 244 and 544 in section 8) its vertical wind peaks at levels 66-67, 44, 50 and 85, below the cap. This looks like dry convection in a model with no moist physics; I have not tested that further.
 
 **Very slow pairs**
 
