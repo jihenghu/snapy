@@ -1,0 +1,75 @@
+r200_corner.jsonl columns 200
+wave 2-2.5 1188 growing   0 (>1e-3: 0) min/25/50/75/95/max -11.70053 -0.10887 -0.10041 -0.09197 -0.08234 -0.08130 | l2.25 d105 P171.6h row 12726 j,i 82,89 tile 4 cell(34,41) corner-dist 13,6 lat 16.74 lon 302.81 depth .5e-5/1e-5 2/0 N2 under 0.30 N2 top5 mean 0.54
+wave 2-2.5 1235 growing   0 (>1e-3: 0) min/25/50/75/95/max -12.13679 -0.11227 -0.10362 -0.09501 -0.08514 -0.08408 | l2.25 d105 P171.6h row 12726 j,i 82,89 tile 4 cell(34,41) corner-dist 13,6 lat 16.74 lon 302.81 depth .5e-5/1e-5 2/0 N2 under 0.30 N2 top5 mean 0.54
+wave 2-2.5  412 growing   0 (>1e-3: 0) min/25/50/75/95/max -9.79667 -0.04460 -0.04172 -0.03719 -0.03260 -0.03193 | l2.25 d105 P173.5h row 5610 j,i 1,59 tile 1 cell(1,11) corner-dist 1,11 lat -39.75 lon 66.56 depth .5e-5/1e-5 3/2 N2 under 0.47 N2 top5 mean 0.83
+wave 2.5-4 1188 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.43834 -0.16279 -0.13099 -0.11863 -0.10216 -0.08649 | l2.51 d105 P174.3h row 13210 j,i 87,127 tile 5 cell(39,31) corner-dist 8,16 lat -58.63 lon 24.26 depth .5e-5/1e-5 1/0 N2 under 0.36 N2 top5 mean 0.10
+wave 2.5-4 1235 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.45514 -0.16847 -0.13550 -0.12280 -0.10579 -0.08950 | l2.51 d105 P174.3h row 13210 j,i 87,127 tile 5 cell(39,31) corner-dist 8,16 lat -58.63 lon 24.26 depth .5e-5/1e-5 1/0 N2 under 0.36 N2 top5 mean 0.10
+wave 2.5-4  412 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.15668 -0.06402 -0.05128 -0.04597 -0.03913 -0.03361 | l2.51 d105 P174.3h row 13210 j,i 87,127 tile 5 cell(39,31) corner-dist 8,16 lat -58.63 lon 24.26 depth .5e-5/1e-5 1/0 N2 under 0.36 N2 top5 mean 0.10
+wave 4-6   1188 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.10061 -0.03245 -0.02812 -0.02570 -0.02125 -0.01813 | l6 d135 P51.7h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 4-6   1235 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.10472 -0.03365 -0.02881 -0.02620 -0.02127 -0.01801 | l6 d135 P51.7h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 4-6    412 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.03442 -0.01361 -0.01320 -0.01275 -0.01178 -0.01148 | l6 d135 P152.9h row 11697 j,i 72,107 tile 5 cell(24,11) corner-dist 23,11 lat -66.55 lon 272.16 depth .5e-5/1e-5 6/2 N2 under 0.49 N2 top5 mean 1.06
+wave 2-6   1188 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.10061 -0.03245 -0.02812 -0.02570 -0.02125 -0.01813 | l6 d135 P51.7h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 2-6   1235 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.10472 -0.03365 -0.02881 -0.02620 -0.02127 -0.01801 | l6 d135 P51.7h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 2-6    412 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.03442 -0.01361 -0.01320 -0.01275 -0.01178 -0.01148 | l6 d135 P152.9h row 11697 j,i 72,107 tile 5 cell(24,11) corner-dist 23,11 lat -66.55 lon 272.16 depth .5e-5/1e-5 6/2 N2 under 0.49 N2 top5 mean 1.06
+wave 8-16  1188 growing 103 (>1e-3: 3) min/25/50/75/95/max -0.02112 -0.00019 0.00012 0.00026 0.00075 0.00110 | l12 d45 P60.8h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 8-16  1235 growing 106 (>1e-3: 9) min/25/50/75/95/max -0.02442 -0.00019 0.00014 0.00030 0.00089 0.00126 | l12 d45 P60.8h row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+wave 8-16   412 growing   0 (>1e-3: 0) min/25/50/75/95/max -0.00085 -0.00015 -0.00013 -0.00005 -0.00004 -0.00004 | l16 d135 P162.7h row 12664 j,i 82,6 tile 3 cell(34,6) corner-dist 13,6 lat 53.60 lon 240.97 depth .5e-5/1e-5 1/0 N2 under 0.46 N2 top5 mean 0.65
+real 2-2.5 1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.02805 0.16592 0.61435 1.54026 3.39039 4.51805 | l2.49 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2-2.5 1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.02915 0.17246 0.63851 1.60009 3.52045 4.69031 | l2.49 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2-2.5  412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00976 0.05768 0.21425 0.54295 1.21519 1.63220 | l2.49 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2.5-4 1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.03608 0.16607 1.12478 3.18066 6.10314 7.54418 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2.5-4 1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.03750 0.17248 1.16867 3.30648 6.34597 7.84528 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2.5-4  412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01255 0.05862 0.39266 1.10772 2.12665 2.62734 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 4-6   1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.04329 0.31798 1.23042 3.18585 6.10237 7.53863 | l4.01 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 4-6   1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.04499 0.33050 1.27899 3.31234 6.34526 7.83963 | l4.01 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 4-6    412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01510 0.11066 0.42805 1.10821 2.12559 2.62429 | l4.01 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2-6   1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.04329 0.31798 1.23042 3.18585 6.10314 7.54418 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2-6   1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.04499 0.33050 1.27899 3.31234 6.34597 7.84528 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 2-6    412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01510 0.11066 0.42805 1.10821 2.12665 2.62734 | l3.99 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 8-16  1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.06955 0.30449 0.91275 2.08096 3.80158 4.50602 | l8 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 8-16  1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.07228 0.31601 0.94838 2.16400 3.95447 4.68781 | l8 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+real 8-16   412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.02428 0.10712 0.31864 0.71807 1.30569 1.54450 | l8 d45  row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+slow 2-2.5 1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00104 0.01844 0.02546 0.03611 0.05286 0.07341 | l2.49 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2-2.5 1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00108 0.01907 0.02638 0.03742 0.05487 0.07621 | l2.49 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2-2.5  412 growing 200 (>1e-3: 197) min/25/50/75/95/max 0.00038 0.00699 0.00942 0.01315 0.01882 0.02585 | l2.49 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2.5-4 1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01193 0.02747 0.03264 0.04133 0.05461 0.07358 | l2.51 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2.5-4 1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01233 0.02849 0.03386 0.04290 0.05669 0.07638 | l2.51 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2.5-4  412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00463 0.00996 0.01182 0.01473 0.01924 0.02590 | l2.51 d105  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 4-6   1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01169 0.02542 0.03292 0.05276 0.08802 0.13320 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 4-6   1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01215 0.02637 0.03411 0.05467 0.09120 0.13815 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 4-6    412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00410 0.00913 0.01209 0.01931 0.03212 0.04766 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2-6   1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01193 0.02750 0.03292 0.05276 0.08802 0.13320 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2-6   1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.01233 0.02853 0.03411 0.05467 0.09120 0.13815 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 2-6    412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00463 0.00997 0.01209 0.01931 0.03212 0.04766 | l6 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+slow 8-16  1188 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.02558 0.05194 0.06192 0.08022 0.10366 0.13867 | l8 d45  row 6736 j,i 15,89 tile 1 cell(15,41) corner-dist 15,6 lat -13.50 lon 122.81 depth .5e-5/1e-5 2/1 N2 under -0.27 N2 top5 mean 0.29
+slow 8-16  1235 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.02648 0.05387 0.06419 0.08321 0.10750 0.14393 | l8 d45  row 6736 j,i 15,89 tile 1 cell(15,41) corner-dist 15,6 lat -13.50 lon 122.81 depth .5e-5/1e-5 2/1 N2 under -0.27 N2 top5 mean 0.29
+slow 8-16   412 growing 200 (>1e-3: 200) min/25/50/75/95/max 0.00970 0.01879 0.02250 0.02878 0.03734 0.04938 | l8 d45  row 6379 j,i 11,117 tile 2 cell(11,21) corner-dist 11,21 lat -23.37 lon 175.31 depth .5e-5/1e-5 1/0 N2 under 0.27 N2 top5 mean 0.06
+filter-only waves 2-6 1188 0
+real 2-6 1188 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.9197 0.9871 0.9971]
+slow 2-6 1188 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.893  0.9567 0.9896]
+filter-only waves 2-6 1235 0
+real 2-6 1235 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.9159 0.9865 0.997 ]
+slow 2-6 1235 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.888  0.9544 0.989 ]
+filter-only waves 8-16 1188 103
+real 8-16 1188 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.9383 0.9962 0.9984]
+slow 8-16 1188 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.9041 0.9586 0.9907]
+filter-only waves 8-16 1235 106
+real 8-16 1235 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.9353 0.996  0.9983]
+slow 8-16 1235 any 200 filter-only 0 control-only 0 per-second filter/control min/med/max [0.8989 0.9563 0.9904]
+best wavelength among growers {12.0: 20, 16.0: 86}
+depth 0 n 119 growing 66 max 0.00113
+depth 1 n 17 growing 7 max 0.00113
+depth 2 n 37 growing 15 max 0.00126
+depth 3 n 12 growing 7 max 0.00121
+depth 4 n 14 growing 11 max 0.00055
+depth 6 n 1 growing 0 max -0.00038
+top 0.00126 (1188: 0.00110, 412: -0.00005) l12 P60.8 row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+top 0.00121 (1188: 0.00105, 412: -0.00005) l12 P61.3 row 5610 j,i 1,59 tile 1 cell(1,11) corner-dist 1,11 lat -39.75 lon 66.56 depth .5e-5/1e-5 3/2 N2 under 0.47 N2 top5 mean 0.83
+top 0.00118 (1188: 0.00102, 412: -0.00005) l12 P61.7 row 10088 j,i 53,68 tile 4 cell(5,20) corner-dist 5,20 lat -34.51 lon 263.44 depth .5e-5/1e-5 2/1 N2 under 0.47 N2 top5 mean 0.77
+top 0.00113 (1188: 0.00097, 412: -0.00005) l12 P60.5 row 13538 j,i 92,40 tile 3 cell(44,40) corner-dist 3,7 lat 45.16 lon 142.94 depth .5e-5/1e-5 1/0 N2 under 0.47 N2 top5 mean 0.63
+top 0.00113 (1188: 0.00097, 412: -0.00005) l12 P62.1 row 6075 j,i 7,139 tile 2 cell(7,43) corner-dist 7,4 lat -25.71 lon 216.56 depth .5e-5/1e-5 0/0 N2 under 0.33 N2 top5 mean 0.63
+top 0.00107 (1188: 0.00092, 412: -0.00005) l12 P61.6 row 10068 j,i 53,7 tile 3 cell(5,7) corner-dist 5,7 lat 47.52 lon 319.11 depth .5e-5/1e-5 0/0 N2 under -1.08 N2 top5 mean 0.33
+closest 2-6 -0.01801 (1188 -0.01813) l6 d135 P51.7 row 10653 j,i 60,115 tile 5 cell(12,19) corner-dist 12,19 lat -67.12 lon 200.57 depth .5e-5/1e-5 2/0 N2 under 0.32 N2 top5 mean 0.56
+closest 2-6 -0.01883 (1188 -0.01887) l6 d135 P53.4 row 13748 j,i 95,8 tile 3 cell(47,8) corner-dist 0,8 lat 41.86 lon 209.87 depth .5e-5/1e-5 1/0 N2 under 0.44 N2 top5 mean 0.52
+closest 2-6 -0.01985 (1188 -0.01990) l6 d135 P52.1 row 5610 j,i 1,59 tile 1 cell(1,11) corner-dist 1,11 lat -39.75 lon 66.56 depth .5e-5/1e-5 3/2 N2 under 0.47 N2 top5 mean 0.83
+closest 2-6 -0.02017 (1188 -0.02012) l6 d135 P54.7 row 12770 j,i 83,10 tile 3 cell(35,10) corner-dist 12,10 lat 58.35 lon 230.12 depth .5e-5/1e-5 0/0 N2 under 0.02 N2 top5 mean 0.64

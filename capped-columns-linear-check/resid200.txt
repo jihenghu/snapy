@@ -1,0 +1,6 @@
+row 10653 cells 12.0 dir 45 (1.35, 1188.0) rate 0.001100 residual 3.4e-15 cond 6.5 bound 2.2e-12 %/step period 60.8 h, w peak level 81
+   2x levels: rate 0.001234
+row 10653 cells 12.0 dir 45 (1.35, 1235.0) rate 0.001265 residual 4.0e-15 cond 6.5 bound 2.6e-12 %/step period 60.8 h, w peak level 81
+   2x levels: rate 0.001408
+row 10653 cells 12.0 dir 45 (0.0, 412.0) rate -0.000690 residual 5.9e-15 cond 6.5 bound 3.8e-12 %/step period 60.8 h, w peak level 81
+   2x levels: rate -0.000673

@@ -32,3 +32,5 @@ Finished columns are saved line by line and skipped on restart.
 - `figs/advlim/column/` at `ffefab57902ff2fc1950a6723fe8a84d44e816b2`: `day6_random200_thr05_profiles.npz` (blob `b729185c58a31d9bbb77addfe3d0bd447faf9947`), `day6_random200_thr05_index.json` (blob `285e7bf7759bfdb477a9c82f1b5a0e4b6f9f3c31`)
 
 Commands: `python random200.py r200_corner.jsonl 14 corner`, then the same with `own` and `near`; `ref` reruns three of the 567 as a control. `python ana200.py r200_corner.jsonl percolumn200.csv` gives the counts and the per-column table.
+
+`follow200.py`, `cmp200.py` (against `long.jsonl` of the 567) and `resid200.py` (residual and 2x levels for the fastest column) give the remaining numbers. Outputs: `counts200.txt`, `follow200.txt`, `cmp200.txt`, `resid200.txt`, `percolumn200.csv`.

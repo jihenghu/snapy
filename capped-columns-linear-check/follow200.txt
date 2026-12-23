@@ -1,0 +1,17 @@
+own 200 1188 2-6 growing 0 max -0.02466 cells 6 dir 45 period 51 h row 13517 | main scan, same columns: growing 0 max -0.01813
+own 200 1188 8-16 growing 77 max 0.00078 cells 12 dir 45 period 69 h row 5610 | main scan, same columns: growing 103 max 0.00110
+own 200 1235 2-6 growing 0 max -0.02476 cells 6 dir 45 period 51 h row 13517 | main scan, same columns: growing 0 max -0.01801
+own 200 1235 8-16 growing 81 max 0.00091 cells 12 dir 45 period 69 h row 5610 | main scan, same columns: growing 106 max 0.00126
+own 200 412 2-6 growing 0 max -0.01166 cells 6 dir 45 period 152 h row 9701 | main scan, same columns: growing 0 max -0.01148
+own 200 412 8-16 growing 0 max -0.00005 cells 16 dir 45 period 143 h row 5780 | main scan, same columns: growing 0 max -0.00004
+near 17 1188 2-6 growing 0 max -0.01813 cells 6 dir 135 period 52 h row 10653 | main scan, same columns: growing 0 max -0.01813
+near 17 1188 8-16 growing 17 max 0.00115 cells 11 dir 45 period 56 h row 10653 | main scan, same columns: growing 17 max 0.00110
+near 17 1235 2-6 growing 0 max -0.01801 cells 6 dir 135 period 52 h row 10653 | main scan, same columns: growing 0 max -0.01801
+near 17 1235 8-16 growing 17 max 0.00137 cells 11 dir 45 period 56 h row 10653 | main scan, same columns: growing 17 max 0.00126
+near 17 412 2-6 growing 0 max -0.01251 cells 6 dir 135 period 109 h row 13538 | main scan, same columns: growing 0 max -0.01251
+near 17 412 8-16 growing 0 max -0.00024 cells 12 dir 135 period 116 h row 10891 | main scan, same columns: growing 0 max -0.00005
+8-16 cells, growing above 5e-05 {'1188': 111, '1235': 114, '412': 0}
+8-16 cells, growing above 0.0001 {'1188': 103, '1235': 106, '412': 0}
+8-16 cells, growing above 0.0002 {'1188': 74, '1235': 83, '412': 0}
+8-16 cells, growing above 0.0005 {'1188': 16, '1235': 19, '412': 0}
+8-16 cells, growing above 0.001 {'1188': 3, '1235': 9, '412': 0}
