@@ -151,7 +151,10 @@ bool DISPATCH_MACRO ForwardSweep(
 }
 
 // The forward sweep of another right-hand side with the factors that
-// ForwardSweep kept, the same operations in the same order. Full matrix only.
+// ForwardSweep kept. Full matrix only. It evaluates the expressions of
+// ForwardSweep and calls the same lubksb: a loop written out here would be
+// contracted to fused multiply-adds where Eigen's operators are not (clang on
+// arm64), and the two solves would differ by round-off.
 template <typename T, int N>
 bool DISPATCH_MACRO ResolveSweep(Eigen::Matrix<T, N, N> const* b,
                                  Eigen::Matrix<T, N, N> const* lu,
@@ -160,6 +163,10 @@ bool DISPATCH_MACRO ResolveSweep(Eigen::Matrix<T, N, N> const* b,
                                  int stride1, int stride2, T const* pivot) {
   static_assert(N == 5, "only the full matrix keeps its factors");
   if (pivot[2 * N * il] < 0) return vic_fail_column(delta, il, iu);
+  int indx[N];
+  Eigen::Matrix<T, N, N, Eigen::RowMajor> A;
+  // the second column is idle: it selects the row-wise lubksb of ForwardSweep
+  Eigen::Matrix<T, N, 2, Eigen::RowMajor> solved;
   for (int i = il; i <= iu; ++i) {
     Eigen::Matrix<T, N, 1> rhs;
     rhs(0) = DU(IDN, i);
@@ -169,24 +176,21 @@ bool DISPATCH_MACRO ResolveSweep(Eigen::Matrix<T, N, N> const* b,
     rhs(2) = DU(IVX + (IVY - IVX + dir) % 3, i) / dt;
     rhs(3) = DU(IVX + (IVZ - IVX + dir) % 3, i) / dt;
     rhs(4) = DU(IPR, i) / dt;
-    if (i > il) rhs = (rhs - b[i] * delta[i - 1]).eval();
-    if constexpr (std::is_same_v<T, float>)
-      for (int n = 0; n < N; ++n) rhs(n) *= pivot[2 * N * i + N + n];
-    // lubksb with one right-hand side, on the kept factors
-    for (int r = 0; r < N; ++r) {
-      int ip = static_cast<int>(pivot[2 * N * i + r]);
-      T top = rhs(ip);
-      rhs(ip) = rhs(r);
-      rhs(r) = top;
-      for (int j = 0; j < r; ++j) rhs(r) -= lu[i](r, j) * rhs(j);
+    A = lu[i];
+    if (i > il)
+      solved.col(0) = rhs - b[i] * delta[i - 1];
+    else
+      solved.col(0) = rhs;
+    solved.col(1).setZero();
+    for (int n = 0; n < N; ++n) {
+      indx[n] = static_cast<int>(pivot[2 * N * i + n]);
+      if constexpr (std::is_same_v<T, float>)
+        solved(n, 0) *= pivot[2 * N * i + N + n];
     }
-    for (int r = N - 1; r >= 0; --r) {
-      for (int j = r + 1; j < N; ++j) rhs(r) -= lu[i](r, j) * rhs(j);
-      rhs(r) /= lu[i](r, r);
-    }
+    lubksb(A, indx, solved);
     for (int r = 0; r < N; ++r)
-      if (!std::isfinite(rhs(r))) return vic_fail_column(delta, il, iu);
-    delta[i] = rhs;
+      if (!std::isfinite(solved(r, 0))) return vic_fail_column(delta, il, iu);
+    delta[i] = solved.col(0);
   }
   return true;
 }
