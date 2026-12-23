@@ -2,7 +2,12 @@
 
 Offline linear algebra only. No snapy run.
 
-This version adds section 7 (where the profiles come from, and where the fastest columns sit) and the script location. The results are unchanged from the first version, sha256 `1828a3659607f5891e548b5471652fec8e76b1d053b59471f523a7cccbb91da1`; its table of all columns is now section 8.
+This version corrects the second version, sha256 `98ea70aef29f0c51f2dde2695e4f089cd9fa14e79e4e24061b9627e7247532c0`. Text only; no new runs. Changes:
+- The vertical wind of the 8-16 cell wave peaks at level 80, about 12 levels below the cap base, not at level 67. Level 67 came from a density-weighted profile. The argument that the wave's position rules out a cap origin is withdrawn.
+- Added where the wave's kinetic energy sits and how it responds to removing or adding top levels. Whether the model lid or the cap drives it is stated as a hypothesis.
+- Added the 200 random columns: the 8-16 cell growth is about as common there, so it is not specific to capped columns. The filter/control ratio of 0.95 to 1.00 is marked as a 2-6 cell figure.
+
+The second version added section 7 (where the profiles come from, and where the fastest columns sit) and the script location. Its results were unchanged from the first version, sha256 `1828a3659607f5891e548b5471652fec8e76b1d053b59471f523a7cccbb91da1`; the table of all columns is section 8.
 
 **Scripts:** jihenghu/snapy at `9c1cb9d99e791cc0da3f828cc5c1ea01a89a358c`, folder `capped-columns-linear-check/`. `run.py` is the main scan, `run2.py` and `longchk.py` the follow-ups, `locate.py` the panel mapping and `mk.py` the tables. The README lists the inputs. The raw per-wave output is not committed; the scripts regenerate it.
 
@@ -11,6 +16,7 @@ This version adds section 7 (where the profiles come from, and where the fastest
 - **At 2 to 6 cells, none of the 567 columns has a growing oscillating wave** at 1188 s, 1235 s or 412 s. With the filter, the closest is -0.013% per step at both steps, at 6 cells.
 - **At 8 to 16 cells, outside the three bands asked for, yes.** A slow oscillating wave grows with the filter and decays in the 412 s control: 315 columns at 1188 s and 324 at 1235 s. The fastest found is 0.0025% per 1188 s step and 0.0029% per 1235 s step, near 10 cells.
 - **So columns do grow at 1188 and 1235 s but not at 412 s. By Xi's rule that reopens the Jupiter row.** It is not the fast growth seen on JW06. At 0.0029% per step, the wave takes about 490 days to grow by a factor e.
+- **This 8-16 cell growth is not specific to capped columns.** In 200 random day-6 columns, about half grow at the same wavelength points (see section 4).
 - **Every column also has non-oscillating growth, in the control too,** at nearly the same rate per second. The filter does not cause it.
 
 **Coverage: these 567 columns only,** picked for seven or more levels at N2 > 1e-5 s^-2, from one dump. The 5,494 columns at 0.5e-5 s^-2 are not covered.
@@ -79,11 +85,12 @@ This was a side check. These waves are outside the requested bands.
 
 - **Fastest column:** 8 levels, N2 under the cap 0.96e-5 s^-2, 30.8 S, 276.6 E. A finer scan of three columns puts the peak near 10 cells: 0.0025% at 1188 s and 0.0029% at 1235 s.
 - **Same wave in the control:** at 12 cells it grows 0.0019% per 1188 s step and decays 0.0007% per 412 s step, with the same period (54.8 h) and structure.
-- **It is not a cap wave by position.** In that column its vertical wind peaks at level 67, more than 20 levels below the cap.
+- **Where the wave sits.** In that column its vertical wind peaks at level 80, about 12 levels below the cap base. (The first two versions said level 67, more than 20 levels below the cap; that figure came from a density-weighted profile.) Most of its kinetic energy is near the top of the column. Removing the top 8 levels makes it decay; adding 10 levels triples it. Its position therefore does not rule out a cap origin. Whether the model lid or the cap drives it is a hypothesis; I have not separated the two.
 - **Depth does not select it:** 199 of 253 columns at 8 levels grow, 120 of 298 at 9, and 5 of the other 16. Median N2 under the cap is 0.79e-5 s^-2 in the growing columns and 0.71e-5 in the others.
 - **Own cell shape** (12 and 16 cells): 270 columns grow at 1188 s and 289 at 1235 s, at most 0.0013%. None grows at 412 s.
 - **Other storage path** (static reference; three columns): same sign near the peak, and faster, up to 0.0042% at 1235 s.
 - **The day-6 mean column behaves similarly but more weakly:** at most 0.00006% per step on the main path and 0.0004% on the static one. This growth is therefore not special to capped columns.
+- **200 random columns agree.** In the later run on 200 random day-6 columns (scripts and outputs in jihenghu/snapy at `ddfc32d6df01b3ebc2464bbde4f2a73cbd54b3b2`, same folder), 51.5% grow at 1188 s and 53.0% at 1235 s at the same wavelength points, against 55.6% and 57.1% of the 567. 66 of the 119 random columns with no cap grow too. The 8-16 cell growth needs the filter and the longer step, not a cap.
 - **Size:** over one day the fastest wave would grow by about 0.2%. The one-day pair could not show it.
 - **Not modelled:** wind, rotation, moisture and damping by the real flow. At rates this small they could easily decide the sign. That is a judgement, not a tested result.
 
@@ -124,7 +131,7 @@ Filter over control, rate per second (min / median / max over columns):
 | 2.5-4 | 0.973 / 0.989 / 0.997 | 0.972 / 0.988 / 0.997 |
 | 4-6 | 0.973 / 0.991 / 0.997 | 0.972 / 0.991 / 0.997 |
 
-The filter runs grow slightly slower per second than the control in every column. All 567 columns contain at least one slightly unstable layer (N2 < 0), and growth is faster where that layer is more unstable (rank correlation -0.96). In four sampled columns it peaks at levels 43 to 83, below the cap. This looks like dry convection in a model with no moist physics; I have not tested that further.
+At 2-6 cells the filter runs grow slightly slower per second than the control in every column (ratio 0.95 to 1.00). That range is for 2-6 cells only; at 8-16 cells the ratio reaches 1.01. All 567 columns contain at least one slightly unstable layer (N2 < 0), and growth is faster where that layer is more unstable (rank correlation -0.96). In four sampled columns it peaks at levels 43 to 83, below the cap. This looks like dry convection in a model with no moist physics; I have not tested that further.
 
 **Very slow pairs**
 
