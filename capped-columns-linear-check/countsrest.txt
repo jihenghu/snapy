@@ -18,35 +18,35 @@ wave 2-6    412 grow 0 (>0: 0) | min/5/50/95/max -0.01455 -0.01356 -0.01312 -0.0
 real 2-2.5 1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.01813 0.03740 0.20004 3.71413 4.77378 | max at l2.49 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2-2.5 1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.01884 0.03887 0.20793 3.85633 4.95559 | max at l2.49 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2-2.5  412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00631 0.01302 0.06955 1.33442 1.72684 | max at l2.49 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9587 0.9964 0.9977 1235: 0.9574 0.9962 0.9976
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9446 0.9961 0.9972 1235: 0.9424 0.9959 0.9970
 real 2.5-4 1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.02718 0.04441 0.20156 6.62732 7.76681 | max at l3.99 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2.5-4 1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.02825 0.04616 0.20951 6.89125 8.07695 | max at l3.99 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2.5-4  412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00946 0.01545 0.07008 2.30957 2.70919 | max at l3.5 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9769 0.9967 0.9978 1235: 0.9755 0.9966 0.9977
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9704 0.9961 0.9975 1235: 0.9693 0.9959 0.9974
 real 4-6   1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.02709 0.05971 0.39114 6.62594 7.75988 | max at l4.01 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 4-6   1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.02815 0.06205 0.40652 6.88992 8.06987 | max at l4.01 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 4-6    412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00945 0.02083 0.13616 2.30812 2.70055 | max at l4.01 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9700 0.9956 1.0006 1235: 0.9682 0.9956 1.0007
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9696 0.9943 0.9972 1235: 0.9678 0.9939 0.9971
 real 2-6   1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.02718 0.05971 0.39114 6.62732 7.76681 | max at l3.99 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2-6   1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.02825 0.06205 0.40652 6.89125 8.07695 | max at l3.99 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
 real 2-6    412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00946 0.02083 0.13616 2.30957 2.70919 | max at l3.5 d45 row 3143 j,i 54,3 D11 N2 under 0.482 lat 44.36 lon 309.09
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9700 0.9954 1.0006 1235: 0.9682 0.9955 1.0007
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.9696 0.9943 0.9972 1235: 0.9678 0.9939 0.9971
 slow 2-2.5 1188 grow 4829 (>0: 4829) | min/5/50/95/max -0.00133 0.00226 0.01308 0.03338 0.04791 | max at l2.49 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2-2.5 1235 grow 4829 (>0: 4829) | min/5/50/95/max -0.00143 0.00234 0.01353 0.03465 0.04972 | max at l2.49 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2-2.5  412 grow 4829 (>0: 4829) | min/5/50/95/max -0.00013 0.00084 0.00507 0.01188 0.01702 | max at l2.49 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
-    filter-only growing [0, 0] per-second filter/control over 4829 1188: 0.3542 0.9312 1.0103 1235: 0.3223 0.9277 1.0086
+    filter-only growing [0, 0] per-second filter/control over 4829 1188: 0.3542 0.9312 1.0102 1235: 0.3223 0.9276 1.0084
 slow 2.5-4 1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.01167 0.01415 0.02387 0.03873 0.05130 | max at l3 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2.5-4 1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.01212 0.01469 0.02478 0.04021 0.05326 | max at l3 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2.5-4  412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00409 0.00500 0.00861 0.01375 0.01812 | max at l3 d105 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.8161 0.9615 0.9934 1235: 0.8151 0.9594 0.9926
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.8160 0.9614 0.9933 1235: 0.8150 0.9594 0.9925
 slow 4-6   1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.01161 0.01396 0.02214 0.04798 0.07745 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 4-6   1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.01203 0.01450 0.02297 0.04976 0.08030 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 4-6    412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00409 0.00494 0.00796 0.01735 0.02792 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.5726 0.9649 0.9942 1235: 0.5722 0.9630 0.9934
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.5726 0.9648 0.9941 1235: 0.5722 0.9629 0.9933
 slow 2-6   1188 grow 4830 (>0: 4830) | min/5/50/95/max 0.01168 0.01415 0.02392 0.04798 0.07745 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2-6   1235 grow 4830 (>0: 4830) | min/5/50/95/max 0.01213 0.01469 0.02481 0.04976 0.08030 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
 slow 2-6    412 grow 4830 (>0: 4830) | min/5/50/95/max 0.00409 0.00500 0.00863 0.01735 0.02792 | max at l6 d45 row 1247 j,i 21,90 D9 N2 under -0.079 lat -3.86 lon 124.69
-    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.5734 0.9595 0.9934 1235: 0.5730 0.9574 0.9926
+    filter-only growing [0, 0] per-second filter/control over 4830 1188: 0.5734 0.9594 0.9933 1235: 0.5729 0.9573 0.9925
 closest -0.01297 (1188 -0.01346, 412 -0.01355) row 5104 j,i 90,50 D9 N2 under 0.485 lat 27.82 lon 229.69
 closest -0.01326 (1188 -0.01373, 412 -0.01330) row 2851 j,i 49,119 D11 N2 under 0.484 lat -47.81 lon 181.03
 closest -0.01363 (1188 -0.01412, 412 -0.01352) row 3378 j,i 57,98 D9 N2 under 0.340 lat -45.24 lon 238.81
