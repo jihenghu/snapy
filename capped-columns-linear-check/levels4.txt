@@ -1,0 +1,129 @@
+w-block scale vs sqrt(rho): ratio spread 0.0
+col
+   544
+   depth
+   8
+   cap base level
+   92
+   cells
+   6.0
+   dir
+   45
+   | most unstable level
+   87
+   N2 -0.28
+   (1188, '2.208%', 'freq 2e-20', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+   (1235, '2.296%', 'freq 2e-20', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+   (412, '0.764%', 'freq 2e-20', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+col
+   544
+   depth
+   8
+   cap base level
+   92
+   cells
+   3.0
+   dir
+   105
+   | most unstable level
+   87
+   N2 -0.28
+   (1188, '0.979%', 'freq 5e-21', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+   (1235, '1.018%', 'freq 1e-19', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+   (412, '0.341%', 'freq 3e-20', 'raw peak', 83, 'w peak', 85, 'height km', 256.5, 'N2 there -0.22', 'second w max', [85, 84, 86, 83], 'w(raw peak)/wmax 0.97')
+col
+   192
+   depth
+   8
+   cap base level
+   92
+   cells
+   6.0
+   dir
+   45
+   | most unstable level
+   44
+   N2 -0.88
+   (1188, '5.841%', 'freq 9e-20', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 1.00')
+   (1235, '6.077%', 'freq 1e-20', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 1.00')
+   (412, '2.003%', 'freq 7e-21', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 1.00')
+col
+   192
+   depth
+   8
+   cap base level
+   92
+   cells
+   3.0
+   dir
+   105
+   | most unstable level
+   44
+   N2 -0.88
+   (1188, '2.778%', 'freq 2e-19', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 0.99')
+   (1235, '2.887%', 'freq 4e-20', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 0.99')
+   (412, '0.970%', 'freq 2e-19', 'raw peak', 43, 'w peak', 44, 'height km', 133.5, 'N2 there -0.88', 'second w max', [44, 43, 45, 42], 'w(raw peak)/wmax 0.99')
+col
+   244
+   depth
+   9
+   cap base level
+   91
+   cells
+   6.0
+   dir
+   45
+   | most unstable level
+   50
+   N2 -0.67
+   (1188, '5.511%', 'freq 2e-19', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+   (1235, '5.733%', 'freq 1e-20', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+   (412, '1.891%', 'freq 1e-20', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+col
+   244
+   depth
+   9
+   cap base level
+   91
+   cells
+   3.0
+   dir
+   105
+   | most unstable level
+   50
+   N2 -0.67
+   (1188, '2.618%', 'freq 2e-19', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+   (1235, '2.721%', 'freq 9e-20', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+   (412, '0.914%', 'freq 5e-19', 'raw peak', 48, 'w peak', 50, 'height km', 151.5, 'N2 there -0.67', 'second w max', [50, 49, 51, 48], 'w(raw peak)/wmax 0.98')
+col
+   62
+   depth
+   10
+   cap base level
+   90
+   cells
+   6.0
+   dir
+   45
+   | most unstable level
+   60
+   N2 -0.21
+   (1188, '3.769%', 'freq 3e-20', 'raw peak', 61, 'w peak', 66, 'height km', 199.5, 'N2 there 0.01', 'second w max', [66, 67, 65, 68], 'w(raw peak)/wmax 0.94')
+   (1235, '3.920%', 'freq 4e-20', 'raw peak', 61, 'w peak', 66, 'height km', 199.5, 'N2 there 0.01', 'second w max', [66, 67, 65, 68], 'w(raw peak)/wmax 0.94')
+   (412, '1.298%', 'freq 5e-19', 'raw peak', 61, 'w peak', 66, 'height km', 199.5, 'N2 there 0.01', 'second w max', [66, 67, 65, 68], 'w(raw peak)/wmax 0.94')
+col
+   62
+   depth
+   10
+   cap base level
+   90
+   cells
+   3.0
+   dir
+   105
+   | most unstable level
+   60
+   N2 -0.21
+   (1188, '1.735%', 'freq 2e-20', 'raw peak', 61, 'w peak', 67, 'height km', 202.5, 'N2 there -0.06', 'second w max', [67, 66, 65, 68], 'w(raw peak)/wmax 0.94')
+   (1235, '1.803%', 'freq 8e-21', 'raw peak', 61, 'w peak', 67, 'height km', 202.5, 'N2 there -0.06', 'second w max', [67, 66, 65, 68], 'w(raw peak)/wmax 0.94')
+   (412, '0.604%', 'freq 2e-20', 'raw peak', 61, 'w peak', 66, 'height km', 199.5, 'N2 there 0.01', 'second w max', [66, 67, 65, 68], 'w(raw peak)/wmax 0.94')
