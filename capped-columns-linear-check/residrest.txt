@@ -1,0 +1,9 @@
+row 5104 levels 100 (1.35, 1188.0) rate -0.01346 period 46.8 h residual 7.6e-15 condition 5.9 w peak level 81
+row 5104 levels 100 (1.35, 1235.0) rate -0.01297 period 46.8 h residual 6.4e-15 condition 5.9 w peak level 81
+row 5104 levels 100 (0.0, 412.0) rate -0.01355 period 88.3 h residual 3.7e-15 condition 5.3 w peak level 92
+row 5104 levels 200 (1.35, 1188.0) rate -0.01321 period 46.7 h residual 6.3e-15 condition 5.9 w peak level 162
+row 5104 levels 200 (1.35, 1235.0) rate -0.01270 period 46.7 h residual 6.1e-15 condition 5.9 w peak level 162
+row 5104 levels 200 (0.0, 412.0) rate -0.01339 period 88.1 h residual 1.1e-14 condition 5.3 w peak level 185
+row 5104 levels 300 (1.35, 1188.0) rate -0.01316 period 46.7 h residual 7.8e-15 condition 5.9 w peak level 243
+row 5104 levels 300 (1.35, 1235.0) rate -0.01264 period 46.7 h residual 7.4e-15 condition 5.9 w peak level 243
+row 5104 levels 300 (0.0, 412.0) rate -0.01336 period 88.1 h residual 6.5e-15 condition 5.3 w peak level 278

@@ -1,0 +1,6 @@
+near, 12 closest columns, 1188 s: closest wave -0.01346 %/step at 6 cells, 135 deg, row 5104; growing 0
+near, 12 closest columns, 1235 s: closest wave -0.01297 %/step at 6 cells, 135 deg, row 5104; growing 0
+near, 12 closest columns, 412 s: closest wave -0.01323 %/step at 6 cells, 135 deg, row 256; growing 0
+own, 12 closest columns, 1188 s: closest wave -0.01702 %/step at 6 cells, 45 deg, row 5104; growing 0
+own, 12 closest columns, 1235 s: closest wave -0.01652 %/step at 6 cells, 45 deg, row 5104; growing 0
+own, 12 closest columns, 412 s: closest wave -0.01609 %/step at 6 cells, 45 deg, row 5104; growing 0
