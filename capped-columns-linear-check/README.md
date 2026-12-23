@@ -22,3 +22,13 @@ Put three files from cshsgy/snapy at `602434cd41a4a49b5de353f226953b026d2afe63`,
 | `percolumn.csv` | Per-column rates at 2-6 cells |
 
 Finished columns are saved line by line and skipped on restart.
+
+## 200 random columns outside the 0.5e-5 set
+
+`random200.py` runs the same model on the seed-20261223 sample. Extra inputs for `data/`, both from cshsgy/snapy:
+
+- release `a12-day6-columns-20261223`: `day6_all13824_profiles.npz`, sha256 `8fccadc6fd55f1085a994e83b6de2b29c381f9f99eb2d6cac14eb215b36562b0` (checked by the script)
+- `figs/advlim/column/` at `877e93c91d6f3b3e474c6c8af17c020eeb34a08e`: `day6_all13824_index.csv` (blob `fe4304cc4a19ebea7348ece820f24450b5fa2ecd`)
+- `figs/advlim/column/` at `ffefab57902ff2fc1950a6723fe8a84d44e816b2`: `day6_random200_thr05_profiles.npz` (blob `b729185c58a31d9bbb77addfe3d0bd447faf9947`), `day6_random200_thr05_index.json` (blob `285e7bf7759bfdb477a9c82f1b5a0e4b6f9f3c31`)
+
+Commands: `python random200.py r200_corner.jsonl 14 corner`, then the same with `own` and `near`; `ref` reruns three of the 567 as a control. `python ana200.py r200_corner.jsonl percolumn200.csv` gives the counts and the per-column table.
