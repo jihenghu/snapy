@@ -87,9 +87,10 @@ struct AcousticFilter {
       b += y * (offset[k] - offset[0]);
       dry -= y;
       if (y > 0 && d < 0) {
-        // A species below the rounding level of the cell's mass must not
-        // hold back the others. It gives only what the cell still has.
-        constexpr Real tiny = std::numeric_limits<Real>::epsilon();
+        // A species below the FP64 rounding level of the cell's mass must
+        // not hold back the others. It gives only what the cell still has.
+        // Both precisions share the threshold, so both limit the same cells.
+        constexpr Real tiny = Real(std::numeric_limits<double>::epsilon());
         if (y < tiny) {
           Real left = y + d / w[i];
           field(s, i) = left > 0 ? left : 0;

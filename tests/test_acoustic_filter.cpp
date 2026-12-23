@@ -245,9 +245,10 @@ void trace_donor() {
   check("residue energy transfer", trace.energy, empty.energy,
         4 * eps * std::abs(empty.energy));
 
-  // Below and above the rounding level, a nearly drained species that is
+  // Below and above the fixed threshold, a nearly drained species that is
   // asked for the whole cell must not go negative.
-  for (Real y : {eps / 1024, eps / 2, eps, 4 * eps, Real(.01)}) {
+  constexpr Real tiny = Real(std::numeric_limits<double>::epsilon());
+  for (Real y : {tiny / 1024, tiny / 2, tiny, 4 * tiny, Real(.01)}) {
     auto drained = run(y, -y * Real(.9999), 1);
     if (!(drained.mass < 0 && drained.before > 0 &&
           drained.before + drained.after >= 0)) {
@@ -256,8 +257,11 @@ void trace_donor() {
       std::exit(1);
     }
   }
-  // The limit on a real cloud is unchanged: 1 + d / y.
+  // The limit on a real cloud is unchanged: 1 + d / y. That includes a thin
+  // one below the FP32 epsilon, which limits its cell in both precisions.
   check("real cloud limit", run(Real(.01), Real(-.009), 1).available, .1,
+        16 * eps);
+  check("thin cloud limit", run(Real(5.e-10), Real(-4.5e-10), 1).available, .1,
         16 * eps);
 }
 
