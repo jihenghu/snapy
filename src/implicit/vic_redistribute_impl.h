@@ -166,6 +166,10 @@ void DISPATCH_MACRO vic_constituent_column(T* du, T* w, T* mass_fix,
         q = avail;
         MASS(IPR, i) = 1;
       }
+      if (q < -avail_up) {
+        q = -avail_up;
+        MASS(IPR, i + 1) = 1;
+      }
     } else if (Mf < 0) {
       q = MASS(IVX + (dir + 1) % 3, i + 1);  // limited in the top-down sweep
     } else {
@@ -188,6 +192,19 @@ void DISPATCH_MACRO vic_constituent_column(T* du, T* w, T* mass_fix,
   // which the column repair then re-mixed with the cell below (#260).
   T const keep = 1 - T(4096) * std::numeric_limits<T>::epsilon();
   for (int n = 0; n < ny; ++n) {
+    // MASS(ICY + n, f) parks face f's downward transfer until the loop below
+    T inflow = 0;
+    for (int f = nlayer - 1; f >= 1; --f) {
+      T Mf = MASS(IVX + dir, f), q = 0;
+      if (Mf < 0) {
+        T held = (W(IDN, f) * W(ICY + n, f) * keep + DU(ICY + n, f)) * VOL(f) + inflow;
+        if (held < 0) held = 0;
+        q = Mf * W(ICY + n, f);
+        if (q < -held) q = -held;
+      }
+      inflow = -q;
+      MASS(ICY + n, f) = q;
+    }
     avail = (W(IDN, 0) * W(ICY + n, 0) * keep + DU(ICY + n, 0)) * VOL(0);
     if (avail < 0) avail = 0;
     for (int i = 0; i + 1 < nlayer; ++i) {
@@ -197,12 +214,11 @@ void DISPATCH_MACRO vic_constituent_column(T* du, T* w, T* mass_fix,
           VOL(i + 1);
       if (avail_up < 0) avail_up = 0;
 
-      T q = Mf > 0 ? Mf * W(ICY + n, i) : Mf * W(ICY + n, i + 1);
-      if (q > avail) q = avail;          // draining cell i upward
-      if (q < -avail_up) q = -avail_up;  // draining cell i+1 downward
+      T q = Mf > 0 ? Mf * W(ICY + n, i) : MASS(ICY + n, i + 1);
+      if (Mf > 0 && q > avail) q = avail;
 
       MASS(ICY + n, i) -= q / VOL(i);
-      MASS(ICY + n, i + 1) += q / VOL(i + 1);
+      MASS(ICY + n, i + 1) = q / VOL(i + 1);
       MASS(IVX + (dir + 2) % 3, i + 1) += q;
       avail = avail_up + q;
     }

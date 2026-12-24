@@ -59,11 +59,19 @@ void donor_cap_cpu(at::Tensor& P, at::Tensor const& held, int is, int ie) {
   cap.narrow(-1, 1, nf - 1) += P.narrow(-1, is + 1, nf - 1);
   auto binds = (qf > cap) | (qf < -held.narrow(-1, is + 1, nf));
   if (binds.any().item<bool>()) {
+    // downward transfers top-down with the delivered inflow, then upward
+    auto inflow = torch::zeros_like(held.select(-1, is));
+    for (int i = ie; i > is; --i) {
+      auto q = P.select(-1, i);
+      auto down = torch::maximum(q, -(held.select(-1, i) + inflow));
+      q.copy_(torch::where(q < 0, down, q));
+      inflow = (-q).clamp_min(0.);
+    }
     auto avail = held.select(-1, is);
     for (int i = is + 1; i <= ie; ++i) {  // q: the face between i-1 and i
       auto q = P.select(-1, i);
       auto avail_up = held.select(-1, i);
-      q.copy_(torch::maximum(torch::minimum(q, avail), -avail_up));
+      q.copy_(torch::where(q > 0, torch::minimum(q, avail), q));
       avail = avail_up + q;
     }
   }
