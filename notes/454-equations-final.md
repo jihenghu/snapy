@@ -4,6 +4,8 @@
 
 All runs are mine, on CPU in FP64. Evidence labels: **[derived]**, **[run]**, **[read]** (code at the head above), **[hypothesis]**. Letters such as [D] name the source file, listed at the end.
 
+**Corrected 2026-12-25:** the statements on non-negative densities in sections 3 and 11 now carry their condition. This version replaces commit `ba18134350cdf065d873746cb7fab075a204d107`.
+
 ## 1. Summary
 
 1. **What the key does.** Where the explicit and the implicit mass transfers oppose each other, the key (`integration/vic-cancel-counterflow`) replaces the two species transfers with one: the upwind flux of the net transfer. For composition, this is what the unsplit equations ask for with donor-cell transport.
@@ -56,7 +58,7 @@ which leaves exactly `y_dom,n (A + B)`. The larger transfer has the sign of A + 
 
 - **Mass and species.** Each change leaves one cell and enters its neighbour, and the rows sum to zero on every face. [derived] Key on and off differed by at most 2.8e-17 in cell density and 4.4e-16 in species column sums. [run, D]
 - **Energy.** The solved energy row is bitwise unchanged. [run, D] Energy offsets move with the species, so the column total is conserved. [derived; my runs had zero offsets]
-- **Positivity.** The limiter ([`implicit_hydro.cpp:73-94`](https://github.com/chengcli/snapy/blob/b495250d46ffa780a8ea830daa4243a84991971e/src/implicit/implicit_hydro.cpp#L73-L94)) keeps each partial density non-negative. [derived] A copy of it gave a minimum of 0 on 20,000 random, partly empty columns, against −10.4 without it. [run, D]
+- **Positivity.** The limiter ([`implicit_hydro.cpp:73-94`](https://github.com/chengcli/snapy/blob/b495250d46ffa780a8ea830daa4243a84991971e/src/implicit/implicit_hydro.cpp#L73-L94)) keeps a partial density non-negative only if the cell's inventory was non-negative before the key acted. It does not repair an inventory that is already negative. [derived] A copy of it gave a minimum of 0 on 20,000 random, partly empty columns, against −10.4 without it. [run, D] In [Linfeng's review of #454](https://github.com/chengcli/snapy/pull/454#pullrequestreview-6504605942) at the head above, random moist columns at a 40 s step, with the EOS limiter off and the filter on, reached a minimum of −0.126 of the row maximum with the key and −0.51 without. I did not rerun this.
 - **Refinement.** The key's change is O(dt·dz) in smooth flow and O(dt) at a sharp contact, so it vanishes when the vertical motion is resolved in time. [derived; run, D]
     - **Limit:** at a contact at rest without gravity, growth depends on dt/dz. Refining both together above the onset in section 5 does not remove it: 1.473 became 1.465 per step, and 5.219 became 5.159. Refining dz alone moves towards the onset. [run, A]
 
@@ -206,7 +208,7 @@ Peak temperature error of a 0.65/0.05 contact carried at −40 m/s, 20 steps of 
 
 - The opposing pair is a splitting artefact, and removing it is right for composition.
 - The result is the upwind flux of the net transfer in the first solve, given the assumptions in section 2.
-- Mass, species and energy are conserved, and partial densities stay non-negative.
+- Mass, species and energy are conserved. Partial densities stay non-negative if the cell's inventory was non-negative before the key acted.
 - Using the key in the first solve only is consistent. The evidence here gives no consistent gain from both.
 
 **They do not support these claims:**
