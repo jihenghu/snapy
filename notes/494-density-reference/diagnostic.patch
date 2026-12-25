@@ -1,0 +1,113 @@
+diff --git a/src/hydro/hydro_forward.cpp b/src/hydro/hydro_forward.cpp
+index 9db45c14..6f05cdb4 100644
+--- a/src/hydro/hydro_forward.cpp
++++ b/src/hydro/hydro_forward.cpp
+@@ -1,5 +1,7 @@
+ // C/C++
+ #include <algorithm>
++#include <cstdlib>
++#include <fstream>
+ #include <chrono>
+ #include <limits>
+ #include <numeric>
+@@ -625,6 +627,13 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
+     // with a distributed scan, so WB now engages under x1 decomposition too.
+     bool wb_x1 =
+         grav1 && w.size(0) > IPR && options->eos()->type() != "shallow-water";
++    // DIAGNOSTIC ONLY, not for merging.   SNAP_DIAG_WB: 1 balanced x1
++    // reconstruction off; 2 density reference off; 3 pressure reference off;
++    // 4 density reference from one rho/p for the whole column (no jump in it).
++    static int const diag_wb =
++        std::getenv("SNAP_DIAG_WB") ? std::atoi(std::getenv("SNAP_DIAG_WB")) : 0;
++    if (diag_wb == 1) wb_x1 = false;
++    std::vector<torch::Tensor> diag_ref;
+ 
+     // SNAP_X1_CENTROID_EXACT (spherical-polar): a cell value is the r^2 dr
+     // average, but the reconstruction, the hydrostatic scan and the reference
+@@ -706,6 +715,50 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
+         input.dp = perturb.pressure_delta;
+       }
+       auto ref = _hydro_ref_x1(input);
++      if (diag_wb == 2) {
++        ref.dref = torch::zeros_like(ref.dref);
++        ref.dsf_lr = torch::zeros_like(ref.dsf_lr);
++      }
++      if (diag_wb == 3) {
++        ref.pref = torch::zeros_like(ref.pref);
++        ref.psf_lo = torch::zeros_like(ref.psf_lo);
++      }
++      if (diag_wb == 4) {
++        auto c = (wx1[IDN] / wx1[IPR]).mean(-1, true);
++        ref.dref = ref.pref * c;
++        ref.dsf_lr = torch::stack({ref.psf_lo * c, ref.psf_lo * c});
++      }
++      if (diag_wb == 5) {
++        // jump-free reference: one rho/p per column, the mean of the interior
++        // cells, times the hydrostatic reference pressure
++        static double const fac = std::getenv("SNAP_DIAG_C")
++                                      ? std::atof(std::getenv("SNAP_DIAG_C"))
++                                      : 1.;
++        int il = pmb->pcoord->il(), iu = pmb->pcoord->iu();
++        auto c = fac * (wx1[IDN] / wx1[IPR])
++                           .narrow(-1, il, iu - il + 1)
++                           .mean(-1, true);
++        ref.dref = ref.pref * c;
++        ref.dsf_lr = torch::stack({ref.psf_lo * c, ref.psf_lo * c});
++      }
++      if (diag_wb == 6) {
++        // temperature-free reference: rho_ref = p_ref (rho T / p)_cell <1/T>,
++        // so it keeps the composition jump and drops the temperature jump.
++        // Today's operator supplies the cp5 faces and the wall treatment.
++        auto pref = ref.pref.clone(), psf = ref.psf_lo.clone();
++        auto temp = peos->compute("W->T", {wx1}).clone();
++        int il = pmb->pcoord->il(), iu = pmb->pcoord->iu();
++        auto tinv = temp.narrow(-1, il, iu - il + 1).reciprocal().mean(-1, true);
++        ReferenceInput input6{wx1.clone(), {}};
++        input6.base[IDN] *= temp * tinv;
++        auto ref6 = _hydro_ref_x1(input6);
++        auto dref6 = pref * (ref6.dref / ref6.pref);
++        auto dsf6 = psf * (ref6.dsf_lr / ref6.psf_lo);
++        ref = _hydro_ref_x1(input);
++        ref.dref = dref6;
++        ref.dsf_lr = dsf6;
++      }
++      diag_ref = {ref.dref, ref.dsf_lr, ref.pref, ref.psf_lo};
+       if (split_flux) {
+         pressure_base1 = ref.face0;
+         // The unclamped scan satisfies grad(p0)=g*rho0 analytically. Retain
+@@ -753,6 +806,15 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
+       }
+     }
+ 
++    if (char const* dir = std::getenv("SNAP_DIAG_DUMP")) {
++      static int calls = 0;
++      std::vector<torch::Tensor> t = {w.clone(), wtmp.clone()};
++      for (auto const& r : diag_ref) t.push_back(r.clone());
++      auto bytes = torch::pickle_save(c10::IValue(t));
++      std::ofstream(std::string(dir) + "/" + std::to_string(calls++) + ".pt",
++                    std::ios::binary)
++          .write(bytes.data(), bytes.size());
++    }
+     auto wlr1 =
+         cut ? cut->faces(wtmp, DIM1, precon1->pinterp1->stencils() / 2 + 1)
+             : wtmp;
+diff --git a/src/recon/reconstruct.cpp b/src/recon/reconstruct.cpp
+index 8fa0e5b1..56b553ce 100644
+--- a/src/recon/reconstruct.cpp
++++ b/src/recon/reconstruct.cpp
+@@ -1,4 +1,5 @@
+ // C/C++
++#include <cstdlib>
+ #include <limits>
+ 
+ // torch
+@@ -356,6 +357,9 @@ void ReconstructImpl::consistent_faces(torch::Tensor const& w, int dim,
+   auto win = w.narrow(0, ICY, ny).unfold(dim, 2 * radius + 2, 1);
+   auto centre = win.narrow(-1, radius + 1, 1);
+   auto act = ((win - centre).abs().amax(-1) > 1e-14).any(0);
++  // PRIVATE DIAGNOSTIC: act at every moving face, uniform composition too
++  static bool const diag_act = std::getenv("SNAP_DIAG_ACT") != nullptr;
++  if (diag_act) act = torch::ones_like(act);
+   int ivx = IVX + (w.dim() - 1 - dim);  // normal velocity row of `dim`
+   auto ul = faces[ILT][ivx].narrow(dim - 1, start, nface).abs();
+   auto ur = faces[IRT][ivx].narrow(dim - 1, start, nface).abs();
