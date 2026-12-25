@@ -2,6 +2,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <string>
 #include <vector>
@@ -427,7 +428,11 @@ torch::Tensor ImplicitHydroImpl::forward_stage(
     torch::Tensor const& base) {
   // Only the first solve pairs with the explicit x1 flux. The filter
   // exchange has no explicit x1 leg, and the register already includes VIC.
-  bool cancel = !base.defined() && counterflow_enabled(du.scalar_type());
+  // DIAGNOSTIC ONLY: SNAP_DIAG_SECOND=1 also pairs the filter's second solve
+  // with the net transfer already in the register (A + B of the first solve).
+  auto* second = std::getenv("SNAP_DIAG_SECOND");
+  bool cancel = (!base.defined() || (second && second[0] == '1')) &&
+                counterflow_enabled(du.scalar_type());
   auto eb = phydro->pmb->eb_geometry();
   TORCH_CHECK(eb || phydro->options->grav(),
               "[ImplicitHydro] forcing does not have const-gravity");
