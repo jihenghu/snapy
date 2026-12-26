@@ -14,7 +14,8 @@
 | **N** | jihenghu/snapy `0910954f50e2e5050a5729560431cb4c04a921b9`, `notes/454_net_flux_solve/PART2.md` |
 | **C** | cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a`, Sihe's closure |
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e`, head of #454 |
-| **R** | cshsgy/snapy `29c5bcf20b055878d445ae310d4ca4226ebb8b53`, `notes/454_net_flux_solve/rule-text-454.md`, Sihe's rule text with the amended C2, C5 and K1 |
+| **R** | cshsgy/snapy `29c5bcf20b055878d445ae310d4ca4226ebb8b53`, `notes/454_net_flux_solve/rule-text-454.md`, Sihe's rule text with the amended C2, C5 and K1. For K1 it is replaced by R2 |
+| **R2** | jihenghu/snapy `aef4ea38ddb311477be92f236dc6319d21bf975b`, `notes/454_net_flux_solve/rule-text-454.md`, SHA-256 `7528cf275f0efb5e09dd5cc0d756fe1025104aa0e5160a69f63b6ca467ee41f3`, the later rule text with the agreed K1. Used here for K1 only |
 
 "Test build" means M with T applied and `SNAPY_VIC_NET=1`. It has no switch for reversed faces, so this case does not test that part. The commit T only adds the patch file and its description; the patch is not applied to the source there. **Building T itself therefore tests the wrong code:** check out M, apply the file, then build.
 
@@ -120,7 +121,7 @@ Exports are zero here because both x1 ends are closed. The check must still coun
 - main does not fail on every seed, or
 - the test build does not reduce the rise at 1200 s.
 
-The target is not moved in either case. **Neither applies: the case stays in** (A9). Main fails on every seed. The rule does not say whether the test build must reduce the rise on every seed or on average, or by how much. The result does not depend on that: the difference from the reference is smaller on every seed, and within 2 % on every seed.
+The target is not moved in either case. **Neither applies: the case stays in** (A9). Main fails on every seed. The rule does not say whether the test build must reduce the rise on every seed or on average, or by how much. **That is still open.** The present result does not depend on it: the difference from the reference is smaller on every seed, and within 2 % on every seed.
 
 **Jiheng's reading, not Xi's:** a test build that reduces the rise but stays outside 2 % on any seed fails the target.
 
@@ -185,7 +186,7 @@ Measured on main: about 0.04 s per step at 100 layers, 0.06 s at 200 layers, 0.0
 
 The runs are independent and can go side by side.
 
-## A8. The energy drift, and what K1 should measure
+## A8. The energy drift, and what K1 measures
 
 **Result: main does not lose energy here. My diagnostic used the wrong potential energy.** Main's gravity work conserves `E + P`, not `E + rho g z`. With `E + P`, main closes to 3e-17 per step or better, far below 1e-13.
 
@@ -282,7 +283,9 @@ Both are below 1e-13.
 | Primitive/conserved conversion | there and back on saved states | at most 4e-17 |
 | Boundary fluxes | not recorded one by one | a net leak through the ends would show in `E + P`; none does |
 
-**Recommendation for K1. The bar stays at 1e-13.** Replace `E + rho |g| z` by `E + P`, with the P whose work the build books; for main and a prototype that keeps main's gravity work this is the P above. As written (R line 40), K1 fails on main without any leak, here and on the uniform C1 deck at g = -10 (4.5e-11, B1). From reading, I expect the same for any prototype that keeps this gravity work. R's test "if the residual scales with the step it is a leak" would also give the wrong answer here. **There is no case for 1e-12.** With `E + rho |g| z` neither condition holds: the residual scales with the step and round-off cannot explain it; it would also still fail 1e-12 at 1200 s (3.7e-12). With `E + P` both conditions hold, but the residual is more than three orders of magnitude below 1e-13, so nothing needs relaxing. **K2 can stay at 1e-13:** vapour plus cloud changes by at most 7.3e-17 per step. These figures are for main on this deck; the prototype does not exist yet. The sums should use `torch.sum` or better, not one long running sum. This changes agreed text, so it needs Sihe's agreement.
+**K1 is agreed** ([R2 line 40](https://github.com/jihenghu/snapy/blob/aef4ea38ddb311477be92f236dc6319d21bf975b/notes/454_net_flux_solve/rule-text-454.md?plain=1#L40)). It scores `E + P`. "P is the potential energy whose work the build books"; for main and for a prototype that keeps main's gravity work this is the P above. The limit is "relative residual <= 1e-13 per step in FP64, fixed before the first scored run", and "no relaxation applies". `E + rho |g| z` is "reported alongside, not scored". The test for a leak, a residual that scales with the step, is "for E + P only".
+
+**Why `E + P`:** the earlier text (R line 40) scored `E + rho |g| z`. With that, main fails without any leak, here and on the uniform C1 deck at g = -10 (4.5e-11, B1); it would also fail 1e-12 at 1200 s (3.7e-12). With `E + P`, main's residual is more than three orders of magnitude below 1e-13. **K2 is also at 1e-13:** vapour plus cloud changes by at most 7.3e-17 per step. These figures are for main on this deck, not for design A. The sums should use `torch.sum` or better, not one long running sum. **Still not run:** the vertical momentum part of K1.
 
 ---
 
@@ -328,11 +331,20 @@ Main fails on all three seeds and v2 passes on all three. **The case stays in.**
 
 The masses are rounded to 0.001 kg/m2. Every v2 percentage recomputed from them agrees within that rounding; the largest difference is 0.01 points. For v2, every halving from 600 s down changes the cloud by less than 0.4 %, so its reference has settled.
 
+**Two further checks for v2,** from Tianhao's masses:
+
+| Check, as defined in A4 | Steps | v2 | Outcome |
+|---|---|---|---|
+| Settled reference (item 3, proposed): "two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first" | the five halvings from 600 to 18.75 s | largest change 0.33, 0.27 and 0.35 % for seeds 1, 2 and 3, each from 600 to 300 s; the next halving changes it by 0.14, 0.10 and 0.14 % | met on every seed, first at 150 s |
+| Builds at the smallest step (item 5, fixed): "within 1 % at 18.75 s on every seed" | 18.75 s only | below main by 0.16, 0.10 and 0.14 %, recomputed relative to main; Tianhao posted 0.12-0.16 % | met on every seed |
+
+The halving from 1200 to 600 s changes v2's cloud by 0.62-0.81 %, more than 0.5 %; the first check does not need it. Rounding of the masses explains 0.10 against the posted 0.12: for seed 2 it allows 0.08-0.12 %.
+
 **Reported, not scored:**
 
 - **Temperature by level, 1200 s against 18.75 s:** v2 is at most 0.02 K colder, in the top layer. Main is up to 0.08 K colder, at 188 km. At 18.75 s the builds differ by at most 0.002 K.
 - **Other hours:** v2 is at -0.56 to -1.03 % over hours 72-96 and -0.73 to -1.25 % over 78-102. Main is at +1.55 to +4.84 % and +1.84 to +4.66 %; the lowest value in each range is seed 2, which would pass.
-- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone.
+- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone. **In this sample v2 does not meet the draft row "One transfer per face" of A5.** That row is not part of the cloud-mass score. Keeping it unchanged for design A is Jiheng's proposal and is not yet agreed.
 - **Water** closes to 4.9e-14.
 - **Switch off:** all 6,489 recorded values equal main's (seed 1, 1200 s).
 
@@ -357,7 +369,7 @@ I read the decks at M, or where noted. Sihe's rule text is not changed here. Thi
 
 - **C2** ([R line 20](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L20)): "Moving contact under the prototype's net-flux solve, design A key on, 0.65/0.05, g = 0, 384 x 500 m, 2200 s of simulated time, x1 ends driver-filled, scored at 4 m/s [...]: peak |T - 348 K| over the 32 middle layers < 1 K with the closure on; closure off reported alongside (TEST ONLY)."
 - **C5** ([R lines 26-30](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L26)): "both keys off, against the prototype base, on every deck in the list, each deck as it is; key on, closure on against closure off (test-only switch), on the uniform-composition decks [...]; closure on with the key off, against the base, on the uniform decks that run scheme 0 [...]. Key on against the base is a reported difference with no bitwise requirement."
-- **K1** ([R line 40](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L40)): "Scored with the design A key on; reported only with it off (that measures main). Over every run above, step by step, for each of mass, m1, m2, m3 and E + rho |g| z: [...] Bar: relative residual <= 1e-13 per step in FP64."
+- **K1, agreed** ([R2 line 40](https://github.com/jihenghu/snapy/blob/aef4ea38ddb311477be92f236dc6319d21bf975b/notes/454_net_flux_solve/rule-text-454.md?plain=1#L40)): "Scored with the design A key on; reported only with it off (that measures main). Over every run above, step by step, for each of mass, m1, m2, m3 and E + P: [...] Bar: relative residual <= 1e-13 per step in FP64, fixed before the first scored run".
 
 ## B1. Decks
 
@@ -417,7 +429,7 @@ This agrees with R, lines 18, 26-30 and 36.
 2. **C5 bitwise with the key on: solved.** The check is now closure on against closure off, both with the key on. Key on against the base is only reported. The closure's own comment says faces with a uniform stencil stay bit-identical (C `src/recon/reconstruct.hpp:123-125`).
 3. **Bryan and robert: solved.** Both are out of C5.
 4. **C1 and K1: solved.** C1 is key off only, and K1 is scored only with the key on.
-5. **K1's energy: open, needs a change of text.** `E + rho |g| z` is not what main's gravity work conserves. With it, K1 fails on main at 8.5e-13 (300 s) to 3.7e-12 (1200 s) per step without any leak. With `E + P` main closes to 3e-17 or better. See A8. The bar can stay at 1e-13.
+5. **K1's energy: solved.** K1 now scores `E + P` ([R2 line 40](https://github.com/jihenghu/snapy/blob/aef4ea38ddb311477be92f236dc6319d21bf975b/notes/454_net_flux_solve/rule-text-454.md?plain=1#L40)). `E + rho |g| z` is not what main's gravity work conserves: with it, main would miss the limit at 8.5e-13 (300 s) to 3.7e-12 (1200 s) per step without any leak. With `E + P` main closes to 3e-17 or better. See A8.
 
 ## B3. Face areas that vary with height
 
@@ -430,7 +442,7 @@ Sihe's rule lists the cubed sphere and height-varying face areas separately. For
 - No design A run: there is no code.
 - Tianhao's scored runs (A9): not rerun here.
 - Whether the closure at C runs with straka as shipped (ideal-gas, LMARS), as R line 29 asks. Its guards do not refuse it (C `src/hydro/hydro.cpp:52-80`); I did not run it.
-- Vertical momentum in K1.
+- The vertical momentum part of K1: agreed, but not run.
 - The refusals themselves: they are planned, not written. The table compares decks with the plan's text.
 - Whether the other modified decks in B1 run. Only the two start checks above were made, on main.
 - Why the 24 km strip behaves differently (A6).
