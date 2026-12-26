@@ -1,6 +1,6 @@
 # DRAFT: Cartesian cloud case for the design A prototype, and Sihe's decks against the refusal list
 
-**Status: draft, preparation only.** No design A code exists. No scored run was made. The pilots below ran on main only and are not evidence for or against any scheme. The cloud-mass target is open: Xi, Tianhao and Jiheng have to agree on it before the first scored run.
+**Status: draft, preparation only.** No design A code exists. This note contains no scored run. The pilots below ran on main only and are not evidence for or against any scheme. The cloud-mass target is fixed (A5).
 
 **This is a Cartesian case of the same kind as [chengcli/snapy#496](https://github.com/chengcli/snapy/issues/496). It does not show #496's own case,** which is a cubed sphere with scheme 9, FP32 in perturbation form and CUDA.
 
@@ -74,12 +74,12 @@ No change is needed in the saturation adjustment. It runs once at the end of a s
 ## A4. Draft method for the reference
 
 1. **Same deck, grid and seed.** Fixed steps of 1200, 600, 300, 150, 75, 37.5 and 18.75 s. CFL number 1 is 1268 s in the pilots, so these are CFL 0.95 down to 0.015.
-2. **Each build gets its own series:** main, the test build and design A.
-3. **Proposed criterion for "no longer changes":** two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first. The value at the smallest step is then that build's limit. An extrapolated value is reported beside it but not used for the score.
+2. **Each build gets its own series:** main first, then the test build. Design A does not run on this deck (A5).
+3. **Proposed criterion for "no longer changes":** two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first. The value at the smallest step, 18.75 s, is then that build's reference for that seed, `C_ref`. An extrapolated value is reported beside it but not used for the score.
 4. **Cross-check, proposed:** main with `implicit-scheme: 0`, on the same deck and grid. It has no column solve, so it has none of the solve's transfer. Its step is about 1.25 s.
-5. **If the builds agree** at the smallest step within the agreed tolerance, the common value is the reference.
-6. **If they do not agree,** the case has no single reference and the cloud-mass check is *undecided* for all of them. No build is chosen as the truth. Differences that remain at small steps are then differences in space, not in time. The same series with 200 layers may help to explain it, but it is not used to score a build (A5, one grid only). Each build's own dependence on the step can still be reported.
-7. **If a build does not meet the criterion** at 18.75 s, say so and do not extrapolate.
+5. **The builds have to agree at the smallest step** within the limit in A5. Each build is still scored against its own reference, not against a common value.
+6. **If they do not agree,** the cloud-mass check is *undecided* for all of them. No build is chosen as the truth. Differences that remain at small steps are then differences in space, not in time. The same series with 200 layers may help to explain it, but it is not used to score a build (A5, one grid only). Each build's own dependence on the step can still be reported.
+7. **If a build does not meet the criterion** of item 3, say so and do not extrapolate.
 
 #496's cloud masses belong to another case and are not used here.
 
@@ -90,24 +90,36 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 | Check | Limit | Status |
 |---|---|---|
 | Valid run | finite, no step rejected or redone; otherwise reported as invalid | sourced: P section 2, "Common to all groups" |
-| **Cloud mass against the step:** largest \|C(dt)/C_ref - 1\| over 1200, 600, 300 and 150 s | **OPEN.** Proposed: 2 % | proposed by Jiheng, **chosen after the unscored pilots were seen**; still awaiting Xi and Tianhao |
-| The case can decide | main must fail the cloud-mass check; if main passes, the check proves nothing | proposed |
+| **Cloud mass at a 1200 s step** | within **2 %** of the same build's own small-step reference: \|C(1200 s)/C_ref - 1\| <= 0.02 | **fixed** (Xi, 1798305384.806739; Tianhao, 1798305436.450429). Chosen after the unscored pilots were seen |
+| Seeds | 1, 2 and 3, each against its own reference. A build passes only if all three are within 2 % | fixed (same posts) |
+| The case can decide | main must be outside 2 % on all three seeds; otherwise the case is dropped, see below | fixed (same posts) |
+| Builds at the smallest step | differ by at most 1 % | fixed (same posts) |
 | Reference | criterion in A4, item 3 | proposed |
 | Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | sourced: K2, R line 42. Main meets it here (A8) |
 | Total mass and total energy | drift <= 1e-12 relative over the run | sourced: P section 2.6, H1. For energy, use `E + P` of A8. Main meets it with `E + P` in the 120-hour runs of A8 (1200, 600 and 300 s; smaller steps not run that long) and does not meet it with `E + rho g z` |
 | One transfer per face | no face with two opposing species transfers | sourced: T6, P line 317 |
 | Lowest vapour and cloud | not below zero | proposed |
 | Key off | bitwise equal to the parent commit | sourced: H3, P section 2.5 |
-| Seeds | 1, 2 and 3; every one must pass | proposed |
-| D, P and B | scored separately, same commit, deck and steps | sourced: P section 2 |
+| D, P and B | scored separately, same commit, deck and steps. Not used while design A refuses condensates | sourced: P section 2 |
 
 Exports are zero here because both x1 ends are closed. The check must still count them.
 
+**Drop rule (Xi, 1798305384.806739; Tianhao, 1798305436.450429).** The rise is `C(1200 s)/C_ref - 1` for one build and one seed. The case is dropped if
+
+- main does not fail on every seed, or
+- the test build does not reduce the rise at 1200 s.
+
+The target is not moved in either case. Not settled here: whether the rise has to fall on every seed or on average, and by how much. That should be settled before the test build is scored.
+
+**Jiheng's reading, not Xi's:** a test build that reduces the rise but stays outside 2 % on any seed fails the target.
+
+**What the case is for.** It remains a supporting check and does not show #496's own case. Design A does not run on this deck, because the prototype refuses condensates (P line 140).
+
 **Conditions from Cheng (provisional, not a final ruling):**
 
-- Cloud support in design A is written only if main fails the agreed target and Tianhao's test build (T) meets it. It is a supporting check, and the contact runs come first.
+- Cloud support in design A is written only if main fails the target and Tianhao's test build (T) meets it. It is a supporting check, and the contact runs come first.
 - If the test build also fails, the deck does not isolate the problem: no cloud code, and the note says the prototype has no cloud result.
-- If main passes, or the builds disagree at the smallest step, the case is undecided and no cloud code is written.
+- If main passes, or the builds disagree at the smallest step, no cloud code is written. Cheng called both cases undecided; under the later drop rule the case is dropped if main passes on any seed.
 - Scope if it goes ahead: one condensate, Cartesian, FP64, no settling. Every other condensate path stays refused at setup, with a test.
 - Builds are compared on one grid only, the 100 layers of the deck. In the pilots, going to 200 layers changed the cloud mass more than the time step did.
 - The case does not reproduce #496 and says nothing about rain or fallout.
@@ -155,7 +167,7 @@ Measured on main: about 0.04 s per step at 100 layers, 0.06 s at 200 layers, 0.0
 |---|---:|---:|
 | One series, 1200 to 18.75 s, one build, one seed | 45,720 | 0.5 (measured rate) |
 | Main and test build, 3 seeds | 274,320 | 3 (test build assumed equal to main) |
-| Design A with D, P and B, 3 seeds | 411,480 | 4.6 if a step costs what main's does; not known |
+| Design A with D, P and B, 3 seeds: **not planned,** the prototype refuses this deck | 411,480 | 4.6 if a step costs what main's does; not known |
 | Explicit cross-check at 1.25 s, 120 hours, 3 seeds | 1,036,800 | 6.5 |
 | 200 layers, 1200 to 75 s, one build, one seed | 11,160 | 0.2 |
 | Key-off check, 20 steps, each deck | small | - |
