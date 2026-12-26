@@ -1,6 +1,6 @@
 # Rules files cited by the 20 rounded copies
 
-The check record stays PROVISIONAL and unchanged (SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4`). The 20 rounded copies are table C of its section 9.
+The check record was accepted by Cheng's ruling of 2026-12-26 (Slack event Ev0D0D938T7T) and is now SHA-256 `7ea0360a0854977093073971a7b18504ca33080d91b69a7f8342484dc274e4e4`. These files were published with its provisional version, SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4`. The 20 rounded copies are table C of its section 9.
 
 | File | Bytes | SHA-256 | What it is | How the version was confirmed |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ The check record stays PROVISIONAL and unchanged (SHA-256 `2e7c06eca049382fcf95c
 
 ## The 20 rounded copies
 
-**20 of 20 agree.** "Agrees" means that the full value, rounded to the digits written in the source, equals the source. Full values and their line numbers are from `../old-values_substitute-grid_4-threads.json`.
+**20 of 20 agree.** "Agrees" means that the full value, rounded to the digits written in the source, equals the source. The record lines in the first column are those of the provisional version; in the current one, add 16. Full values and their line numbers are from `../old-values_substitute-grid_4-threads.json`.
 
 | Record line | Quantity | As written in the source | Source | Full value | Line of full value | Agrees |
 |---|---|---|---|---|---|---|

@@ -1,8 +1,10 @@
 # CANOE-147: old-value check record
 
-> **Status: PROVISIONAL, not passed.** Cheng's ruling on the substitute grid is open. No new run is scored before that ruling.
+> **Status: ACCEPTED by Cheng's ruling of 2026-12-26 (Slack event Ev0D0D938T7T).** The old-value check passes with the substitute grid. The original grid is still missing (section 6), and the acceptance can be withdrawn (section 7).
 
 Prepared 2026-12-24. Every hash and number here was recomputed from the files on that day. The commands are in section 8.
+
+Updated 2026-12-26 for the ruling. Changed: the status, the notes on the grids, threads and tolerances, the open item and the ruling. No value in sections 3, 4 and 9 changed. The provisional version has SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4` and is at commit `8c1ea42bcd47909ee09c88c6d57c4faf8c7f865c`.
 
 ## 1. Result
 
@@ -30,6 +32,8 @@ It is byte-identical to the grids of four other C24 P64 runs, all made with the 
 | `jw06_c24_p64_d1_probe7` | stopped after hour 12 | `614ec90460f4374a858cebf27e13da04e3c35f08d977c77042a3f0bafdb328c3` |
 | `jw06_c24_p64_d1_probe7_paused` | stopped at step 556 | `614ec90460f4374a858cebf27e13da04e3c35f08d977c77042a3f0bafdb328c3` |
 
+The SHA-256 of the substitute and of all four grids was computed again on 2026-12-26 from the files in the run folders. All five are equal.
+
 ## 3. Comparison with the output of 22 December
 
 The frozen scorer's output of 2026-12-22 (`old_check.json`, SHA-256 `2f36e3eb58c535d47e313573f030ce9276d1a38405687c9d660dd76ee4e4daa9`) was made while the original grid still existed. It holds 490 values.
@@ -39,7 +43,11 @@ The frozen scorer's output of 2026-12-22 (`old_check.json`, SHA-256 `2f36e3eb58c
 | 1 | **490 of 490** | 0 |
 | 4 (the scorer's own setting) | 479 of 490 | 11 |
 
-The 11 values are all C96 area averages, or C48-C96 rms orders computed from them. Only the thread count changed between the two runs, so the cause is the order in which the sums are added.
+The 11 values are all C96 area averages, or C48-C96 rms orders computed from them. Only the thread count changed between the two runs.
+
+- **Explanation:** Cheng's ruling takes the 11 differences as an effect of the order in which the sums are added.
+- **What was tested:** the thread count. With the same scorer and files, one thread gives 0 differences and four threads give these 11. The frozen scorer of 22 December, forced to four threads, gives the same 11, and all its 490 values then equal the current scorer's four-thread output.
+- **What was not tested:** the order of the additions itself. The thread count of the 22 December run was not logged. It is inferred to be one.
 
 | Value | 22 December | Now, 4 threads | Abs. diff. | Rel. diff. |
 |---|---|---|---|---|
@@ -78,6 +86,8 @@ The tolerances used are relative. They come from the check script of 2026-12-22 
 
 For the 46 further values, which that script does not cover, I used 1e-7 for the gap orders and 1e-9 for the rest.
 
+The three tolerances were compared again with the check script on 2026-12-26. They match, and they are the ones named for the ruling: 1e-9 relative, 1e-6 for mean errors and 1e-7 for gap orders.
+
 ## 6. OPEN ITEM: the original `grid.pt` is missing
 
 - **No copy and no recorded hash or size was found.** The record's own manifest and log give only the file's name.
@@ -86,14 +96,20 @@ For the 46 further values, which that script does not cover, I used 1e-7 for the
 
 **What this evidence cannot show: that the original and the substitute were the same file.** Equal results show that any difference did not change the 490 values.
 
+**This item stays open after the ruling.** The file is still missing, and the cause is still unknown.
+
 ## 7. Ruling
 
 | | |
 |---|---|
-| Substitute grid accepted? (Cheng) | |
-| Date and post | |
+| Substitute grid accepted? (Cheng) | **Yes.** The old-value check passes with the substitute `614ec90460f4374a858cebf27e13da04e3c35f08d977c77042a3f0bafdb328c3` from `c24_stock_d1` |
+| Date and post | 2026-12-26, 15:45 UTC, Slack event Ev0D0D938T7T |
 
-*To be filled in only after the ruling.*
+- **Withdrawal:** if a copy or a hash of the original `grid.pt` turns up and differs from the substitute, the acceptance is withdrawn until the difference is explained.
+- **Rules:** the gate-6 rules of 2026-12-22 are unchanged (`ADDENDUM_RULED.md`, SHA-256 in section 5, with `RULES.md`).
+- **Scoring:** the new runs are scored once, when all nine are in.
+
+This section states the ruling in my words. The post itself is the reference.
 
 ## 8. Commands
 

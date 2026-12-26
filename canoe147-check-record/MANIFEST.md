@@ -1,10 +1,10 @@
 # Manifest: CANOE-147 old-value check, files for review
 
-Status: PROVISIONAL. Nothing here is a ruling, and the ruling line in the record is empty.
+Status: ACCEPTED by Cheng's ruling of 2026-12-26 (Slack event Ev0D0D938T7T). The original C24 P64 grid is still missing and stays an open item. Section 7 of the record gives the ruling and the condition under which it is withdrawn.
 
 | File | Bytes | SHA-256 | What it is |
 |---|---|---|---|
-| `canoe147-old-value-check-record.md` | 24453 | `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4` | The check record. PROVISIONAL, not passed; the ruling line is empty. Unchanged original. |
+| `canoe147-old-value-check-record.md` | 26416 | `7ea0360a0854977093073971a7b18504ca33080d91b69a7f8342484dc274e4e4` | The check record, updated on 26 December with the ruling. It replaces the provisional version (24453 bytes, SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4`, commit `8c1ea42bcd47909ee09c88c6d57c4faf8c7f865c`). No value changed. |
 | `old-values_2026-12-22_original-grid.json` | 19844 | `2f36e3eb58c535d47e313573f030ce9276d1a38405687c9d660dd76ee4e4daa9` | The frozen scorer's output of 22 December, made with the original C24 P64 grid. Unchanged original. |
 | `old-values_substitute-grid_1-thread_regenerated.json` | 20643 | `00e6a4cb754285afe0bafc31501dba5a1f5166edf835f412f26c026efae5a4d5` | The ruled scorer's one-thread output with the substitute grid. Regenerated on 24 December, because the first one-thread output was not saved. Unchanged original. |
 | `old-values_substitute-grid_4-threads.json` | 20641 | `038272eeca2aa5a2a33daf7b950b524651ba8d1b4992894595daa283e2f81c71` | The ruled scorer's four-thread output with the substitute grid. Unchanged original. |

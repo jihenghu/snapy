@@ -1,6 +1,6 @@
 # Source files for sections 4 and 9 of the check record
 
-The check record stays PROVISIONAL and unchanged (SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4`). These files hold old, already scored results. Any pass or fail field in them comes from that earlier work and is not a ruling.
+The check record was accepted by Cheng's ruling of 2026-12-26 (Slack event Ev0D0D938T7T) and is now SHA-256 `7ea0360a0854977093073971a7b18504ca33080d91b69a7f8342484dc274e4e4`. These files were published with its provisional version, SHA-256 `2e7c06eca049382fcf95cab2d4dc0b252ab1cedc9db32c939d0fdd46b9193ad4`. These files hold old, already scored results. Any pass or fail field in them comes from that earlier work and is not a ruling.
 
 | File | Bytes | SHA-256 | What it supports | How it was confirmed |
 |---|---|---|---|---|
