@@ -1,0 +1,57 @@
+# DRAFT, unscored. Cartesian cloud case for the design A prototype (CANOE-246).
+# Reduced from examples/jupiter_crm.yaml at chengcli/snapy 5c9370f02d5034fec7521b1c0c0f11aec6ca56de:
+# one x1-x2 strip, one vapour and its cloud, no settling, no rain, no heating.
+# Run it with cloud_strip.py, which sets the initial state and the fixed time step.
+reference-state: {Tref: 0., Pref: 1.e5}
+
+species:
+  - {name: dry, composition: {H: 1.5, He: 0.15}, cv_R: 2.5}
+  - {name: H2O, composition: {H: 2, O: 1}, cv_R: 2.5, u0_R: 0.}
+  - {name: H2O(l), composition: {H: 2, O: 1}, cv_R: 9.0, u0_R: -3430.}
+
+geometry:
+  type: cartesian
+  # 48 cells of 2288 km, the width of a cell of examples/jupiter_gcm.yaml at 48 per panel
+  bounds: {x1min: 0., x1max: 300000., x2min: 0., x2max: 109824000., x3min: 0., x3max: 1.}
+  cells: {nx1: 100, nx2: 48, nx3: 1, nghost: 3}
+
+distribute: {layout: slab, backend: gloo, nb2: 1, nb3: 1, blocks_per_process: 1}
+
+dynamics:
+  precision: float64
+  equation-of-state:
+    {type: ideal-moist, density-floor: 1.e-10, pressure-floor: 1.e-10, limiter: true, max-iter: 20, ftol: 1.e-6}
+  reconstruct:
+    vertical: {type: weno5, scale: true, shock: true}
+    horizontal: {type: weno5, scale: true, shock: true}
+  riemann-solver: {type: hllc}
+
+boundary-condition:
+  external:
+    x1-inner: reflecting
+    x1-outer: reflecting
+    x2-inner: periodic
+    x2-outer: periodic
+    x3-inner: periodic
+    x3-outer: periodic
+
+integration:
+  {type: rk3, cfl: 1.0, implicit-scheme: 1, nlim: -1, tlim: 1.e9, ncycle_out: 0, execution: eager, redo: true}
+
+forcing:
+  const-gravity: {grav1: -22.}
+
+reactions:
+  - equation: H2O <=> H2O(l)
+    type: nucleation
+    rate-constant: {formula: h2o_ideal}
+
+outputs: []
+
+problem:
+  Ps: 10000000.   # pressure at the bottom face
+  Ts: 600.        # temperature at the bottom face
+  Tmin: 110.      # isothermal above
+  xH2O: 0.003     # mole fraction below the cloud base
+  wind: 10.       # m/s, largest seed wind along x2
+  modes: 4        # wavenumbers 1..modes of the seed wind
