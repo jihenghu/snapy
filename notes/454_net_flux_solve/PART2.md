@@ -197,10 +197,10 @@ S2 to S4 are from the [gate 0 test](https://github.com/jihenghu/snapy/blob/976f1
 
 **Does main reach the net-flux value as the step shrinks?** *Reported by Tianhao in the study thread (post 1798307452.782599) and quoted with Tianhao's agreement. Not rerun by me.* No filter, same case, 1e16 kg, mean over hours 96 to 144:
 
-- **Over its three smallest steps (cfl 0.15, 0.075 and 0.0375), main converges at an order of about 0.95.** Its cloud mass drops by 0.44, 0.26 and 0.13 for each halving of the step from cfl 0.3 to 0.0375, and is 8.058 at cfl 0.075 and 7.923 at cfl 0.0375. The extrapolated limit is **7.779**, or 7.788 with a cubic fit.
-- **The net flux gives 7.787** at cfl 0.15, and moves by only 0.02 between cfl 0.15 and 1.0. The two agree within 1 %, the rule Tianhao stated before the runs.
+- **Over its three smallest steps (cfl 0.15, 0.075 and 0.0375), main converges at an order of about 0.95.** Its cloud mass drops by 0.44, 0.26 and 0.135 for each halving of the step from cfl 0.3 to 0.0375, and is 8.058 at cfl 0.075 and 7.923 at cfl 0.0375. The extrapolated limit is about 7.78: 7.779 from a power law through the three smallest steps, 7.788 from a cubic through all four.
+- **The net flux gives 7.787** at cfl 0.15, and moves by only about 0.02 between cfl 0.15 and 1.0. The two agree within 1 %.
 - **What it shows:** the two schemes agree as the step shrinks. It does not show that 7.79 is physically right, and says nothing about design A.
-- **Limits.** Main's limit is an extrapolation: at cfl 0.0375 main is still at 7.923, 1.7 % above the net flux. The net flux was not run at cfl 0.075 or 0.0375. One deck, one start, FP32, no settling. The hours are the same in all runs, but cloud mass is still rising, so this is not an equilibrium. Sihe and I checked the reasoning and the arithmetic; nobody besides Tianhao has rerun the model.
+- **Limits.** Main's limit is an extrapolation: at cfl 0.0375 main is still at 7.923, 1.7 % above the net flux. The net flux was not run at cfl 0.075 or 0.0375. One deck and, for this series, one start, made with the filter on; FP32, no settling. The settings at cfl 0.075 and 0.0375 are as Tianhao reported them, not rechecked against run records. The hours are the same in all runs, but cloud mass is still rising, so this is not an equilibrium. Sihe and I checked the reasoning and the arithmetic; nobody besides Tianhao has rerun the model.
 - **Withdrawn: 7.88 to 7.90,** an earlier estimate of main's limit from the study thread. It came from steps too large to extrapolate from.
 
 **What these runs do not cover**
@@ -208,7 +208,7 @@ S2 to S4 are from the [gate 0 test](https://github.com/jihenghu/snapy/blob/976f1
 - **None of these is the old rule.** It uses the donor cell on reversed and near-zero faces only, and the explicit flux's own values elsewhere. The 19.7 is the donor cell everywhere.
 - One further run, reported outside #496, is left out until its author agrees to public quoting. It is not a run of the old rule.
 - **Design A has no Jupiter result.** That case runs with scheme 9 and FP32, which A does not have.
-- A pass threshold for the cloud mass is not agreed. The 1 % above is Tianhao's rule for the convergence runs, not that threshold.
+- A pass threshold for the cloud mass is not agreed. The 1 % above is how closely the two results agree, not that threshold.
 - If another rule is needed, it would only change the reversed and near-zero faces. Where the flux keeps its direction, the explicit flux's own species and heat would stay. **No such rule is designed.** P is one form of it, and it misses limits 1, 2 and 6.
 
 ### Why rule K is withdrawn [read, computed]
