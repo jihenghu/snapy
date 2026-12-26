@@ -1,0 +1,22 @@
+# EXPLORATORY (order.py with 6.9 s steps, printed by x16.py)
+# Printed output copied from the session record; it was not saved as a file when the run was made. Other lines of the same call are left out.
+
+## printed by 2026-12-26T01:00:04 UTC
+P1 A:1:0 step 110.0 
+   rho ['3.583e-07', '8.981e-08', '2.245e-08'] T ['1.106e-09', '1.239e-09', '1.316e-09'] last order rho 2.00 T -0.09
+P1 A:1:0 step 27.5 
+   rho ['3.583e-07', '8.981e-08', '2.245e-08'] T ['1.289e-10', '1.448e-10', '1.530e-10'] last order rho 2.00 T -0.08
+P1 A:1:0 step 6.875 
+   rho ['3.583e-07', '8.981e-08', '2.245e-08'] T ['3.526e-12', '4.486e-12', '5.537e-12'] last order rho 2.00 T -0.30
+P2 A:1:0 step 110.0 
+   rho ['8.400e-08', '2.101e-08'] T ['8.484e-07', '2.446e-07'] last order rho 2.00 T 1.79
+P2 A:1:0 step 27.5 
+   rho ['8.397e-08', '2.098e-08'] T ['8.174e-07', '2.067e-07'] last order rho 2.00 T 1.98
+P2 A:1:0 step 6.875 
+   rho ['8.397e-08', '2.098e-08'] T ['8.156e-07', '2.049e-07'] last order rho 2.00 T 1.99
+P2 A:0:0 step 110.0 
+   rho ['1.790e-09', '3.333e-10'] T ['2.173e-04', '5.435e-05'] last order rho 2.42 T 2.00
+P2 A:0:0 step 27.5 
+   rho ['1.777e-09', '3.086e-10'] T ['2.173e-04', '5.432e-05'] last order rho 2.53 T 2.00
+P2 A:0:0 step 6.875 
+   rho ['1.776e-09', '3.074e-10'] T ['2.173e-04', '5.432e-05'] last order rho 2.53 T 2.00

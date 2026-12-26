@@ -1,0 +1,7 @@
+# SCORED SET-UP, NO LIMIT: explicit-stage timing (snapcost.py)
+# Printed output copied from the session record; it was not saved as a file when the run was made. Other lines of the same call are left out.
+
+## printed by 2026-12-26T01:02:20 UTC
+RES columns 1 explicit stage us: off 1206 [1205, 1215] gate 0 1311 [1310, 1320] | paired difference 105.3 [103.8, 109.3] | per column 105 us, +8.7 % rounds 200
+RES columns 64 explicit stage us: off 4488 [4485, 4505] gate 0 5216 [5210, 5241] | paired difference 728.2 [721.1, 744.3] | per column 11.4 us, +16.2 % rounds 200
+RES columns 1024 explicit stage us: off 5.035e+04 [4.971e+04, 5.164e+04] gate 0 5.98e+04 [5.921e+04, 6.119e+04] | paired difference 9544 [8699, 1.054e+04] | per column 9.32 us, +18.8 % rounds 200

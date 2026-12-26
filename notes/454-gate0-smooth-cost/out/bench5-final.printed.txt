@@ -1,0 +1,14 @@
+# FINAL timing batch: checks, medians (also in tab.txt), and part 2's own bench.cpp run again (last line)
+# Printed output copied from the session record; it was not saved as a file when the run was made. Other lines of the same call are left out.
+
+## printed by 2026-12-26T01:03:28 UTC
+CHECK rest: passes A 2, A with closure 2; A against two.py 3.9e-13 / 3.3e-13; closure faces against snapy 6.7e-16 (10 side values changed)
+CHECK move: passes A 2, A with closure 2; A against two.py 5.0e-15 / 3.5e-15; closure faces against snapy 7.8e-16 (44 side values changed)
+CHECK drift: passes A 2, A with closure 2; A against two.py 1.8e-13 / 2.8e-13; closure faces against snapy 6.7e-16 (30 side values changed)
+rest 600 {'today_on': '15.42 [15.38, 15.68]', 'closure': '1.95 [1.94, 2.01]', 'today': '15.41 [15.37, 15.55]', 'A': '14.76 [14.71, 14.88]', 'A_on': '14.82 [14.77, 15.30]', 'A_on+closure': '16.77 [16.72, 17.26]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.13, 1.14]  (A_on+closure)/today 1.09 [1.08, 1.09]  A/today 0.96 [0.95, 0.96]
+move 600 {'today_on': '15.45 [15.40, 16.24]', 'closure': '2.02 [2.01, 2.11]', 'today': '15.45 [15.42, 16.26]', 'A': '14.79 [14.74, 15.57]', 'A_on': '14.83 [14.79, 15.59]', 'A_on+closure': '16.85 [16.81, 17.70]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.14, 1.14]  (A_on+closure)/today 1.09 [1.09, 1.09]  A/today 0.96 [0.95, 0.96]
+drift 600 {'today_on': '15.44 [15.39, 15.46]', 'closure': '1.98 [1.98, 1.99]', 'today': '15.46 [15.42, 15.48]', 'A': '14.71 [14.66, 14.72]', 'A_on': '14.71 [14.66, 14.73]', 'A_on+closure': '16.69 [16.65, 16.72]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.13, 1.14]  (A_on+closure)/today 1.08 [1.08, 1.08]  A/today 0.95 [0.95, 0.95]
+RES bench n 48: snapy assemble 9.63, solve 5.04, species transfer 0.52 us per column | net flux: 2 passes, assemble 3.36, solve 10.05 (all passes), species and energy 0.21 us | check against the Python solve 4.4e-13

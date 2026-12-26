@@ -1,0 +1,10 @@
+# Inputs of the timing runs (bench5.py)
+# Printed output copied from the session record; it was not saved as a file when the run was made. Other lines of the same call are left out.
+
+## printed by 2026-12-26T01:01:05 UTC
+RES rest 0 {'it': 2} max face-density change from the closure 0 faces changed 0
+RES rest 1 {'it': 2} max face-density change from the closure 0.4647379666334941 faces changed 5
+RES move 0 {'it': 2} max face-density change from the closure 0 faces changed 0
+RES move 1 {'it': 2} max face-density change from the closure 0.015525625679908561 faces changed 22
+RES drift 0 {'it': 2} max face-density change from the closure 0 faces changed 0
+RES drift 1 {'it': 2} max face-density change from the closure 0.4643071517569659 faces changed 15

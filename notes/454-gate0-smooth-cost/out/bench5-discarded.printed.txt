@@ -1,0 +1,24 @@
+# DISCARDED timing batches. Batch 1: A did not match the model (work array not cleared, wall factors not reset). Batch 2: that is fixed, but the energy row lacks the gravity term, as in part 2
+# Printed output copied from the session record; it was not saved as a file when the run was made. Other lines of the same call are left out.
+
+## printed by 2026-12-26T01:02:20 UTC
+CHECK rest: passes A 2, A with closure 2; A against two.py 2.8e+03 / 2.8e+03; closure faces against snapy 6.7e-16 (10 side values changed)
+CHECK move: passes A 2, A with closure 2; A against two.py 1.7e+00 / 1.7e+00; closure faces against snapy 7.8e-16 (44 side values changed)
+CHECK drift: passes A 3, A with closure 3; A against two.py 1.1e+03 / 9.0e+02; closure faces against snapy 6.7e-16 (30 side values changed)
+rest 400 {'today_on': '15.42 [15.38, 15.44]', 'closure': '1.95 [1.94, 1.95]', 'today': '15.44 [15.39, 15.46]', 'A': '14.55 [14.51, 14.57]', 'A_on': '14.57 [14.53, 14.60]', 'A_on+closure': '16.52 [16.48, 16.55]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.13, 1.14]  (A_on+closure)/today 1.07 [1.07, 1.07]  A/today 0.94 [0.94, 0.95]
+move 400 {'today_on': '15.45 [15.40, 16.31]', 'closure': '2.07 [2.01, 2.13]', 'today': '15.49 [15.43, 16.34]', 'A': '14.72 [14.67, 15.55]', 'A_on': '14.69 [14.65, 15.50]', 'A_on+closure': '16.74 [16.66, 17.64]'}
+   ratios of paired rounds: (A_on+closure)/A 1.13 [1.13, 1.14]  (A_on+closure)/today 1.08 [1.08, 1.08]  A/today 0.95 [0.95, 0.95]
+drift 400 {'today_on': '15.39 [15.34, 15.41]', 'closure': '1.98 [1.97, 1.99]', 'today': '15.39 [15.35, 15.42]', 'A': '21.21 [21.18, 21.24]', 'A_on': '21.17 [21.14, 21.19]', 'A_on+closure': '23.15 [23.12, 23.18]'}
+   ratios of paired rounds: (A_on+closure)/A 1.09 [1.09, 1.09]  (A_on+closure)/today 1.50 [1.50, 1.51]  A/today 1.38 [1.38, 1.38]
+
+## printed by 2026-12-26T01:02:58 UTC
+CHECK rest: passes A 2, A with closure 2; A against two.py 1.2e-01 / 2.0e-01; closure faces against snapy 6.7e-16 (10 side values changed)
+CHECK move: passes A 2, A with closure 2; A against two.py 5.0e-15 / 3.5e-15; closure faces against snapy 7.8e-16 (44 side values changed)
+CHECK drift: passes A 2, A with closure 2; A against two.py 3.7e-02 / 4.9e-02; closure faces against snapy 6.7e-16 (30 side values changed)
+rest 600 {'today_on': '15.41 [15.37, 15.91]', 'closure': '1.95 [1.94, 2.04]', 'today': '15.39 [15.35, 15.87]', 'A': '14.77 [14.73, 15.52]', 'A_on': '14.87 [14.83, 15.43]', 'A_on+closure': '16.81 [16.78, 17.44]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.14, 1.14]  (A_on+closure)/today 1.09 [1.09, 1.10]  A/today 0.96 [0.96, 0.96]
+move 600 {'today_on': '15.47 [15.42, 15.82]', 'closure': '2.01 [2.01, 2.10]', 'today': '15.42 [15.38, 15.83]', 'A': '14.72 [14.67, 15.49]', 'A_on': '14.73 [14.68, 15.41]', 'A_on+closure': '16.74 [16.69, 17.47]'}
+   ratios of paired rounds: (A_on+closure)/A 1.14 [1.13, 1.14]  (A_on+closure)/today 1.09 [1.08, 1.09]  A/today 0.95 [0.95, 0.96]
+drift 600 {'today_on': '15.83 [15.79, 15.86]', 'closure': '1.98 [1.98, 1.99]', 'today': '15.40 [15.36, 15.43]', 'A': '14.68 [14.64, 14.71]', 'A_on': '15.12 [15.09, 15.15]', 'A_on+closure': '17.11 [17.07, 17.13]'}
+   ratios of paired rounds: (A_on+closure)/A 1.17 [1.16, 1.17]  (A_on+closure)/today 1.11 [1.11, 1.11]  A/today 0.95 [0.95, 0.96]
