@@ -1,6 +1,6 @@
 # DRAFT: Cartesian cloud case for the design A prototype, and Sihe's decks against the refusal list
 
-**Status: draft, preparation only.** No design A code exists. None of the runs made for this note is scored. Results from Tianhao's runs of main are quoted only where Tianhao is named. The pilots below ran on main only and are not evidence for or against any scheme. The cloud-mass target is fixed (A5).
+**Status: draft, preparation only.** No design A code exists. None of the runs made for this note is scored. **The scored cloud runs are Tianhao's (A9): at 1200 s main fails the 2 % target on all three seeds and Tianhao's test build passes on all three, so the case stays in.** I did not rerun them. The pilots below ran on main only and are not evidence for or against any scheme. The cloud-mass target and its scoring hours are fixed (A5).
 
 **This is a Cartesian case of the same kind as [chengcli/snapy#496](https://github.com/chengcli/snapy/issues/496). It does not show #496's own case,** which is a cubed sphere with scheme 9, FP32 in perturbation form and CUDA.
 
@@ -16,7 +16,7 @@
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e`, head of #454 |
 | **R** | cshsgy/snapy `29c5bcf20b055878d445ae310d4ca4226ebb8b53`, `notes/454_net_flux_solve/rule-text-454.md`, Sihe's rule text with the amended C2, C5 and K1 |
 
-"Test build" means M with T applied and `SNAPY_VIC_NET=1`. It has no switch for reversed faces, so this case does not test that part.
+"Test build" means M with T applied and `SNAPY_VIC_NET=1`. It has no switch for reversed faces, so this case does not test that part. The commit T only adds the patch file and its description; the patch is not applied to the source there. **Building T itself therefore tests the wrong code:** check out M, apply the file, then build.
 
 ---
 
@@ -89,15 +89,15 @@ No change is needed in the saturation adjustment. It runs once at the end of a s
 
 ## A5. Draft pass/fail rule
 
-Nothing here is agreed except where the source says so. **The proposed limits were written after the pilots below had been seen.** The final text needs its SHA-256 posted before the first scored run.
+Nothing here is agreed except where the source says so. **The proposed limits were written after the pilots below had been seen.** The cloud-mass rows were fixed in the posts cited in the table, and Tianhao's runs are scored against them (A9). Before any other scored run, the final text needs its SHA-256 posted.
 
 | Check | Limit | Status |
 |---|---|---|
 | Valid run | finite, no step rejected or redone; otherwise reported as invalid | sourced: P section 2, "Common to all groups" |
-| **Cloud mass at a 1200 s step,** mean over hours 96-120 (the five records of A1, "Measure") | within **2 %** of the same build's own small-step reference over the same hours: \|C(1200 s)/C_ref - 1\| <= 0.02. **1200 s decides.** 600, 300 and 150 s are reported, not scored | **2 % at 1200 s: fixed** (Xi, 1798305384.806739; Tianhao, 1798305436.450429). Chosen after the unscored pilots were seen. **Hours 96-120, and 1200 s as the only scored step: confirmation by Xi pending** |
+| **Cloud mass at a 1200 s step,** mean over hours 96-120 (the five records of A1, "Measure") | within **2 %** of the same build's own small-step reference over the same hours: \|C(1200 s)/C_ref - 1\| <= 0.02. **1200 s decides.** 600, 300 and 150 s are reported, not scored | **2 % at 1200 s: fixed** (Xi, 1798305384.806739; Tianhao, 1798305436.450429). Chosen after the unscored pilots were seen. **Hours 96-120: confirmed by Xi** (1798307186.410889), see below |
 | Seeds | 1, 2 and 3, each against its own reference. A build passes only if all three are within 2 % | fixed (same posts) |
 | The case can decide | main must be outside 2 % on all three seeds; otherwise the case is dropped, see below | fixed (same posts) |
-| Builds at the smallest step | A4, item 5 | fixed (same posts) |
+| Builds at the smallest step | A4, item 5 | fixed (same posts). Met: 0.12-0.16 % (A9) |
 | Mean temperature of each level | no limit: **reported, not scored,** see below | proposed |
 | Reference | criterion in A4, item 3 | proposed |
 | Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | sourced: K2, R line 42. Main meets it here (A8) |
@@ -109,24 +109,26 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 
 Exports are zero here because both x1 ends are closed. The check must still count them.
 
-**The hours matter.** Tianhao found in the runs of main that seed 2 is 3.85 % high at 1200 s over hours 96-120, but only 1.55 % high over hours 72-96, which would be inside 2 % (1798305920.276039). This was seen only after main's results. The hours 96-120 were already in this note before those runs: line 31 of the version at `127a5f5e3d408e1ab5223d46735a38b15a2ad6e0`, which the runs used. The hours are therefore not changed.
+**The scoring hours are 96 to 120, confirmed by Xi (1798307186.410889).** The reason: this measure was in the note before any scored run, and changing the window after seeing the results would move the target. It is line 31 of the version at `127a5f5e3d408e1ab5223d46735a38b15a2ad6e0`, which the runs used: the mean of the records at hours 96, 102, 108, 114 and 120.
 
-**Heat by level.** The driver already records the mean temperature of each level (`cloud_strip.py:115`, `temp_profile`), so no extra runs are needed. For main and for the test build, the temperature at each level at 1200 s is compared with the same build's own 18.75 s run, same seed and same hours (`cloud_mean.py --temp`). This is reported, not scored, because no limit was set before main's results were seen.
+**Other hours, not scored.** The choice matters. Tianhao found in the runs of main that seed 2 is 3.85 % high at 1200 s over hours 96-120, but only 1.55 % high over hours 72-96, which would be inside 2 % (1798305920.276039). Over hours 78-102 main would also pass on seed 2 (A9). This was seen only after main's results and does not change the score.
+
+**Heat by level.** The driver already records the mean temperature of each level (`cloud_strip.py:115`, `temp_profile`), so no extra runs are needed. For main and for the test build, the temperature at each level at 1200 s is compared with the same build's own 18.75 s run, same seed and same hours (`cloud_mean.py --temp`). This is reported, not scored, because no limit was set before main's results were seen. Tianhao's values are in A9.
 
 **Drop rule (Xi, 1798305384.806739; Tianhao, 1798305436.450429).** The rise is `C(1200 s)/C_ref - 1` for one build and one seed. The case is dropped if
 
 - main does not fail on every seed, or
 - the test build does not reduce the rise at 1200 s.
 
-The target is not moved in either case. Not settled here: whether the rise has to fall on every seed or on average, and by how much. That should be settled before the test build is scored.
+The target is not moved in either case. **Neither applies: the case stays in** (A9). Main fails on every seed. The rule does not say whether the test build must reduce the rise on every seed or on average, or by how much. The result does not depend on that: the difference from the reference is smaller on every seed, and within 2 % on every seed.
 
 **Jiheng's reading, not Xi's:** a test build that reduces the rise but stays outside 2 % on any seed fails the target.
 
-**What the case is for.** It remains a supporting check and does not show #496's own case. Design A does not run on this deck, because the prototype refuses condensates (P line 140).
+**What the case is for.** It remains a supporting check and does not show #496's own case. Design A does not run on this deck, because the prototype refuses condensates (P line 140). If it gets cloud support, **design A must pass the same target on its own. The test build's pass does not count for it.**
 
 **Conditions from Cheng (provisional, not a final ruling):**
 
-- Cloud support in design A is written only if main fails the target and Tianhao's test build (T) meets it. It is a supporting check, and the contact runs come first.
+- Cloud support in design A is written only if main fails the target and Tianhao's test build (T) meets it. It is a supporting check, and the contact runs come first. Tianhao's runs meet this condition (A9).
 - If the test build also fails, the deck does not isolate the problem: no cloud code, and the note says the prototype has no cloud result.
 - If main passes, or the builds disagree at the smallest step, no cloud code is written. Cheng called both cases undecided; under the later drop rule the case is dropped if main passes on any seed.
 - Scope if it goes ahead: one condensate, Cartesian, FP64, no settling. Every other condensate path stays refused at setup, with a test.
@@ -157,7 +159,7 @@ What the pilots show, on main only:
 
 1. **Cloud mass grows with the step, as in #496, but much less.** In pilot 1 it is 6.7 % higher at 1200 s than at 18.75 s. For seeds 2 and 3 it is 3.2 % and 4.1 % higher at 1200 s than at 150 s, for the stronger wind 5.9 %. In #496 the growth from CFL 0.15 to 1.0 is 35 %. **The case is therefore only weakly sensitive.** A cloud-mass limit of several percent would let main pass.
 2. **It settles as the step falls.** Each halving in pilot 1 changes the cloud mass by 3.32, 1.59, 0.75, 0.51, 0.28 and 0.13 %. For seed 1 the criterion of A4 is first met at 18.75 s. In Tianhao's runs of main (1798305920.276039) it is already met at 37.5 s for seeds 2 and 3: from 300 s down, the halvings change the cloud mass by 0.51, 0.35, 0.20 and 0.10 % for seed 2, and by 0.63, 0.45, 0.22 and 0.12 % for seed 3. I computed these from the rounded values in that post; the pilots here stop at 150 s for these seeds.
-3. **The donor-cell flux of #496 is there.** In pilot 4, `|M| dy / 2` for vapour through the face at 189 km, just above the cloud base, averages 1.4e-6, 2.0e-6, 2.5e-6 and 3.8e-6 kg/m2/s at 150, 300, 600 and 1200 s (third Runge-Kutta stage, 48 h, my own diagnostic). It grows more slowly than the step, so it does not vanish quickly at small steps. That this flux causes the extra cloud here is a hypothesis: only a run that changes the species transfer can show it.
+3. **The donor-cell flux of #496 is there.** In pilot 4, `|M| dy / 2` for vapour through the face at 189 km, just above the cloud base, averages 1.4e-6, 2.0e-6, 2.5e-6 and 3.8e-6 kg/m2/s at 150, 300, 600 and 1200 s (third Runge-Kutta stage, 48 h, my own diagnostic). It grows more slowly than the step, so it does not vanish quickly at small steps. That this flux causes the extra cloud here is a hypothesis: only a run that changes the species transfer can test it. Tianhao's runs do change it, and the extra cloud goes away (A9). That fits the hypothesis but does not prove it.
 4. **Round-off noise does not matter:** the mean cloud changes by less than 1e-10 relative.
 5. **Layer thickness matters more than the step.** At 300 s, 200 layers give 3.112 against 3.774 with 100 layers, 18 % less. The growth with the step falls to 1.1 % (1200 against 300 s; 5.0 % with 100 layers). A donor-cell flux would behave this way. The reference is therefore valid only for the same grid.
 6. **The 24 km strip is not usable.** Its cloud mass *falls* as the step grows, by 7.8 % from 1.5 to 12 s, and it has not settled at 1.5 s. I do not know why. This variant is not proposed.
@@ -166,7 +168,7 @@ What the pilots show, on main only:
 
 The deck was fixed before I looked at any step dependence, except for the two edits in pilot 13 and a rewrite of numbers in the YAML. Pilots 2, 3 and 5 to 11 vary it to see how robust the result is. None of them was adopted to raise the sensitivity.
 
-**Test build:** it starts and forms cloud (600 s, 6 hours, 36 steps, no redo). With its switch unset, a 120-hour run at 1200 s equals main bit for bit. I did not compare its cloud mass with main's.
+**Test build:** it starts and forms cloud (600 s, 6 hours, 36 steps, no redo). With its switch unset, a 120-hour run at 1200 s equals main bit for bit. I did not compare its cloud mass with main's; Tianhao did (A9).
 
 ## A7. Run list and cost
 
@@ -175,7 +177,7 @@ Measured on main: about 0.04 s per step at 100 layers, 0.06 s at 200 layers, 0.0
 | Runs | Steps | Cost, CPU hours |
 |---|---:|---:|
 | One series, 1200 to 18.75 s, one build, one seed | 45,720 | 0.5 (measured rate) |
-| Main and test build, 3 seeds | 274,320 | 3 (test build assumed equal to main) |
+| Main and test build, 3 seeds: **run by Tianhao** (A9) | 274,320 | 3 (estimate, test build assumed equal to main). Tianhao reports 0.95 for the test build's 21 runs |
 | Design A with D, P and B, 3 seeds: **not planned,** the prototype refuses this deck | 411,480 | 4.6 if a step costs what main's does; not known |
 | Explicit cross-check at 1.25 s, 120 hours, 3 seeds | 1,036,800 | 6.5 |
 | 200 layers, 1200 to 75 s, one build, one seed | 11,160 | 0.2 |
@@ -284,6 +286,71 @@ Both are below 1e-13.
 
 ---
 
+## A9. Scored runs by Tianhao
+
+**These are Tianhao's runs, not mine, and I did not rerun them.** Sources: 1798307084.001849 and its details file for the test build; 1798305920.276039 for main. I only recomputed the percentages from the posted masses.
+
+**Outcome at 1200 s, hours 96-120, limit 2 %:**
+
+| Seed | Main | Test build (v2) |
+|---:|---:|---:|
+| 1 | +6.72 %, fails | -1.29 %, passes |
+| 2 | +3.85 %, fails | -1.10 %, passes |
+| 3 | +4.89 %, fails | -1.43 %, passes |
+
+Main fails on all three seeds and v2 passes on all three. **The case stays in.** At 18.75 s the two builds differ by 0.12-0.16 %, against the limit of 1 % (A4, item 5).
+
+**All steps.** Cloud mass is in kg/m2, mean over hours 96-120. Each percentage is relative to the same build's own 18.75 s run with the same seed. Only 1200 s is scored.
+
+| Seed | Step, s | v2 cloud mass | v2, % | Main, % | Use |
+|---:|---:|---:|---:|---:|---|
+| 1 | **1200** | **3.658** | **-1.29** | **+6.72** | **scored** |
+| 1 | 600 | 3.683 | -0.62 | +3.29 | reported only |
+| 1 | 300 | 3.695 | -0.30 | +1.68 | reported only |
+| 1 | 150 | 3.700 | -0.15 | +0.92 | reported only |
+| 1 | 75 | 3.703 | -0.07 | +0.41 | reported only |
+| 1 | 37.5 | 3.705 | -0.02 | +0.13 | reported only |
+| 1 | 18.75 | 3.706 | reference | reference | reference |
+| 2 | **1200** | **4.819** | **-1.10** | **+3.85** | **scored** |
+| 2 | 600 | 4.849 | -0.49 | +2.17 | reported only |
+| 2 | 300 | 4.862 | -0.23 | +1.17 | reported only |
+| 2 | 150 | 4.867 | -0.11 | +0.65 | reported only |
+| 2 | 75 | 4.870 | -0.05 | +0.29 | reported only |
+| 2 | 37.5 | 4.872 | -0.02 | +0.10 | reported only |
+| 2 | 18.75 | 4.873 | reference | reference | reference |
+| 3 | **1200** | **4.807** | **-1.43** | **+4.89** | **scored** |
+| 3 | 600 | 4.846 | -0.62 | +2.73 | reported only |
+| 3 | 300 | 4.863 | -0.28 | +1.43 | reported only |
+| 3 | 150 | 4.870 | -0.13 | +0.79 | reported only |
+| 3 | 75 | 4.873 | -0.06 | +0.35 | reported only |
+| 3 | 37.5 | 4.875 | -0.02 | +0.11 | reported only |
+| 3 | 18.75 | 4.876 | reference | reference | reference |
+
+The masses are rounded to 0.001 kg/m2. Every v2 percentage recomputed from them agrees within that rounding; the largest difference is 0.01 points. For v2, every halving from 600 s down changes the cloud by less than 0.4 %, so its reference has settled.
+
+**Reported, not scored:**
+
+- **Temperature by level, 1200 s against 18.75 s:** v2 is at most 0.02 K colder, in the top layer. Main is up to 0.08 K colder, at 188 km. At 18.75 s the builds differ by at most 0.002 K.
+- **Other hours:** v2 is at -0.56 to -1.03 % over hours 72-96 and -0.73 to -1.25 % over 78-102. Main is at +1.55 to +4.84 % and +1.84 to +4.66 %; the lowest value in each range is seed 2, which would pass.
+- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone.
+- **Water** closes to 4.9e-14.
+- **Switch off:** all 6,489 recorded values equal main's (seed 1, 1200 s).
+
+**Build.** Main `5c9370f02d5034fec7521b1c0c0f11aec6ca56de` with the patch file `net-flux-species-test-v2.patch` applied, run with `SNAPY_VIC_NET=1`. The file is published at jihenghu/snapy `09cbabf160f0ed44572c54944eb2a0c8d32d310d`, but that commit only holds the file, so building it tests the wrong code. Deck and driver are those of `127a5f5e3d408e1ab5223d46735a38b15a2ad6e0`, unchanged. Versions: kintera 2.7.8, PyTorch 2.10.0, GCC 11.5.0; CPU, FP64. The 21 runs took 0.95 CPU hours.
+
+```
+SNAPY_VIC_NET=1 python cloud_strip.py cloud_strip.yaml --dt DT --hours 120 --seed SEED --out FILE
+```
+
+**Limits:**
+
+- One grid of 100 layers, on CPU, without rain.
+- It shows nothing about #496's own case or about design A. Design A must pass the same target on its own, and v2's pass does not count for it.
+- That main's extra cloud comes from the donor-cell flux is still a hypothesis.
+- Why v2 has slightly *less* cloud at large steps is not known.
+- How often the patch falls back to main's transfer near empty cells was not measured.
+- The patch is Tianhao's own. This is a test of it on a new deck, not an outside check of the patch.
+
 # Part B. Sihe's decks against the refusal list
 
 I read the decks at M, or where noted. Sihe's rule text is not changed here. This part was first written against the rule as first posted. **It is now checked against the amended text, R,** which answers most of the points below:
@@ -361,6 +428,7 @@ Sihe's rule lists the cubed sphere and height-varying face areas separately. For
 ## Not checked
 
 - No design A run: there is no code.
+- Tianhao's scored runs (A9): not rerun here.
 - Whether the closure at C runs with straka as shipped (ideal-gas, LMARS), as R line 29 asks. Its guards do not refuse it (C `src/hydro/hydro.cpp:52-80`); I did not run it.
 - Vertical momentum in K1.
 - The refusals themselves: they are planned, not written. The table compares decks with the plan's text.
