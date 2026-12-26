@@ -2,13 +2,13 @@
 
 > **DRAFT. NOT AGREED.** Sihe and Xinyue have to agree to the whole rule before the first scored run. **No scored run has been made.** The code, the allowed settings and the open choices (O-numbers) are in [`prototype-plan-454-v2.md`](prototype-plan-454-v2.md). The letters M, S, F, N, R, L and K are its sources.
 >
-> **For closure and conservation, [`rule-text-454.md`](rule-text-454.md) (R, by Sihe) is the text.** It is not changed here. Three points were settled after R or are proposed here and are not in it yet: K1 on closed columns only (settled with Sihe), the end-flow bound for C2 (settled with Sihe), and the floor marking (**proposed**). They have to go into R before the rule is fixed (O22).
+> **For closure, conservation and floors, [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md) (R, by Sihe) is the text:** cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63`, SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. The copy next to this file is older. R is not changed here. Two points agreed with Sihe are not in it yet: K1 on closed columns only, and the end-flow bound for C2. They have to go into R before the rule is fixed (O22).
 
 Common to all runs:
 
 - One commit, build and deck. Only the key changes.
-- Pass, fail, or invalid. A rejected or stopped run is reported, not left out.
-- Every scored run uses F or later, with the floor record on and `dynamics/face-event-counts: true` in its deck (section 5).
+- Pass, fail, or invalid; or marked, by section 2b of R (section 5). A rejected or stopped run is reported, not left out.
+- Every scored run of the prototype uses F or later. Floors: section 5.
 - No tuning between runs. **The rule does not change after the first scored run** (R section 4).
 - Results are posted unrounded, with the full SHA, build options and package versions.
 - The three face rules, D, P and B, are run and reported separately.
@@ -87,30 +87,29 @@ R asks a build to state its P before the first scored run if it differs from mai
 - S's own test already uses this measure, in stage 1, with and without the filter.
 - **Tianhao's two posted counts are not this count.** They count gases whose flux opposes the *total* mass flux, with other cutoffs. Each is a lower limit for this row (L, A9). For a comparison the test build has to be recounted with this definition.
 
-## 5. Floors that act in a scored run
+## 5. Floors in scored runs: Sihe's text
 
-**PROPOSED, not agreed (O19).** Agreed with Sihe is only that every scored run records its floors.
+**Section 2b of R is the only floor rule.** Sihe, Xinyue and I agree to it as text. Source: [`rule-text-454.md`, lines 46-60](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md?plain=1#L46-L60), cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63`, file SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. Quoted word for word.
 
-1. **Marked.** If any floor acted in an **accepted** step, the run is marked "floor acted". A marked run is **not counted as a pass**. If it also misses a limit it is a fail, as without the mark.
-2. **Round-off repairs alone do not mark a run.** They are reported.
-3. **A round-off repair** is a negative gas set to zero whose size is at most **4096 x 2^-52 = 2^-40, about 9.1e-13, of the cell's total gas density** (FP64). For the mass fractions derived from the state the same number is the limit on the fraction itself. Anything larger is a real repair and marks the run.
-4. **Basis.** It is the code's existing limit, not a new one: `kPositivityRoundoffUlp` and `kSpeciesRepairMarkUlp` at F, `src/hydro/flux_positivity.hpp:20,32`, used at `src/eos/equation_of_state.cpp:505-512,556-561`. main has the same numbers and treats a stored deficit below it as round-off, with no retry. main's comment says the final value is still to be set from the retry logs of another deck. **It is not a measured round-off of these runs.** K1 and K2 still judge the run at 1e-13, with or without a repair.
-5. **How to read it.** Take `floor_totals[0]` (accepted steps), all rows:
+> ## 2b. Floors in scored runs (added 2026-12-26, after the floor record at jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68`; asked by Jiheng 1798318025; F1-F2 agreed by Xinyue 1798318237 and Jiheng 1798318332; F3 text from Jiheng 1798318332 with Xinyue's changes 1798318237 and details 1798318383)
+>
+> **F1** Every scored run, in every arm (design A key on, key off, and the comparison builds), runs with the floor record on and `dynamics/face-event-counts: true`. A build that cannot record floors has its runs listed as "floors not recorded", never as clean.
+>
+> **F2** A run in which any floor or clamp the record counts changed any cell in any stage of an accepted step is MARKED; a pressure floor that acts only in stage 1 or 2 marks the run the same way, because the step is still accepted, and face floors count the same way. A marked run is reported as "marked", a third category beside pass and fail, so that a floor hit and a wrong answer stay distinguishable. It stays in its table with its errors, the floor type, the cell counts and the stages; it is not dropped or replaced by a rerun with other settings, and a line that needs that run does not pass. Rejected attempts do not mark a run; their floor counts are reported with it.
+>
+> **F3** Round-off exemption. A floor change in an accepted step is exempt from F2 only if the record stores its size and all of the following hold, per floor type:
+> - Per cell: the sum of the absolute changes over all stages of that accepted step, and over all floored partial densities of the cell when several species are floored, is at most 1e-13 of the scale.
+> - Scale: for a partial density, the cell's total density before the floor; for pressure and for total density, the cell's own value before the floor. When the floor acted in several stages of the step, the scale is the smallest of those before-the-floor values. If the scale is zero, negative or not finite, there is no exemption.
+> - Face floors: the same per-cell limit with the face's values: the face's total density for partial densities, the face's own pressure or total density for those floors; a species' own face value is never the scale. A build that floors mass fractions at faces (#455) converts the change to a partial density with the face's total density first. Face floors are left out of the run total, because a face value holds no mass.
+> - Run total, per floor type: the sum of |change| x cell volume over all cells, stages and accepted steps (all species together for partial densities), divided by the initial domain mass for densities or by the initial sum of pressure x volume for pressure, is at most 1e-13 x the number of accepted steps. For partial densities this mostly follows from the per-cell limit and is a cross-check.
+> - Reason for 1e-13: it is the K1/K2 per-step bar. It covers conservation only and does not bound the temperature errors of the closure lines.
+> - Until every build in a comparison records the sizes, there is no exemption: any floor in an accepted step marks the run.
+>
+> Floors in the stages of a rejected attempt are recorded and reported with the run (F2) but enter neither the per-cell sum nor the run total. A marked run is scored and reported with its errors under "marked"; it is never a pass and is never counted as one.
 
-| Column | Marks the run? |
-|---|---|
-| 4 `species_roundoff` | no; report it |
-| 3 `species`, 7 `w_species`: negative gas above the size limit | any count marks |
-| 0 `nan`, 1 `density`, 2 `temperature`, 5 `w_density`, 6 `w_pressure`, 8 `forcing`, 9 `dry_clamp` | any count marks. They have no round-off class |
-| 10 `face_density`, 11 `face_pressure` | any count marks |
-| 12 `face_species` | any count marks, **because it cannot be split**, see 6 |
+**No exemption applies yet.** The prototype at F (`5cacb63aaf05e6286e047749c2513ef6ba47ad68`) records floor counts but not sizes, so any floor in an accepted step marks the run, in every arm. The size record is in progress: later commits on `canoe246-prototype`, up to `d330370dc3c2ca848ace1e50107629382195763c`, add sizes on CPU. They have not been checked against 2b here, and no comparison build with sizes is used here.
 
-   `floor_totals[1]` (rejected attempts) is reported and does not mark the run: the state of a rejected attempt is thrown away.
-
-6. **What the record cannot tell.** It holds counts, not sizes. For the cells the code sorts negative gases by size before it counts, so columns 3, 4 and 7 are enough. For the **faces** it does not: `face_species` counts every reconstructed fraction below zero, however small (`src/recon/reconstruct.cpp:314`). How often that happens at the contacts here is not known.
-   **Smallest change (O20), not made:** one more column, `face_species_roundoff`, that uses the same 2^-40 limit in that count and in the CPU and CUDA face-floor kernels. It would only count and change no state.
-7. **Comparison runs are marked the same way,** main, #454 and #455 included. A marked comparison run is reported, but no candidate is scored against it; a line that needs it stays undecided until there is an unmarked one. A comparison run without the record is labelled "floors not recorded" and is not used for scoring. How each arm gets the record is in the plan, 1.5.
-8. **Known hole, shared with main:** a pressure floor that acts only in stage 1 or 2 does not reject the step. The record shows it; under point 1 it marks the run.
+How each comparison arm gets the record is in the plan, 1.5.
 
 ## 6. Contacts and the limit: the tests of N
 
@@ -142,7 +141,7 @@ These come from N, section 8. Limits are unchanged. "Expected" is the column mod
 
 Each refused path stops with an error that names the key and the failed setting. One test per path.
 
-**Correction of V1 line 323.** The matching deck must still load **with the design A key and the closure both off** (R line 48). With only the design A key off, the closure with `implicit-scheme: 1` is still refused, as agreed. Exception: a path that main itself refuses, which is more than one block in x1.
+**Correction of V1 line 323.** The matching deck must still load **with the design A key and the closure both off** (R line 64). With only the design A key off, the closure with `implicit-scheme: 1` is still refused, as agreed. Exception: a path that main itself refuses, which is more than one block in x1.
 
 - Closure off with the key on is refused for every deck. Only a call from test code reaches it. No deck can. Such a run prints TEST ONLY.
 - Only the vertical closure is required. If a deck turns the horizontal one on, its gate must be 0 too.
@@ -171,4 +170,4 @@ Bitwise equal to the prototype's base on every deck in the list, each as it is (
 ## 10. Fixing the rule
 
 - The rule is fixed when Sihe and Xinyue have agreed to all of it in the study thread. The commit SHA and the SHA-256 of this file and of R are posted then, before the first scored run.
-- **Limits chosen after results were seen:** C7's 15 %, H8, L9, and T1 to T5 (N, V1 section 2.8). The floor marking was written after the unscored runs at S, before any scored run.
+- **Limits chosen after results were seen:** C7's 15 %, H8, L9, and T1 to T5 (N, V1 section 2.8). Section 2b of R was written after the unscored runs at S, before any scored run.

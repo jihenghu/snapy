@@ -11,6 +11,7 @@
 | The v_t,f paragraph of N (1.4) | 12f |
 | One cell per step as the bound of the limit for flow through the ends; a limit that counts the inflow is parked | study thread, post 1798315410 |
 | Floors, `interp_order` and `tracer-precision` allowed, **if** this plan states the pressure-floor hole and every scored run records the floors (1.5) | the same post |
+| The floor rule, section 2b of R, as text. Xinyue and I agree to it too | [R, lines 46-60](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md?plain=1#L46-L60) |
 | K1 on closed columns only in phase 1 | the same post |
 
 12f does not check the measured figures, the derivation of the 1.4 bound, the set-up of those runs or their results file. The study thread is not public; posts are cited by their Slack time, as in R.
@@ -25,7 +26,7 @@ Version 1 is `prototype-plan-454.md` at jihenghu/snapy `7caec00197de882689740240
 - **Line 323 of version 1 had a gap.** It said that the matching deck "with the key off must still load". With only the design A key off, the deck still has the closure on with `implicit-scheme: 1`, and that is refused. Corrected in section 7 of the draft rule.
 - The Jupiter case of #496 is outside the prototype. A small Cartesian cloud case replaces it (1.6).
 - New: a record of every floor that acts (1.5), code at F.
-- New: allowed settings by deck (1.5). In the rule: the P that the solve books, how the one-transfer row is counted, and when a floor marks a run.
+- New: allowed settings by deck (1.5). In the rule: the P that the solve books, how the one-transfer row is counted, and section 2b of R on floors.
 
 ## Sources
 
@@ -35,9 +36,9 @@ Version 1 is `prototype-plan-454.md` at jihenghu/snapy `7caec00197de882689740240
 | **C** | cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a` | Sihe's closure |
 | **Q** | jihenghu/snapy `60bed3261eb080b9b4762d4e997666da01e91250` | closure port on M |
 | **S** | jihenghu/snapy `4b495bebc09824328a952bc94612458ce6423d08` | the solve, branch `canoe246-prototype` |
-| **F** | jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68` | S plus the floor record; the head of `canoe246-prototype` |
+| **F** | jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68` | S plus the floor record (counts), branch `canoe246-prototype` |
 | **N** | jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d` | design text `PART2.md`, branch `pr454-net-flux-solve` |
-| **R** | jihenghu/snapy `f477cb8c35806f4617b28f3979c26c6280ad3a72` | Sihe's rule text `rule-text-454.md`, file SHA-256 `198ff672ec932b8805475539ffb0c4e6d3cb87414d77ddee730615c2a87bf907` |
+| **R** | cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63` | Sihe's rule text [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md), file SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. The copy next to this file is older and has no section 2b |
 | **L** | jihenghu/snapy `ba5217f8a0009f759ac1fc84c283b13d5b5582be` | `CLOUD-CASE.md`, file SHA-256 `460ad2ced256b7373c22817f4822ccc1959e05918c68922c20d3aadaba5bd370` |
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e` | head of #454 |
 | **V1** | jihenghu/snapy `7caec00197de8826897402403c67f0833447da85` | plan version 1 |
@@ -163,7 +164,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | several columns (nx2 > 1) | straka, straka_single, counterflow column (nx2 8), small dry deck | allowed |
 | driver-filled x1 ends (`custom`) | C2 | allowed; bound in the draft rule, section 3 |
 | `dynamics/acoustic-filter` | none of the decks; part of phase 1 in R line 15 | allowed, with its own test |
-| density, pressure and temperature floors | every deck sets the first two | allowed (Sihe), with the record below; not in R |
+| density, pressure and temperature floors | every deck sets the first two | allowed (Sihe), with the record below; how they count is section 2b of R |
 | `interp_order`, `tracer-precision` | none | allowed (Sihe); not in R |
 
 **Three settings that were not examined before.** Unscored runs at S: a 0.65/0.05 contact, 24 cells, 60 s steps, 6 steps, all three rules.
@@ -180,16 +181,30 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 
 - **Where:** tables `floor_counts` (last attempt: input state and stages 1 to 3) and `floor_totals` (the run: accepted steps, and rejected attempts apart).
 - **Log:** one line per attempt with a count, marked accepted or rejected. One line at the end of the run, also when it is "none".
-- **Columns:** NaN set to zero; dry-density, temperature and species floors on the stored state (species within round-off apart); density, pressure and mass-fraction floors on the derived state; a cut user forcing; main's dry-gas clamp; and face floors if the deck counts them.
+- **Columns:** NaN set to zero; dry-density, temperature and species floors on the stored state (very small negative species in a column of their own; that split is the code's and plays no part in the rule); density, pressure and mass-fraction floors on the derived state; a cut user forcing; main's dry-gas clamp; and face floors if the deck counts them.
 - It changes no state, no rejection and no time step.
 
-**For scored runs:**
+**The rule for floors in scored runs is section 2b of R, and nothing else.** Source: [`rule-text-454.md`, lines 46-60](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md?plain=1#L46-L60), cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63`, file SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. Quoted word for word.
 
-1. No scored run without the record.
-2. Set `dynamics/face-event-counts: true` in every scored deck. Without it the face columns stay zero and the log says that they were not counted.
-3. Report `floor_totals` with every result, zeros included.
-4. A run in which a floor acted in an **accepted** step is reported as such and not scored silently. How it then counts, and what a round-off repair is, is **proposed** in the draft rule, section 5 (O19).
-5. If the driver does not call `finalize`, it must save `floor_totals` itself.
+> ## 2b. Floors in scored runs (added 2026-12-26, after the floor record at jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68`; asked by Jiheng 1798318025; F1-F2 agreed by Xinyue 1798318237 and Jiheng 1798318332; F3 text from Jiheng 1798318332 with Xinyue's changes 1798318237 and details 1798318383)
+>
+> **F1** Every scored run, in every arm (design A key on, key off, and the comparison builds), runs with the floor record on and `dynamics/face-event-counts: true`. A build that cannot record floors has its runs listed as "floors not recorded", never as clean.
+>
+> **F2** A run in which any floor or clamp the record counts changed any cell in any stage of an accepted step is MARKED; a pressure floor that acts only in stage 1 or 2 marks the run the same way, because the step is still accepted, and face floors count the same way. A marked run is reported as "marked", a third category beside pass and fail, so that a floor hit and a wrong answer stay distinguishable. It stays in its table with its errors, the floor type, the cell counts and the stages; it is not dropped or replaced by a rerun with other settings, and a line that needs that run does not pass. Rejected attempts do not mark a run; their floor counts are reported with it.
+>
+> **F3** Round-off exemption. A floor change in an accepted step is exempt from F2 only if the record stores its size and all of the following hold, per floor type:
+> - Per cell: the sum of the absolute changes over all stages of that accepted step, and over all floored partial densities of the cell when several species are floored, is at most 1e-13 of the scale.
+> - Scale: for a partial density, the cell's total density before the floor; for pressure and for total density, the cell's own value before the floor. When the floor acted in several stages of the step, the scale is the smallest of those before-the-floor values. If the scale is zero, negative or not finite, there is no exemption.
+> - Face floors: the same per-cell limit with the face's values: the face's total density for partial densities, the face's own pressure or total density for those floors; a species' own face value is never the scale. A build that floors mass fractions at faces (#455) converts the change to a partial density with the face's total density first. Face floors are left out of the run total, because a face value holds no mass.
+> - Run total, per floor type: the sum of |change| x cell volume over all cells, stages and accepted steps (all species together for partial densities), divided by the initial domain mass for densities or by the initial sum of pressure x volume for pressure, is at most 1e-13 x the number of accepted steps. For partial densities this mostly follows from the per-cell limit and is a cross-check.
+> - Reason for 1e-13: it is the K1/K2 per-step bar. It covers conservation only and does not bound the temperature errors of the closure lines.
+> - Until every build in a comparison records the sizes, there is no exemption: any floor in an accepted step marks the run.
+>
+> Floors in the stages of a rejected attempt are recorded and reported with the run (F2) but enter neither the per-cell sum nor the run total. A marked run is scored and reported with its errors under "marked"; it is never a pass and is never counted as one.
+
+**No exemption applies yet.** The prototype at F (`5cacb63aaf05e6286e047749c2513ef6ba47ad68`) records floor counts but not sizes, so any floor in an accepted step marks the run, in every arm. The size record is in progress: later commits on `canoe246-prototype`, up to `d330370dc3c2ca848ace1e50107629382195763c`, add sizes on CPU. They have not been checked against 2b here, and no comparison build with sizes is used here.
+
+**In practice:** every result shows `floor_totals`, zeros included. If the driver does not call `finalize`, it must save `floor_totals` itself.
 
 **Not in the record:** the limits on transfers, which act by design and have their own counters: the explicit species limiter, main's donor cap, and design A's limit with its short cells. Also the clamps inside the Riemann solver, which `face-event-counts` counts apart, and a floor applied while the run is being initialized.
 
@@ -274,7 +289,7 @@ It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is 
 
 # 2. Open choices
 
-Nothing here is agreed. "Proposal" is mine.
+Nothing in these tables is agreed. "Proposal" is mine.
 
 **Xi decides**
 
@@ -301,8 +316,6 @@ Nothing here is agreed. "Proposal" is mine.
 | **O2** | The whole rule, before any scored run | the draft rule together with R |
 | **O8** | Zero faces with two opposing gas transfers, and how they are counted | keep the requirement unchanged, as Cheng provisionally does; count as in the draft rule, section 4 |
 | **O13** | Where S is stricter than R (1.5) | keep as named refusals. Sihe accepts them; open for Xinyue |
-| **O19** | A scored run in which a floor acted in an accepted step | mark it and do not count it as a pass; round-off repairs alone do not mark it. Size limit and reading in the draft rule, section 5 |
-| **O20** | `face_species` counts round-off and real repairs together | add one column with the same size limit before the first scored run; until then any count there marks the run |
 
 **Others**
 
@@ -312,9 +325,9 @@ Nothing here is agreed. "Proposal" is mine.
 | **O10** | Ratify L9 | before it is scored; until then reported only | three in agreement, or Cheng |
 | **O14** | Donor sides that do not settle in 29 passes | keep the last solution, count, report (N, section 2, point 5). 12f lists this text as read but does not name it as agreed | Sihe |
 | **O21** | Set-up of the CUDA timing repeat | the draft rule, section 8 | Zoey and Sihe |
-| **O22** | Sihe's own rule text R does not yet hold K1 on closed columns, the bound for C2, or the floor marking | Sihe adds what is agreed to R in a new commit before the rule is fixed | Sihe |
+| **O22** | R does not yet hold two agreed points: K1 on closed columns only, and one cell per step for C2's ends | Sihe adds them to R in one commit before the rule is fixed | Sihe |
 
-Settled, numbers not reused: O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns).
+Settled, numbers not reused: O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns; R still has to say it, O22), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it.
 
 # 3. Not checked
 
@@ -328,4 +341,4 @@ Settled, numbers not reused: O3 (equations, v_t,f), O4 (one cell per step), O12 
 - The floor record on CUDA, in graph capture and with several processes.
 - The v_t,f error with density or temperature contrasts, gravity, the filter or several columns, and C2 beyond 10 steps.
 - The prototype's own solve in the sheared-profile test at 1.0 and 1.333 cells per step.
-- How large the repairs behind the floor counts are: the record holds counts only.
+- How large the changes behind the floor counts are: the record at F holds counts only. The later size record is not checked here.
