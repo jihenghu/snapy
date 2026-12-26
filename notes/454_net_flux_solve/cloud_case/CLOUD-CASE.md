@@ -78,7 +78,7 @@ No change is needed in the saturation adjustment. It runs once at the end of a s
 3. **Proposed criterion for "no longer changes":** two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first. The value at the smallest step is then that build's limit. An extrapolated value is reported beside it but not used for the score.
 4. **Cross-check, proposed:** main with `implicit-scheme: 0`, on the same deck and grid. It has no column solve, so it has none of the solve's transfer. Its step is about 1.25 s.
 5. **If the builds agree** at the smallest step within the agreed tolerance, the common value is the reference.
-6. **If they do not agree,** the case has no single reference and the cloud-mass check is *undecided* for all of them. No build is chosen as the truth. Differences that remain at small steps are then differences in space, not in time. The next test is the same series with 200 layers. Each build's own dependence on the step can still be reported.
+6. **If they do not agree,** the case has no single reference and the cloud-mass check is *undecided* for all of them. No build is chosen as the truth. Differences that remain at small steps are then differences in space, not in time. The same series with 200 layers may help to explain it, but it is not used to score a build (A5, one grid only). Each build's own dependence on the step can still be reported.
 7. **If a build does not meet the criterion** at 18.75 s, say so and do not extrapolate.
 
 #496's cloud masses belong to another case and are not used here.
@@ -90,11 +90,11 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 | Check | Limit | Status |
 |---|---|---|
 | Valid run | finite, no step rejected or redone; otherwise reported as invalid | sourced: P section 2, "Common to all groups" |
-| **Cloud mass against the step:** largest \|C(dt)/C_ref - 1\| over 1200, 600, 300 and 150 s | **OPEN** | Xi, Tianhao and Jiheng to agree |
+| **Cloud mass against the step:** largest \|C(dt)/C_ref - 1\| over 1200, 600, 300 and 150 s | **OPEN.** Proposed: 2 % | proposed by Jiheng, **chosen after the unscored pilots were seen**; still awaiting Xi and Tianhao |
 | The case can decide | main must fail the cloud-mass check; if main passes, the check proves nothing | proposed |
 | Reference | criterion in A4, item 3 | proposed |
 | Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | sourced: K2, R line 42. Main meets it here (A8) |
-| Total mass and total energy | drift <= 1e-12 relative over the run | sourced: P section 2.6, H1. For energy, use `E + P` of A8. Main meets it with `E + P` in the 120-hour runs of A8 (1200 and 600 s; smaller steps not run that long) and does not meet it with `E + rho g z` |
+| Total mass and total energy | drift <= 1e-12 relative over the run | sourced: P section 2.6, H1. For energy, use `E + P` of A8. Main meets it with `E + P` in the 120-hour runs of A8 (1200, 600 and 300 s; smaller steps not run that long) and does not meet it with `E + rho g z` |
 | One transfer per face | no face with two opposing species transfers | sourced: T6, P line 317 |
 | Lowest vapour and cloud | not below zero | proposed |
 | Key off | bitwise equal to the parent commit | sourced: H3, P section 2.5 |
@@ -102,6 +102,15 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 | D, P and B | scored separately, same commit, deck and steps | sourced: P section 2 |
 
 Exports are zero here because both x1 ends are closed. The check must still count them.
+
+**Conditions from Cheng (provisional, not a final ruling):**
+
+- Cloud support in design A is written only if main fails the agreed target and Tianhao's test build (T) meets it. It is a supporting check, and the contact runs come first.
+- If the test build also fails, the deck does not isolate the problem: no cloud code, and the note says the prototype has no cloud result.
+- If main passes, or the builds disagree at the smallest step, the case is undecided and no cloud code is written.
+- Scope if it goes ahead: one condensate, Cartesian, FP64, no settling. Every other condensate path stays refused at setup, with a test.
+- Builds are compared on one grid only, the 100 layers of the deck. In the pilots, going to 200 layers changed the cloud mass more than the time step did.
+- The case does not reproduce #496 and says nothing about rain or fallout.
 
 ## A6. Unscored pilots
 
@@ -194,7 +203,41 @@ Accumulated over 120 h:
 | 200 layers, 1200 s | 360 | +7.6e-16 | -5.2e-11 | +1.1e-15 |
 | 200 layers, 600 s | 720 | +1.5e-15 | -2.6e-11 | +2.1e-15 |
 
-**How it grows.** `E + rho g z` follows the simulated time, not the step count: after 40 h it is -1.3e-10, -1.2e-10 and -1.2e-10 at 1200, 600 and 300 s, so the change per step falls with the step. It is the change of the slope term, which depends only on the density profile. `E + P` and mass grow with the step count, by about +3e-18 and +2e-18 per step. That is steadier than a random walk. I did not isolate this small bias; rounding in the stage updates is a hypothesis.
+**How it grows.** `E + rho g z` follows the simulated time, not the step count: after 40 h it is -1.3e-10, -1.2e-10 and -1.2e-10 at 1200, 600 and 300 s, so the change per step falls with the step. It is the change of the slope term, which depends only on the density profile. `E + P` and mass grow with the step count, by about +3e-18 and +2e-18 per step. That is steadier than a random walk. The next part shows where it comes from.
+
+### 1200 s against 300 s over 120 h
+
+Same starting state, build and normalisation. "First 360" compares the same number of steps (30 h at 300 s against 120 h at 1200 s). Residual per step, signed mean / RMS / largest, then the total.
+
+| Quantity | Run | 1200 s, 360 steps | 300 s, 1440 steps | 300 s, first 360 |
+|---|---|---|---|---|
+| Total mass | deck | +1.8e-18 / 2.5e-18 / 6.6e-18; +6.6e-16 | +2.0e-18 / 2.6e-18 / 8.0e-18; +2.8e-15 | +2.2e-18 / 2.8e-18 / 6.4e-18; +7.8e-16 |
+| Dry gas | deck | +1.7e-18 / 2.5e-18 / 6.6e-18; +6.3e-16 | +1.9e-18 / 2.7e-18 / 8.0e-18; +2.8e-15 | +2.1e-18 / 2.8e-18 / 6.3e-18; +7.6e-16 |
+| Vapour plus cloud | deck | +4.8e-18 / 8.0e-18 / 3.5e-17; +1.7e-15 | +2.7e-18 / 4.9e-18 / 3.5e-17; +3.9e-15 | +5.0e-18 / 8.3e-18 / 3.5e-17; +1.8e-15 |
+| E + P | deck | +2.8e-18 / 3.2e-18 / 6.9e-18; +1.0e-15 | +2.9e-18 / 3.2e-18 / 8.4e-18; +4.2e-15 | +2.8e-18 / 3.2e-18 / 7.0e-18; +1.0e-15 |
+| **E + rho g z** | deck | -7.0e-13 / 9.8e-13 / 3.7e-12; -2.5e-10 | -1.3e-13 / 1.8e-13 / 8.5e-13; -1.9e-10 | -2.8e-13 / 3.0e-13 / 8.5e-13; -1.0e-10 |
+| Total mass (all dry gas) | no water | +2.0e-18 / 2.7e-18 / 6.9e-18; +7.3e-16 | +2.0e-18 / 2.7e-18 / 8.2e-18; +2.9e-15 | +2.0e-18 / 2.7e-18 / 7.1e-18; +7.2e-16 |
+| E + P | no water | +3.1e-18 / 3.5e-18 / 8.1e-18; +1.1e-15 | +3.0e-18 / 3.3e-18 / 7.5e-18; +4.3e-15 | +3.0e-18 / 3.3e-18 / 6.8e-18; +1.1e-15 |
+| **E + rho g z** | no water | -6.0e-13 / 8.5e-13 / 3.0e-12; -2.1e-10 | -1.1e-13 / 1.5e-13 / 4.5e-13; -1.6e-10 | -2.1e-13 / 2.2e-13 / 4.5e-13; -7.6e-11 |
+
+Vapour and cloud are not conserved one by one. On the deck, vapour changes by up to 3.7e-5 in a step and by -4.5e-4 (1200 s) and -4.3e-4 (300 s) over 120 h, and cloud takes it up.
+
+- **Mass, E + P:** the same per step at both lengths, and the total grows in proportion to the number of steps. A random walk would give 5e-17 to 1.3e-16; the totals are 14 to 35 times larger.
+- **Vapour plus cloud:** the same over the same number of steps. Over 120 h the mean is lower at 300 s because the residual is largest in the first steps.
+- **E + rho g z:** the residual scales with the step (mean and RMS about 5.5 times larger for a 4 times longer step), and the total follows the simulated time. By the rule's test this is a leak. Here the tested cause is the missing part of the potential energy, not a loss.
+
+**Equal residuals do not prove round-off,** since an error made once per step would look the same. So I measured the round-off of the state update itself: main's own stage update (pyharp's `Integrator`, which main calls) on the real stage states, in FP64 against 80 bit. The increment was taken from the step before, so that it does not already contain the rounding being measured.
+
+| Per step: mean / RMS / largest | Update round-off, 1200 s | Residual, 1200 s | Update round-off, 300 s | Residual, 300 s |
+|---|---|---|---|---|
+| Total mass, deck | +1.9e-18 / 2.5e-18 / 6.1e-18 | +1.8e-18 / 2.5e-18 / 6.6e-18 | +1.9e-18 / 2.6e-18 / 7.5e-18 | +2.0e-18 / 2.6e-18 / 8.0e-18 |
+| E + P, deck | +2.9e-18 / 3.2e-18 / 6.8e-18 | +2.8e-18 / 3.2e-18 / 6.9e-18 | +2.9e-18 / 3.3e-18 / 7.8e-18 | +2.9e-18 / 3.2e-18 / 8.4e-18 |
+| E + P, no water | +3.0e-18 / 3.4e-18 / 8.1e-18 | +3.1e-18 / 3.5e-18 / 8.1e-18 | +3.0e-18 / 3.3e-18 / 7.6e-18 | +3.0e-18 / 3.3e-18 / 7.5e-18 |
+| Vapour plus cloud, deck | +2.8e-18 / 3.3e-18 / 7.9e-18 | +4.8e-18 / 8.0e-18 / 3.5e-17 | +2.7e-18 / 3.3e-18 / 8.2e-18 | +2.7e-18 / 4.9e-18 / 3.5e-17 |
+
+- **Mass and E + P: the round-off of the update explains the residual,** including its steady sign. Step by step the two are correlated at 0.6 to 0.7.
+- **Vapour plus cloud:** the update explains part of it. The rest appears in the third stage, the only one with the saturation adjustment, and is largest in the first steps, when most cloud forms. Rounding when the adjustment writes the two water rows back is a hypothesis; I did not measure it separately.
+- **E + rho g z:** at 1200 s its RMS is about 3e5 times the update round-off and over 2000 times the largest effect of `torch.sum`. Round-off cannot explain it.
 
 **Round-off of the diagnostic,** measured on the same states against the 80-bit sums:
 
@@ -216,7 +259,7 @@ Both are below 1e-13.
 | Primitive/conserved conversion | there and back on saved states | at most 4e-17 |
 | Boundary fluxes | not recorded one by one | a net leak through the ends would show in `E + P`; none does |
 
-**Recommendation for K1. The bar stays at 1e-13.** Replace `E + rho |g| z` by `E + P`, with the P whose work the build books; for main and a prototype that keeps main's gravity work this is the P above. As written (R line 40), K1 fails on main without any leak, here and on the uniform C1 deck at g = -10 (4.5e-11, B1). From reading, I expect the same for any prototype that keeps this gravity work. R's test "if the residual scales with the step it is a leak" would also give the wrong answer here. The relaxation to 1e-12 is not needed: neither of its two conditions is met with `E + rho |g| z`, and `E + P` passes 1e-13 by four orders of magnitude. The sums should use `torch.sum` or better, not one long running sum. This changes agreed text, so it needs Sihe's agreement.
+**Recommendation for K1. The bar stays at 1e-13.** Replace `E + rho |g| z` by `E + P`, with the P whose work the build books; for main and a prototype that keeps main's gravity work this is the P above. As written (R line 40), K1 fails on main without any leak, here and on the uniform C1 deck at g = -10 (4.5e-11, B1). From reading, I expect the same for any prototype that keeps this gravity work. R's test "if the residual scales with the step it is a leak" would also give the wrong answer here. **There is no case for 1e-12.** With `E + rho |g| z` neither condition holds: the residual scales with the step and round-off cannot explain it; it would also still fail 1e-12 at 1200 s (3.7e-12). With `E + P` both conditions hold, but the residual is more than three orders of magnitude below 1e-13, so nothing needs relaxing. **K2 can stay at 1e-13:** vapour plus cloud changes by at most 7.3e-17 per step. These figures are for main on this deck; the prototype does not exist yet. The sums should use `torch.sum` or better, not one long running sum. This changes agreed text, so it needs Sihe's agreement.
 
 ---
 
@@ -242,6 +285,33 @@ I read the decks at M, or where noted. Sihe's rule text is not changed here. Thi
 | **dry deck** | not named in the rule. M `examples/jupiter_crm_dry.yaml` is HLLC (47), ideal-moist (35), scheme 1 (61), no species and no tracer: nothing it sets is refused. It sets no precision; the default is FP64 | the closure on and its gate at 0, because R line 12 refuses closure off even without species. R line 30 names this deck in a small x1-x2 version |
 | **C1 contact**, C `tests/test_consistent_temperature.py:24-47` | `implicit-scheme: 0`, line 44 (P 131) | none: R line 18 makes C1 key off only. For a **uniform-composition** version with the key on: scheme 1, closure on, gate 0, vapour uniform. Nothing else it sets is refused. R line 29 uses that version with the key off only |
 | **C2 to C4 contacts**, the same deck with scheme 1 | none in the deck. Sihe's drift setup also sets `vic-cancel-counterflow: true` ([part 3 note, line 64](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L64); P 138) | solved in R: no #454 key (line 36), gate 0 (line 11). C2's ends are driver-filled (line 20), which line 136 accepts |
+
+### Plan limits that the four excluded or changed decks break
+
+Each line is one limit of P. Settings are quoted from the deck as it is on M. "-" means the deck keeps that limit.
+
+| Plan limit | straka (`examples/straka.yaml`) | straka_single (`examples/straka_single.yaml`) | robert (built by `docs/derivations/acoustic_cases.py`) | bryan (`examples/bryan.yaml`) |
+|---|---|---|---|---|
+| Equation of state other than ideal-moist, P 135 | `type: ideal-gas`, line 14 | `type: ideal-gas`, line 15 | - (ideal-moist, script line 79) | - (ideal-moist, line 35) |
+| Riemann solver other than HLLC, P 135 | `type: lmars`, line 26 | `type: lmars`, line 27 | - by default (HLLC, script line 216); `--solver lmars` breaks it | `type: lmars`, line 47 |
+| Scheme other than 1, P 131 | `implicit-scheme: 0`, line 40 | `implicit-scheme: 0`, line 41 | `implicit-scheme: 0`, taken from `straka_single.yaml:41` (script line 52) | `implicit-scheme: 0`, line 61 |
+| Passive scalars, P 133 | `nvar: 1`, lines 45-47 | - | - | - |
+| FP32 and the perturbation form, P 130 | - | - | `precision="float32", perturbation=True`, script line 98 | - (`bryan_perturbation.yaml` breaks it, lines 36-37) |
+| Condensates, P 140 | - | - | - | `H2O(l)`, lines 20-23, and its reaction, lines 75-78 |
+| Closure off, P 137 | no closure key | no closure key | no closure key | no closure key |
+
+None of the four breaks any other line of P 125-140. Bryan's vapour and cloud fractions are also not uniform, which is a limit of C5, not of the setup.
+
+### Deck use, confirmed by Sihe
+
+- **Both keys off:** every deck as it is, bitwise against the base.
+- **Key on:** straka and straka_single with the smallest change (ideal-moist with one dry species, HLLC, scheme 1, no scalar block); the uniform counterflow column from K `tests/test_vic_counterflow.py`, with the #454 key left out and the vapour made uniform in the driver; a small x1-x2 version of `examples/jupiter_crm_dry.yaml`.
+- **robert and bryan** are out of the key-on check.
+- **C1** is key off only. It is reported under K1 and not scored with the key on.
+- **C2 to C4** leave out `vic-cancel-counterflow`.
+- **What is compared:** key on against the base is a reported difference. Key on, closure on against closure off, on uniform decks is bitwise.
+
+This agrees with R, lines 18, 26-30 and 36.
 
 **No deck has a diffusion conflict.** The straka decks carry `K: 75.` (`straka.yaml:68`, `straka_single.yaml:63`), but `examples/straka.cpp` does not read it and the decks have no `diffusion` block. Straka here is therefore run without its usual viscosity.
 
