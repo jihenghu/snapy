@@ -1,0 +1,28 @@
+order eosinit False 192 T L1 off 2.8689e-05 on 3.9606e-07 gain 72.4 
+order eosinit False 384 T L1 off 7.1761e-06 on 9.5384e-08 gain 75.2 orders 2.00 2.05
+order eosinit False 768 T L1 off 1.7971e-06 on 2.0508e-08 gain 87.6 orders 2.00 2.22
+order eosinit False 1536 T L1 off 4.5241e-07 on 2.7264e-09 gain 165.9 orders 1.99 2.91
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0

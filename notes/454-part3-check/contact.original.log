@@ -1,0 +1,24 @@
+contact eosinit False wind -40.0 start: signed min/max -6.4140977e-09 -6.4138703e-09
+  steps 80 peak 6.4144e-09
+  steps 160 peak 7.2481e-09
+contact eosinit False wind 40.0 start: signed min/max -6.4140977e-09 -6.4138703e-09
+  steps 80 peak 6.4145e-09
+  steps 160 peak 6.4225e-09
+contact eosinit True wind -40.0 start: signed min/max -1.1368684e-13 -5.6843419e-14
+  steps 80 peak 7.3896e-13
+  steps 160 peak 2.5778e-09
+contact eosinit True wind 40.0 start: signed min/max -1.1368684e-13 -5.6843419e-14
+  steps 80 peak 8.5265e-13
+  steps 160 peak 3.1150e-11
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0

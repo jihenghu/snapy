@@ -1,0 +1,7 @@
+n 768 t 50.0 rho off 7.852e-11 on 4.822e-09 ratio 61.4
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: 0.0
