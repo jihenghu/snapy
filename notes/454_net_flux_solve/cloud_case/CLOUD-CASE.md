@@ -14,6 +14,7 @@
 | **N** | jihenghu/snapy `0910954f50e2e5050a5729560431cb4c04a921b9`, `notes/454_net_flux_solve/PART2.md` |
 | **C** | cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a`, Sihe's closure |
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e`, head of #454 |
+| **R** | cshsgy/snapy `29c5bcf20b055878d445ae310d4ca4226ebb8b53`, `notes/454_net_flux_solve/rule-text-454.md`, Sihe's rule text with the amended C2, C5 and K1 |
 
 "Test build" means M with T applied and `SNAPY_VIC_NET=1`. It has no switch for reversed faces, so this case does not test that part.
 
@@ -92,8 +93,8 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 | **Cloud mass against the step:** largest \|C(dt)/C_ref - 1\| over 1200, 600, 300 and 150 s | **OPEN** | Xi, Tianhao and Jiheng to agree |
 | The case can decide | main must fail the cloud-mass check; if main passes, the check proves nothing | proposed |
 | Reference | criterion in A4, item 3 | proposed |
-| Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | taken from Sihe's K2, which refers to K1. K1's latest wording was not available to me |
-| Total mass and total energy | drift <= 1e-12 relative over the run | sourced: P section 2.6, H1. **Main does not meet it for energy here,** see A6 |
+| Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | sourced: K2, R line 42. Main meets it here (A8) |
+| Total mass and total energy | drift <= 1e-12 relative over the run | sourced: P section 2.6, H1. For energy, use `E + P` of A8. Main meets it with `E + P` in the 120-hour runs of A8 (1200 and 600 s; smaller steps not run that long) and does not meet it with `E + rho g z` |
 | One transfer per face | no face with two opposing species transfers | sourced: T6, P line 317 |
 | Lowest vapour and cloud | not below zero | proposed |
 | Key off | bitwise equal to the parent commit | sourced: H3, P section 2.5 |
@@ -131,7 +132,7 @@ What the pilots show, on main only:
 5. **Layer thickness matters more than the step.** At 300 s, 200 layers give 3.112 against 3.774 with 100 layers, 18 % less. The growth with the step falls to 1.1 % (1200 against 300 s; 5.0 % with 100 layers). A donor-cell flux would behave this way. The reference is therefore valid only for the same grid.
 6. **The 24 km strip is not usable.** Its cloud mass *falls* as the step grows, by 7.8 % from 1.5 to 12 s, and it has not settled at 1.5 s. I do not know why. This variant is not proposed.
 7. **The explicit scheme runs on the same deck.** After 2 hours it gives 0.868 at both 1.25 and 0.625 s, against 0.863 with the column solve at 1.25 s.
-8. **Water** closes to 5e-14 relative or better over 120 hours. Total energy with `rho g z` drifts by 1.8e-10 to 2.5e-10 in pilot 1 and by 1.4e-9 with the stronger wind at 1200 s.
+8. **Water** closes to 5e-14 relative or better over 120 hours. Total energy with `rho g z` drifts by 1.7e-10 to 2.5e-10 in pilot 1 and by 1.4e-9 with the stronger wind at 1200 s. This is not a loss of energy: A8 explains it.
 
 The deck was fixed before I looked at any step dependence, except for the two edits in pilot 13 and a rewrite of numbers in the YAML. Pilots 2, 3 and 5 to 11 vary it to see how robust the result is. None of them was adopted to raise the sensitivity.
 
@@ -152,38 +153,113 @@ Measured on main: about 0.04 s per step at 100 layers, 0.06 s at 200 layers, 0.0
 
 The runs are independent and can go side by side.
 
+## A8. The energy drift, and what K1 should measure
+
+**Result: main does not lose energy here. My diagnostic used the wrong potential energy.** Main's gravity work conserves `E + P`, not `E + rho g z`. With `E + P`, main closes to 3e-17 per step or better, far below 1e-13.
+
+`P = sum V [rho g z - g1 (h^2 / 12) d rho/dz]`, with `g1 = -g`, layer thickness h and main's three-point slope. The second term is the potential energy of the density slope inside a cell. Main books its work on every Cartesian grid (M `src/hydro/hydro_forward.cpp:1473-1493`), states the formula in M `src/hydro/gravity_work.hpp` at `corrected_pe_work`, and prints `E` and this `P` in its own cycle line (M `src/diagnostics/budget.cpp:325-335`).
+
+Unscored, main only, script [`k1_budget.py`](k1_budget.py). Normalisation: change of the cell sum over one step, divided by the sum of the absolute cell values at the start of the step (R line 40; exports are taken as zero because both x1 ends are closed). Sums for the state are in 80-bit extended precision.
+
+The variants change one or two lines of the deck: `xH2O: 0` (no water), `wind: 0` or `30`, `nx1: 200`, `implicit-scheme: 0`. A run without gravity was tried, but the driver cannot balance a column at g = 0, so it did not start.
+
+Largest change in one step:
+
+| Run | Steps | Mass | Water, sum | E + rho g z | E + P |
+|---|---:|---|---|---|---|
+| the deck, 1200 s, 40 h | 120 | 5.4e-18 | 3.5e-17 | **3.7e-12** | 6.2e-18 |
+| the deck, 600 s, 40 h | 240 | 7.8e-18 | 3.5e-17 | **1.3e-12** | 7.6e-18 |
+| the deck, 300 s, 40 h | 480 | 6.4e-18 | 3.5e-17 | **8.5e-13** | 7.5e-18 |
+| no water, 1200 s, 40 h | 120 | 6.2e-18 | - | **3.0e-12** | 8.1e-18 |
+| no water, 300 s, 40 h | 480 | 7.5e-18 | - | **4.5e-13** | 6.9e-18 |
+| no seed wind, 1200 s, 40 h | 120 | 3.1e-17 | 5.6e-17 | **6.0e-13** | 2.9e-17 |
+| no seed wind, 300 s, 40 h | 480 | 3.5e-17 | 7.3e-17 | **4.9e-13** | 2.9e-17 |
+| no seed wind, no water, 300 s, 40 h | 480 | 3.7e-17 | - | 3.1e-17 | 3.1e-17 |
+| 200 layers, 600 s, 40 h | 240 | 5.6e-18 | 3.3e-17 | **1.7e-13** | 6.1e-18 |
+| explicit scheme, 1.25 s, 0.5 h | 1440 | 8.5e-18 | 3.8e-17 | **3.2e-12** | 7.5e-18 |
+| explicit scheme, no water, 1.25 s, 0.5 h | 1440 | 7.5e-18 | - | 9.2e-14 | 7.9e-18 |
+| the deck, 1.25 s, 0.5 h | 1440 | 8.1e-18 | 3.6e-17 | **4.0e-13** | 6.9e-18 |
+| no water, 1.25 s, 0.5 h | 1440 | 7.8e-18 | - | 5.9e-15 | 7.9e-18 |
+
+Bold: above 1e-13. Vapour and cloud alone change by phase change, up to 3.7e-5 of the vapour in the first step; only their sum is conserved. In the runs with a seed wind, momentum along x2 changes by at most 1e-17 per step, relative to the sum of its absolute values. Momentum along x1 was not measured, because it needs the wall pressure.
+
+Accumulated over 120 h:
+
+| Run | Steps | Mass | E + rho g z | E + P |
+|---|---:|---|---|---|
+| the deck, 1200 s | 360 | +6.6e-16 | -2.5e-10 | +1.0e-15 |
+| the deck, 600 s | 720 | +1.3e-15 | -1.9e-10 | +2.1e-15 |
+| no water, 1200 s | 360 | +7.3e-16 | -2.1e-10 | +1.1e-15 |
+| seed wind 30 m/s, 1200 s | 360 | +7.3e-16 | -1.4e-9 | +1.1e-15 |
+| 200 layers, 1200 s | 360 | +7.6e-16 | -5.2e-11 | +1.1e-15 |
+| 200 layers, 600 s | 720 | +1.5e-15 | -2.6e-11 | +2.1e-15 |
+
+**How it grows.** `E + rho g z` follows the simulated time, not the step count: after 40 h it is -1.3e-10, -1.2e-10 and -1.2e-10 at 1200, 600 and 300 s, so the change per step falls with the step. It is the change of the slope term, which depends only on the density profile. `E + P` and mass grow with the step count, by about +3e-18 and +2e-18 per step. That is steadier than a random walk. I did not isolate this small bias; rounding in the stage updates is a hypothesis.
+
+**Round-off of the diagnostic,** measured on the same states against the 80-bit sums:
+
+| FP64 sum | Largest error of a total | Largest effect on a one-step change |
+|---|---|---|
+| `torch.sum` | 3.5e-16 | 5.1e-16 |
+| one running sum, in storage order or in 20 random orders | 2.2e-14 | at most 4.4e-14 (twice the error of a total) |
+
+Both are below 1e-13.
+
+**What was separated:**
+
+| Possible cause | Test | Outcome |
+|---|---|---|
+| Definition of the potential energy | same states, `rho g z` against `P` | **the cause:** the drift disappears with `P` |
+| Reactions and saturation adjustment | runs without water; stage 3 against stages 1 and 2 | not a source: `E + P` closes the same way |
+| Column solve | explicit runs, and both schemes at 1.25 s | not a source |
+| Motion | runs without seed wind | not a source |
+| Primitive/conserved conversion | there and back on saved states | at most 4e-17 |
+| Boundary fluxes | not recorded one by one | a net leak through the ends would show in `E + P`; none does |
+
+**Recommendation for K1. The bar stays at 1e-13.** Replace `E + rho |g| z` by `E + P`, with the P whose work the build books; for main and a prototype that keeps main's gravity work this is the P above. As written (R line 40), K1 fails on main without any leak, here and on the uniform C1 deck at g = -10 (4.5e-11, B1). From reading, I expect the same for any prototype that keeps this gravity work. R's test "if the residual scales with the step it is a leak" would also give the wrong answer here. The relaxation to 1e-12 is not needed: neither of its two conditions is met with `E + rho |g| z`, and `E + P` passes 1e-13 by four orders of magnitude. The sums should use `torch.sum` or better, not one long running sum. This changes agreed text, so it needs Sihe's agreement.
+
 ---
 
 # Part B. Sihe's decks against the refusal list
 
-I read the decks at M, or where noted. Sihe's rule text is not changed here. **I had the rule as first posted. The amended wording of C2, C5 and K1 did not reach me,** so a conflict below may already be solved there.
+I read the decks at M, or where noted. Sihe's rule text is not changed here. This part was first written against the rule as first posted. **It is now checked against the amended text, R,** which answers most of the points below:
+
+- **C2** ([R line 20](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L20)): "Moving contact under the prototype's net-flux solve, design A key on, 0.65/0.05, g = 0, 384 x 500 m, 2200 s of simulated time, x1 ends driver-filled, scored at 4 m/s [...]: peak |T - 348 K| over the 32 middle layers < 1 K with the closure on; closure off reported alongside (TEST ONLY)."
+- **C5** ([R lines 26-30](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L26)): "both keys off, against the prototype base, on every deck in the list, each deck as it is; key on, closure on against closure off (test-only switch), on the uniform-composition decks [...]; closure on with the key off, against the base, on the uniform decks that run scheme 0 [...]. Key on against the base is a reported difference with no bitwise requirement."
+- **K1** ([R line 40](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L40)): "Scored with the design A key on; reported only with it off (that measures main). Over every run above, step by step, for each of mass, m1, m2, m3 and E + rho |g| z: [...] Bar: relative residual <= 1e-13 per step in FP64."
 
 ## B1. Decks
 
-"Refused" means with the prototype key on. **Every deck is also refused by line 137 whenever the closure is off.** That is not repeated in the table.
+"Refused" means with the prototype key on. **Every deck is also refused by line 137 whenever the closure is off.** Handled, pending plan version 2: closure off is reached only by a test-only call that no deck can reach ([R line 12](https://github.com/cshsgy/snapy/blob/29c5bcf20b055878d445ae310d4ca4226ebb8b53/notes/454_net_flux_solve/rule-text-454.md?plain=1#L12)). It is not repeated in the table.
 
 | Deck | Settings that design A refuses | Smallest change |
 |---|---|---|
-| **straka**, M `examples/straka.yaml` | ideal-gas, line 14 (P 135); LMARS, line 26 (P 135); `implicit-scheme: 0`, line 40 (P 131); one passive tracer, lines 45-47 (P 133) | ideal-moist with one dry species, HLLC, scheme 1, no `scalar` block |
+| **straka**, M `examples/straka.yaml` | ideal-gas, line 14 (P 135); LMARS, line 26 (P 135); `implicit-scheme: 0`, line 40 (P 131); one passive tracer, lines 45-47 (P 133) | ideal-moist with one dry species, HLLC, scheme 1, no `scalar` block. R line 30 now says the same; key-off checks use the deck as shipped |
 | **straka_single**, M `examples/straka_single.yaml` | ideal-gas, line 15; LMARS, line 27; scheme 0, line 41 | as above; it has no tracer |
-| **robert** | **There is no Robert deck on main.** M `docs/derivations/acoustic_cases.py:55-80` builds one from `straka_single.yaml`: ideal-moist and HLLC by default, but FP32 in perturbation form (line 98; P 130) and scheme 0 (from `straka_single.yaml:41`; P 131). The archived `examples/robert.yaml` at `ef23e22abeaf1480747a1ea38364b645a13f0d36` has ideal-gas (17), LMARS (31) and scheme 0 (50) | the generated deck with `precision: float64`, no `perturbation`, no `reference-column`, scheme 1 |
-| **bryan**, M `examples/bryan.yaml` | LMARS, line 47 (P 135); scheme 0, line 61 (P 131); condensate, lines 20-23 and 75-78 (P 140) | HLLC and scheme 1; run it only once condensates are allowed. `bryan_perturbation.yaml` has HLLC but also FP32 and perturbation (lines 36-37; P 130) |
-| **counterflow, uniform column**, K `tests/test_vic_counterflow.py:20-49` | none in the deck itself. The test switches on #454's key (line 61; P 138). The file is on #454's head, **not on main** | leave the #454 key out. The vapour has to be made uniform in the driver (line 72) |
-| **dry deck** | not named in the rule. M `examples/jupiter_crm_dry.yaml` is HLLC (47), ideal-moist (35), scheme 1 (61), no species and no tracer: nothing is refused | name this one. A small x1-x2 version would do |
-| **C1 contact**, C `tests/test_consistent_temperature.py:24-47` | `implicit-scheme: 0`, line 44 (P 131) | none, if C1 is read as key off. With the key on it cannot run |
-| **C2 to C4 contacts**, the same deck with scheme 1 | none in the deck. Sihe's drift setup also sets `vic-cancel-counterflow: true` ([part 3 note, line 64](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L64); P 138) | leave the #454 key out when the prototype key is on, and set the gate to 0; the closure's default is 0.01 m/s |
+| **robert** | **There is no Robert deck on main.** M `docs/derivations/acoustic_cases.py:55-80` builds one from `straka_single.yaml`: ideal-moist and HLLC by default, but FP32 in perturbation form (line 98; P 130) and scheme 0 (from `straka_single.yaml:41`; P 131). The archived `examples/robert.yaml` at `ef23e22abeaf1480747a1ea38364b645a13f0d36` has ideal-gas (17), LMARS (31) and scheme 0 (50) | none needed: R line 30 takes robert out of C5 |
+| **bryan**, M `examples/bryan.yaml` | LMARS, line 47 (P 135); scheme 0, line 61 (P 131); condensate, lines 20-23 and 75-78 (P 140) | none needed for C5: R line 30 moves bryan to the cloud tests. `bryan_perturbation.yaml` has HLLC but also FP32 and perturbation (lines 36-37; P 130) |
+| **counterflow, uniform column**, K `tests/test_vic_counterflow.py:20-49` | none in the deck itself. The test switches on #454's key (line 61; P 138). The file is on #454's head, **not on main** | leave the #454 key out. The vapour has to be made uniform in the driver (line 72). R line 30 says so |
+| **dry deck** | not named in the rule. M `examples/jupiter_crm_dry.yaml` is HLLC (47), ideal-moist (35), scheme 1 (61), no species and no tracer: nothing it sets is refused. It sets no precision; the default is FP64 | the closure on and its gate at 0, because R line 12 refuses closure off even without species. R line 30 names this deck in a small x1-x2 version |
+| **C1 contact**, C `tests/test_consistent_temperature.py:24-47` | `implicit-scheme: 0`, line 44 (P 131) | none: R line 18 makes C1 key off only. For a **uniform-composition** version with the key on: scheme 1, closure on, gate 0, vapour uniform. Nothing else it sets is refused. R line 29 uses that version with the key off only |
+| **C2 to C4 contacts**, the same deck with scheme 1 | none in the deck. Sihe's drift setup also sets `vic-cancel-counterflow: true` ([part 3 note, line 64](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L64); P 138) | solved in R: no #454 key (line 36), gate 0 (line 11). C2's ends are driver-filled (line 20), which line 136 accepts |
 
 **No deck has a diffusion conflict.** The straka decks carry `K: 75.` (`straka.yaml:68`, `straka_single.yaml:63`), but `examples/straka.cpp` does not read it and the decks have no `diffusion` block. Straka here is therefore run without its usual viscosity.
+
+**Start checks on main,** unscored, without the design A key and the closure, which main does not have (main rejects `consistent-temperature` as an unknown key):
+
+- The uniform C1 deck with scheme 1 loads and runs 20 steps without a redo: g = 0 at -40 m/s and 1.25 s; g = -10 at 0.1 m/s with 27.5 and 110 s.
+- `jupiter_crm_dry.yaml` as shipped loads as options only. It has 100 x 200 x 200 cells in four blocks, so I did not start it. A small version (100 x 48 x 1 cells, x2 cells of 12 km, one block, no outputs) runs 20 steps at 2.5 and 5 s. At 20 s it blows up, which is expected: sound crosses a cell in about 6 s.
+- In these runs `E + P` changes by at most 1.2e-17 per step. `E + rho g z` changes by up to 4.5e-11 (uniform C1, g = -10) and 2.1e-12 (dry deck).
 
 `nb2: 2` in `straka.yaml:8` splits x2, not x1, so line 126 does not apply. All x1 ends are reflecting (P 136 does not apply).
 
 ## B2. Points in the rule itself
 
-1. **C2, C3, C4 and C5 need the key on with the closure off; line 137 refuses that.** C2 reports closure off beside closure on. C3 and C4 compare the two. C5 runs the key with the closure off. Smallest change: a test-only setting that allows it, with the refusal as the default and its own test.
-2. **C5 may ask for more than design A can give.** It wants results bitwise equal with the key on. Design A replaces the heat transport and the matrix on every face, also where the composition is uniform, so I expect small differences there. This is from reading, not from a run. Bitwise equality can hold with the key off, or where the vertical solve does not run. With the key on, uniform decks would need a tolerance, or a stated branch that takes main's path. Note also that with `implicit-scheme: 0` the test would never reach design A.
-3. **Bryan is not a uniform-composition deck.** Its total water is uniform (`qt`, line 88), but its vapour and cloud fractions are not. It belongs with the cloud tests.
-4. **K1 covers "every run above, with the key on and off".** C1 with the key on is refused (line 131), so K1 can only cover it with the key off.
-5. **K1's energy limit needs a check on main first.** In pilot 1 the total energy including `rho g z` drifts by about 2e-10 over 120 hours, against 1e-13 per step in the rule as first posted. At 1200 s that is 7e-13 per step. The cause is not known. A dry version of the deck drifts by the same amount, so condensation is not needed for it.
+1. **Closure off with the key on (C2 to C5): handled, pending plan version 2.** C2 and C4 now score the closure-on run only and report closure off as TEST ONLY. C3 and one check of C5 still compare the two, through the test-only call of R line 12.
+2. **C5 bitwise with the key on: solved.** The check is now closure on against closure off, both with the key on. Key on against the base is only reported. The closure's own comment says faces with a uniform stencil stay bit-identical (C `src/recon/reconstruct.hpp:123-125`).
+3. **Bryan and robert: solved.** Both are out of C5.
+4. **C1 and K1: solved.** C1 is key off only, and K1 is scored only with the key on.
+5. **K1's energy: open, needs a change of text.** `E + rho |g| z` is not what main's gravity work conserves. With it, K1 fails on main at 8.5e-13 (300 s) to 3.7e-12 (1200 s) per step without any leak. With `E + P` main closes to 3e-17 or better. See A8. The bar can stay at 1e-13.
 
 ## B3. Face areas that vary with height
 
@@ -194,8 +270,9 @@ Sihe's rule lists the cubed sphere and height-varying face areas separately. For
 ## Not checked
 
 - No design A run: there is no code.
-- The amended texts of C2, C5 and K1.
+- Whether the closure at C runs with straka as shipped (ideal-gas, LMARS), as R line 29 asks. Its guards do not refuse it (C `src/hydro/hydro.cpp:52-80`); I did not run it.
+- Vertical momentum in K1.
 - The refusals themselves: they are planned, not written. The table compares decks with the plan's text.
-- Whether the modified decks in B1 run. None was tried.
-- Why the energy drifts, and why the 24 km strip behaves differently (A6).
+- Whether the other modified decks in B1 run. Only the two start checks above were made, on main.
+- Why the 24 km strip behaves differently (A6).
 - CUDA, three dimensions, several blocks, the filter with this deck.
