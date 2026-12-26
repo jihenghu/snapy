@@ -11,7 +11,7 @@ RU=8.314462618; MW=np.array([.002016,.004002602,.018015]); R=RU/MW; CV=R*np.arra
 RK=((0.,1.,1.),(.75,.25,.25),(1/3.,2/3.,2/3.)); N=48; DZ=500.; I_=np.eye(N)
 MD=.85*.002016+.15*.004002602
 # Scheme A only. RULE=D (default, provisional): the old rule. The explicit flux's own species and heat where the net flux keeps its direction, the donor
-# cell's on reversed and near-zero faces. LIM=1: the one-pass limit on the net flux. Off by default with D, which gives the results of a9122e03; the limit is
+# cell's on reversed and near-zero faces. LIM=1: the one-pass limit on the net flux. Off by default with D, as at a9122e03 (whose mean-flow terms lacked h/dt); the limit is
 # part of the design, so set LIM=1 for it. It is on by default with every other rule.
 # RULE=K (withdrawn): reconstructed species on every face with the explicit flux's heat; wrong where the explicit species limiter cut a gas.
 # RULE=B, P and S: tested, not chosen (rule_k/README.md). All rules but D need a build that keeps the face states (diag3.patch) and the closure on;
@@ -86,9 +86,9 @@ class Mesh2:
         dn=A<=0; seen=[]; Af=np.where(A==0,1,A)
         for it in range(1,30):
             if scheme=='A':
-                rf=D(rho,dn); same=(dn==(A<=0))&(abs(A)>1e-10*h*ZS); yf=np.where(same,a/Af,D(y,dn)); Hf=np.where(same,GA/Af,D(H,dn)); yf,Hf=s.pick(dn,same,yf,Hf); S0=A/(h*D(rho,A<=0)); Dc=np.where(n3(dn),ER,EL)
+                rf=D(rho,dn); same=(dn==(A<=0))&(abs(A)>1e-10*h*ZS); yf=np.where(same,a/Af,D(y,dn)); Hf=np.where(same,GA/Af,D(H,dn)); yf,Hf=s.pick(dn,same,yf,Hf); S0=(h/s.dt)*A/(h*D(rho,A<=0)); Dc=np.where(n3(dn),ER,EL)
                 A1=np.where(dn==(A<=0),A,A*D(rho,dn)/D(rho,A<=0)); vd=D(v,dn)
-                Bv=h*n3(rf)*Sv; Bp=h*n3(rf)*Sp; Br=h*n3(S0)*Dc; Mv=h*Pv+n3(vd)*Bv+n3(A1)*Dc; Mp=h*Pp+n3(vd)*Bp; Mr=n3(vd)*Br
+                Bv=h*n3(rf)*Sv; Bp=h*n3(rf)*Sp; Br=h*n3(S0)*Dc; Mv=h*Pv+n3(vd)*Bv+n3((h/s.dt)*A1)*Dc; Mp=h*Pp+n3(vd)*Bp; Mr=n3(vd)*Br
                 ir=(1/rho)[:,None,:]; vr=(v/rho)[:,None,:]
                 B=(Br-Bv*vr,Bv*ir,Bp); M=(Mr-Mv*vr,Mv*ir,Mp); wall=(-h*wv*vr,h*wv*ir,h*wp)
             else: B=tuple(op(0,q) for q in range(3)); M=tuple(op(1,q) for q in range(3)); A1=A; yf=D(y,dn); Hf=D(H,dn)

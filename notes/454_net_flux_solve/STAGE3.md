@@ -2,6 +2,8 @@
 
 Continues [STAGE2.md](STAGE2.md). Continued in [STAGE4.md](STAGE4.md), which confirms gate 0 and replaces the order given in section 5. Code: cshsgy/snapy `27ee739dab9da0d711c320705b80c9af6f6faf0b` (the closure on `b495250d46ffa780a8ea830daa4243a84991971e`, the #454 head, not moved), plus recording buffers (`diag3.patch`). CPU, FP64, H2/He/H2O, 348 K, filter off. "Current" is snapy's own column solve with the #454 key on. A and B1c are the stage 2 column models on snapy's explicit stage. All of this is **computed** for sampled cases unless marked.
 
+**Corrected on 2026-12-26:** a scale error in the scripts of A at `0910954f50e2e5050a5729560431cb4c04a921b9` and before made two mean-flow terms 4 times too large in Runge-Kutta stage 2 and 1.5 times in stage 3 ([PART2.md](PART2.md), [rule_k/scale_fix](rule_k/scale_fix/README.md)). The text below is kept as it was made. A's closed-column values in section 2 are the same to the digits given where they were repeated (gate 0; gate 0.01 at 0.80/0.05; closure off, all four rows). So is the starting wind of 0.0095 m/s, 0.16 K. Moving contact, A, peak: closure on 0.137 (g = 0), 0.149 (-0.001) and 0.172 K (-10); closure off 96.2 and 101.7 K. **Not rerun:** the tables of the wind near the contact and of the faces where the closure acted.
+
 ## 1. Results
 
 1. Sihe's closed-column figures reproduce to every posted digit.

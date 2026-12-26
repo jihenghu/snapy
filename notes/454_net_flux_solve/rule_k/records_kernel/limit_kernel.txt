@@ -1,8 +1,8 @@
-cda98787a8ce3d19dc11ff9e2511800fb2e243de59166abad8f5d6f4d78c5424 ../two.py
-e12c47e182eb407796a4f223bb47b69187d9591932c593e7104d9a9ac9f69d4a ../netflux.py
-9eff958e5f0093c6cae092da4afa3a215ad0e35af471a7902f88bfe5782ef58c ../bench.cpp
+fa19420694644f407a665581ba89731d3e0bcc395188146f648972d018bc2b78 ../two.py
+9077e64fb35f949de20ac479b2c7632e82c50b134cb4cff45812e8032a0786e8 ../netflux.py
+df7b3f7793f25b405c5ec528c79aa09a9497bb6778321c8cde2f9fb3e9c827ce ../bench.cpp
 f84b5b6717bd3f367b883105d54ee8f10c0ef509fde994124366d0c8c0349897 criteria_kernel.md
-bench.cpp: lines 67 to 70 used
+bench.cpp: lines 68 to 71 used
 
 case     | kernel    | expected                                      | measured                                                                  | result
 a, off   | none      | middle -0.1, outer +0.3, theta 1.000000, total 0| middle -0.1, outer +0.3 +0.3, theta 1.000000, total 1.1e-16; worst 1.1e-16| pass

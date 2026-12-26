@@ -30,12 +30,10 @@ D_=lambda L:[d for d in L if d['rule']=='D']; no0=lambda L:[d for d in L if d['i
 growth('closure on, filter on',po+D_(old('growth_closure_on_filter_on')),True); growth('closure on, filter off (12 starts, no 40-step runs for P)',pf+D_(no0(old('growth_closure_on_filter_off'))),True)
 gon=new('growth_off_on'); gof=new('growth_off_off'); lim=sum(d['dg'].get('lim_solves',0) for d in gon+gof); print('\nclosure off, P, B and K with the limit on: runs',len(gon)+len(gof),'solves in which the limit acts',lim)
 growth('closure off, filter on',gon+D_(old('growth_closure_off_filter_on')),True); growth('closure off, filter off',gof+D_(old('growth_closure_off_filter_off')),True)
-for n,L in(('growth_closure_off_filter_on',gon),('growth_closure_off_filter_off',gof)):
-    a={(d['g'],d['dt'],d['yl'],d['i'],d['rule']):f(d) for d in old(n)}; q=[(d['rule'],f(d)==a[k]) for d in L for k in[(d['g'],d['dt'],d['yl'],d['i'],d['rule'])] if k in a]; print(n+': K and B with the limit on equal the records with it off:',' '.join('%s %d of %d'%(r,sum(e for s,e in q if s==r),sum(s==r for s,e in q)) for r in 'KB'))
 print('\n## Lasting wind, design A, 81 runs per rule'); W={(d['rule'],d['job']):d for d in new('wind')}; J=list(dict.fromkeys(j for r,j in W)); rec={d['job']:d for d in ld(os.path.join(H,'..','W_con.log'))}
 def valid(j):
     _,ct,gate,w=j['job'].split(':')[:4]; V=float(w); return abs(-j['wind_mean']-V)<=.1*V and j['in20']>=.9 and j['status']=='ok' and j['steps']==j['of'] and (j['act_max']==0 if w=='0.005' and gate!='0' else j['act_steps']>=.95 and j['act_last10'])
-print('old rule against the earlier records: peak and last identical in',sum(W['D',j]['peak']==rec[j]['peak'] and W['D',j]['end']==rec[j]['end'] for j in J),'of',len(J)); flags=[]; nd=0
+print('old rule, runs of W_con.log made with the earlier scale: verdict (valid) the same in',sum(valid(W['D',j])==valid(rec[j]) for j in J),'of',len(J)); flags=[]; nd=0
 for lab,p in(('closure on, gate 0','A:1:0:'),('closure on, gate 0.01','A:1:.01:'),('closure off','A:0:.01:')):
     print('#',lab)
     for w in('0.1','0.02','0.005'):

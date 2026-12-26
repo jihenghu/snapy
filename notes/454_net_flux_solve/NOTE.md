@@ -10,6 +10,8 @@ Code read and run at chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e` (
 - Section 6: both hypotheses about gravity are refuted. The growth needs the density reference of the balanced reconstruction.
 - Sections 1 and 8: the filter and the second solve are now covered by computed cases.
 
+**Corrected on 2026-12-26:** a scale error in the scripts of A at `0910954f50e2e5050a5729560431cb4c04a921b9` and before made two mean-flow terms 4 times too large in Runge-Kutta stage 2 and 1.5 times in stage 3 ([PART2.md](PART2.md), [rule_k/scale_fix](rule_k/scale_fix/README.md)). The equations of section 2 now say what A is and carry the factor; the column of A in section 7 is from the corrected scripts. Growth, the proof and everything at rest are not affected: the two terms vanish there.
+
 ## 1. Results
 
 1. **Option B on today's implicit matrix is unstable with gravity**: 1.49 to 2.32 per step at 0.80/0.05 and 0.90/0.05, at all four steps, with the pressure response to composition or without it. [computed]
@@ -39,13 +41,13 @@ dp = k (dE - w dm + w^2/2 drho) + T sum_n (R_n - k cv_n) drho_n
 
 ### Discrete form, one Runge-Kutta stage
 
-Cell i has rho, v, T, p, y_n at the start of the stage. h is the implicit step, dz the layer depth, Z = rho c the acoustic impedance. L and R are the cells below and above a face. `A` is the mass the explicit flux moved through the face, `d` the donor cell.
+Cell i has rho, v, T, p, y_n at the start of the stage. dt is the full step and `h = w2 dt` the implicit step of the stage, w2 = 1, 1/4, 2/3 in stages 1, 2, 3; the new state is `w0 u + w1 b + w2 X`, with X the change below. dz is the layer depth, Z = rho c the acoustic impedance. L and R are the cells below and above a face. `A` is the mass the explicit flux moves through the face **in the full step dt**, in every stage; A_n, G_A and M_i are those of dt too. `d` is the donor cell.
 
 ```
-face velocity     S  = S_A + dS,   S_A = A/(h rho_d(A))
+face velocity     S  = S_A + dS,   S_A = A/(dt rho_d(A))
                   dS = (Z_L dv_L + Z_R dv_R + dp_L - dp_R)/(Z_L + Z_R)
 face pressure     dP = (Z_R dp_L + Z_L dp_R + Z_L Z_R (dv_L - dv_R))/(Z_L + Z_R)
-net transfer      F  = h rho_d S            d = below if S > 0, above if S < 0
+net transfer      F  = A + h rho_d dS + h S_A drho_d     d = below if S > 0, above if S < 0
 species           F_n = y_n,f F
 energy            G  = H_f F
 
@@ -58,7 +60,7 @@ dv_i     = (dm_i - v_i drho_i)/rho_i
 ```
 
 - `M_i` is the explicit momentum increment, gravity included. `W` is the code's corrected-potential-energy work, g sigma^2 times the slope of drho.
-- **Mean flow** adds `h S_A drho_d` to F and `v_d dF + A dv_d` to the momentum flux.
+- **Mean flow** gives the last term of F, `h S_A drho_d = (h/dt) A drho_d/rho_d`, and adds `v_d dF + (h/dt) A dv_d` to the momentum flux. The factor h/dt is 1, 1/4 and 2/3 in the three stages.
 - **Face values** y_n,f and H_f are the explicit flux's own ratios (A_n/A, G_A/A) where the net flux keeps A's direction. Where it reverses they are the new donor cell's values. The explicit part is then re-expressed with the new donor's density. Keeping the old mass A there is wrong at leading order; my first version did so, and the check in section 5 found it.
 - **Boundary rows:** at a reflecting wall S = 0, so F = F_n = G = 0. The wall pressure change is `dp - Z dv` at the bottom and `dp + Z dv` at the top. Open ends are not derived here.
 - **Donor choice:** solve, take the sign of S, and repeat if a sign changed. Two passes sufficed in most runs, three at most, with no cycling.
@@ -189,12 +191,12 @@ Not part of the rule. 384 layers, 20 steps of 1.25 s, peak error in K:
 
 | contact, speed, g | key on | B, today's matrix | net-flux solve |
 |---|---:|---:|---:|
-| 0.65/0.05, -40 m/s, 0 | 9.83 | 37.57 | **3.60** |
-| 0.65/0.05, +40 m/s, 0 | 8.83 | 40.81 | **3.23** |
-| 0.90/0.05, -40 m/s, 0 | 18.84 | 67.57 | **9.64** |
-| 0.65/0.05, -40 m/s, -0.001 | 94.3 | not run | 96.0 |
+| 0.65/0.05, -40 m/s, 0 | 9.83 | 37.57 | **3.46** |
+| 0.65/0.05, +40 m/s, 0 | 8.83 | 40.81 | **3.32** |
+| 0.90/0.05, -40 m/s, 0 | 18.84 | 67.57 | **9.47** |
+| 0.65/0.05, -40 m/s, -0.001 | 94.3 | not run | 96.2 |
 
-What is left is the explicit stage's own error: 3.51 K in the first row (stage 2). [computed] The 37.57 K column has inconsistent face values, see the correction at the top. The #494 error is untouched, as expected.
+What is left is the explicit stage's own error: 3.51 K in the first row (stage 2). [computed] The last column is from the corrected scripts; before it was 3.60, 3.23, 9.64 and 96.0 K. "B, today's matrix" was rerun with them and is the same. The 37.57 K column has inconsistent face values, see the correction at the top. The #494 error is untouched, as expected.
 
 ## 8. Facts for the next job
 

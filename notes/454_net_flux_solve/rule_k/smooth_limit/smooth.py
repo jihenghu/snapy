@@ -20,8 +20,8 @@ def solveA(s,u,L,F1,h):
     e0=np.zeros(N); wv=e0.copy(); wp=e0.copy(); wv[0]=Z[0]/dz; wp[0]=-1/dz; wv[-1]=Z[-1]/dz; wp[-1]=1/dz
     d0=A<=0; dn=d0; seen=[]; Af=np.where(A==0,1,A); I=sp.eye(N); sc=np.concatenate((rho,rho*c,p)); ir,vr=dg(1/rho),dg(v/rho)
     for it in range(1,30):
-        rf=D(rho,dn); same=(dn==d0)&(abs(A)>1e-10*h*ZS); yf=np.where(same,a/Af,D(y,dn)); Hf=np.where(same,GA/Af,D(H,dn)); S0=A/(h*D(rho,d0)); Dc=dg(dn*1.)@ER+dg(1.-dn)@EL
-        A1=np.where(dn==d0,A,A*D(rho,dn)/D(rho,d0)); vd=dg(D(v,dn)); Bv=h*dg(rf)@Sv; Bp=h*dg(rf)@Sp; Br=h*dg(S0)@Dc; Mv=h*Pv+vd@Bv+dg(A1)@Dc; Mp=h*Pp+vd@Bp; Mr=vd@Br
+        rf=D(rho,dn); same=(dn==d0)&(abs(A)>1e-10*h*ZS); yf=np.where(same,a/Af,D(y,dn)); Hf=np.where(same,GA/Af,D(H,dn)); S0=(h/s.dt)*A/(h*D(rho,d0)); Dc=dg(dn*1.)@ER+dg(1.-dn)@EL
+        A1=np.where(dn==d0,A,A*D(rho,dn)/D(rho,d0)); vd=dg(D(v,dn)); Bv=h*dg(rf)@Sv; Bp=h*dg(rf)@Sp; Br=h*dg(S0)@Dc; Mv=h*Pv+vd@Bv+dg((h/s.dt)*A1)@Dc; Mp=h*Pp+vd@Bp; Mr=vd@Br
         B=(Br-Bv@vr,Bv@ir,Bp); M=(Mr-Mv@vr,Mv@ir,Mp); wall=(dg(-h*wv*v/rho),dg(h*wv/rho),dg(h*wp))
         gF=dg(k)@(-div@dg(Hf)+g*avg)-sum(dg(co[n])@div@dg(yf[n]) for n in range(3))
         b=np.concatenate((Lr+div@(A-A1),L[1],k*(L[4]+div@GA-g*(avg@A)-W@Lr)+sum(co[n]*(L[S3[n]]+div@a[n]) for n in range(3))+gF@A1))

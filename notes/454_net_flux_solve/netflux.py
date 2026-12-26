@@ -5,7 +5,7 @@ Diagnostic suffixes, each undoing one part of the match with HLLC: r = one mean 
 donor density in the face mass flux; k = pressure jump from the energy jump with one face heat-capacity ratio, as in the Roe matrix.
 Face values, environment variable RULE. D (default, provisional): the old rule. Where F keeps the explicit flux's direction, that flux's own species and heat;
 where F reverses or the explicit flux is almost zero, the donor cell's. K (withdrawn): reconstructed species on every face with the explicit flux's
-heat; wrong where the explicit species limiter cut a gas. LIM=1: the one-pass limit on F. Off by default with D, which gives the results of a9122e03;
+heat; wrong where the explicit species limiter cut a gas. LIM=1: the one-pass limit on F. Off by default with D, as at a9122e03 (whose mean-flow terms lacked h/dt);
 the limit is part of the design, so set LIM=1 for it. K has it on by default, needs a build that keeps the face states (diag3.patch) and the closure on;
 NOCT=1 allows K without the closure, for tests of that case only."""
 from lin import *
@@ -18,7 +18,7 @@ class NCol(Col):
             s.closure=bool(c['dynamics']['reconstruct']['vertical'].get('consistent-temperature',False))
         super().__init__(*a,edit=e,**k)
     def du0(s,u,dt):       # also keeps the lower and upper face states given to the Riemann solver: yr (side,gas,face), Hr (side,face)
-        L=super().du0(u,dt); q=dict(s.b.named_buffers()).get('hydro.diag_face'); s.yr=None
+        s.dtf=dt; L=super().du0(u,dt); q=dict(s.b.named_buffers()).get('hydro.diag_face'); s.yr=None
         if q is not None:
             f=q[:,:,0,0,4:3+s.N].numpy(); s.yr=np.stack((1-f[:,5]-f[:,6],f[:,5],f[:,6]),1); s.Hr=np.einsum('n,sni->si',CV+R,s.yr)*f[:,4]/(f[:,0]*np.einsum('n,sni->si',R,s.yr))+.5*f[:,1]**2
         return L
@@ -48,12 +48,12 @@ class NCol(Col):
             rf=D(rho) if 'd' not in mode else np.sqrt(rho[:-1]*rho[1:]); same=(dn==(A0<=0))&(abs(A0)>1e-10*h*ZS); Af=np.where(A0==0,1,A0)
             if RULE=='D': yf=np.where(same,A_[:,1:-1]/Af,D(y)); Hf=np.where(same,GA0/Af,D(H))
             else: yf=np.where(dn,s.yr[1],s.yr[0]); Hf=np.where(same,GA0/Af,np.where(dn,s.Hr[1],s.Hr[0]))
-            S0=A0/(h*np.where(A0<=0,rho[1:],rho[:-1])); Dc=np.where(dn[:,None],ER,EL)
+            S0=(h/s.dtf)*A0/(h*np.where(A0<=0,rho[1:],rho[:-1])); Dc=np.where(dn[:,None],ER,EL)
             # net flux F = h rho_d (S_A + dS): where the donor changes, the explicit part is re-expressed with the new donor's density
             A1=A0 if 'o' in mode else np.where(dn==(A0<=0),A0,A0*D(rho)/np.where(A0<=0,rho[1:],rho[:-1]))
             # B = h (rf dS + S0 drho_d);  dP* = h dP + v_d B + F0 dv_d
             Bv=h*rf[:,None]*Sv; Bp=h*rf[:,None]*Sp; Br=h*S0[:,None]*Dc
-            vd=D(v); Mv=h*Pv+vd[:,None]*Bv+A1[:,None]*Dc; Mp=h*Pp+vd[:,None]*Bp; Mr=vd[:,None]*Br
+            vd=D(v); Mv=h*Pv+vd[:,None]*Bv+(h/s.dtf)*A1[:,None]*Dc; Mp=h*Pp+vd[:,None]*Bp; Mr=vd[:,None]*Br
             op=lambda V,Q,Rr:(V@dv_r+Rr,V@dv_m,Q)                # to (drho,dm,dp)
             B=op(Bv,Bp,Br); M=op(Mv,Mp,Mr)
             if 'a' in mode: B=(B[0],h*.5*(EL+ER),B[2])             # diagnostic (rest only): mass flux from the mean momentum, not the face velocity

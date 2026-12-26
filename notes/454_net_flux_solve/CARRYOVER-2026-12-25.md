@@ -1,5 +1,7 @@
 # Carry-over of part 2 to the closure at `bede14e9` (2026-12-25)
 
+**Corrected on 2026-12-26:** the runs of A here were made with a scale error in two mean-flow terms ([rule_k/scale_fix/README.md](rule_k/scale_fix/README.md)). What they compare, two builds of the closure under the same scripts, does not depend on it. The sizes of A's errors at moving contacts do; the present ones are in [PART2.md](PART2.md). These runs were not repeated.
+
 Adds to [PART2.md](PART2.md) at `a9122e033beabffd78882fa0acf676d84b555027`, which is unchanged. It answers two points left open there: whether the closure results hold at Sihe's later commit, and whether the closure guard works together with the #454 key.
 
 **Scope: CPU, FP64, one rank, one thread per run.**

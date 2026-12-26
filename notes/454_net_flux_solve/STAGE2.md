@@ -8,6 +8,8 @@ Continues [NOTE.md](NOTE.md) (derivation, proof, stability without the filter). 
 - **B1**, as defined in stage 1: the same idea on today's implicit matrix, with one momentum-row entry changed.
 - **B1c**, added here after the rule was saved: B1 with the explicit flux's own face composition and enthalpy. B1 took its species from the WENO flux but its enthalpy from the donor cell, and that mismatch alone costs 34 K at a moving contact (section 4).
 
+**Corrected on 2026-12-26:** a scale error in the scripts of A at `0910954f50e2e5050a5729560431cb4c04a921b9` and before made two mean-flow terms 4 times too large in Runge-Kutta stage 2 and 1.5 times in stage 3 ([PART2.md](PART2.md), [rule_k/scale_fix](rule_k/scale_fix/README.md)). The text below is kept as it was made. Values of A that change, with B1c and all others as they are: section 4, peak at 0.3125, 0.625, 1.25, 2.5 and 12.5 s 3.501, 3.489, 3.463, 3.395 and 4.4 K; coupling -0.007 and -0.014 K; step part -0.04 K; at 1.25 s 0.04 K below 3.51 K; +40 m/s 3.32 K; 0.90/0.05 9.47 K; g = -0.001 96.2 K. Test T3, at most 0.04 K from the explicit peak; T4, 0.007 K; T6, still 2.3 K; T13, 0.15 and 0.17 K. Section 8, moving contact: 0.04 K below explicit. The peaks at rest are the same. B1, option B on today's matrix and the other schemes of the model do not contain the two terms; of them only option B at moving contacts was rerun, with the same result.
+
 ## 1. Results
 
 1. **Filter on, at rest, full gravity:** neither A nor B1c grows, at any of the 12 contrast and step combinations. The current scheme grows up to 44 per step. [computed] The model misses one of its accuracy targets at the usual perturbation size; section 2 says what that limits.

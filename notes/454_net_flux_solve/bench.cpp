@@ -1,6 +1,7 @@
 // CPU time of one column solve: snapy's own kernels (assemble, solve with the wall correction, redistribute) against the net-flux assembly,
 // which uses the same block solver. One column, 3 gases, FP64, one thread. Input column and check values from bench.py.
-// argv: input file, rule D (default) or K, limit 1 or 0 (default: off with D, on with K), repeats (default 20000). D: the old rule (provisional), donor cell on
+// argv: input file, rule D (default) or K, limit 1 or 0 (default: off with D, on with K), repeats (default 20000), w2 = h/dt (default 1; the input file holds h, its
+// explicit transfers are those of the full dt. 1, 1/4 and 2/3 in the three Runge-Kutta stages; write the input with bench.py and the same w2). D: the old rule (provisional), donor cell on
 // reversed and near-zero faces. K (withdrawn): species from the reconstruction on the net flux's upwind side, heat with them on those faces.
 // The check values of D are without the limit.
 // The time of K includes the enthalpy of the reconstructed faces, not the reconstruction itself, which the explicit flux needs anyway.
@@ -13,7 +14,7 @@
 #include <algorithm>
 #include "src/implicit/vic_kernels.h"
 using namespace snap; using M=Eigen::Matrix<double,3,3>; using V=Eigen::Matrix<double,3,1>; using D=std::vector<double>;
-int main(int c,char**v){ const bool K_=c>2&&v[2][0]=='K', lim=c>3?v[3][0]=='1':K_; FILE*f=fopen(v[1],"rb"); int n; if(fread(&n,4,1,f)!=1) return 1; double hd[3]; if(fread(hd,8,3,f)!=3) return 1; double h=hd[0],g=hd[1],dz=hd[2];
+int main(int c,char**v){ const bool K_=c>2&&v[2][0]=='K', lim=c>3?v[3][0]=='1':K_; FILE*f=fopen(v[1],"rb"); int n; if(fread(&n,4,1,f)!=1) return 1; double hd[3]; if(fread(hd,8,3,f)!=3) return 1; double h=hd[0],g=hd[1],dz=hd[2]; const double w2=c>5?std::atof(v[5]):1.; // w2 = h/dt
  const int nv=7; D w(nv*n),L(nv*n),F(nv*(n+1)),ref(nv*n),refA(nv*n),gam(n+2),W0(3); auto rd=[&](D&x){ return fread(x.data(),8,x.size(),f)==x.size(); };
  if(!rd(w)||!rd(L)||!rd(F)||!rd(ref)||!rd(refA)) return 1;
  D fs(10*(n-1)),refK(nv*n),refN(nv*n); // face states (side 0 below, 1 above; rho,v,p,y1,y2), check values of K with and without the limit
@@ -45,12 +46,12 @@ int main(int c,char**v){ const bool K_=c>2&&v[2][0]=='K', lim=c>3?v[3][0]=='1':K
      a[i+1](1,0)-=h*g; a[i+1](2,1)+=k[i]*u[i]; a[i+1](2,0)-=.5*k[i]*u[i]*u[i];
      double q=k[i]*kw; if(i==0){a[1](2,0)+=1.5*q;cc[1](2,0)-=2*q;} else if(i==n-1){a[n](2,0)-=1.5*q;b[n](2,0)+=2*q;} else {cc[i+1](2,0)-=.5*q;b[i+1](2,0)+=.5*q;} }
     k0[0]=-.5*k[0]*kw; k1[0]=.5*k[n-1]*kw;      // third point: K(2,0) = -k W, W(0,2)=-1/2 kw, W(n-1,n-3)=+1/2 kw
-    for(int q=0;q<n-1;++q){ int d=dn[q]?q+1:q, d0_=A[q]<=0?q+1:q; double S0=A[q]/(h*rho[d0_]); A1[q]=A[q]*rho[d]/rho[d0_]; bool same=d==d0_&&std::fabs(A[q])>1e-10*h*(Z[q]+Z[q+1]);
+    for(int q=0;q<n-1;++q){ int d=dn[q]?q+1:q, d0_=A[q]<=0?q+1:q; double S0=w2*A[q]/(h*rho[d0_]); A1[q]=A[q]*rho[d]/rho[d0_]; bool same=d==d0_&&std::fabs(A[q])>1e-10*h*(Z[q]+Z[q+1]);
      if(!K_){ for(int s=0;s<3;++s){int row=s?4+s:0; yf[s*(n-1)+q]=same?F[row*(n+1)+q+1]/A[q]:y[s*n+d];} Hf[q]=same?F[4*(n+1)+q+1]/A[q]:hh[d]; }
      else { const double*z=fs.data()+5*(n-1)*(dn[q]?1:0)+q; double y1=z[3*(n-1)],y2=z[4*(n-1)],y0=1-y1-y2; yf[q]=y0; yf[n-1+q]=y1; yf[2*(n-1)+q]=y2;
       Hf[q]=same?F[4*(n+1)+q+1]/A[q]:(H[0]*y0+H[1]*y1+H[2]*y2)*z[2*(n-1)]/(z[0]*(R[0]*y0+R[1]*y1+R[2]*y2))+.5*z[n-1]*z[n-1]; }
      double zs=1/(Z[q]+Z[q+1]),ZL=Z[q],ZR=Z[q+1],rd=rho[d],vd=u[d]; double sv[2]={ZL*zs,ZR*zs},sp[2]={zs,-zs},pv[2]={ZL*ZR*zs,-ZL*ZR*zs},pp[2]={ZR*zs,ZL*zs};
-     double BB[2][3],MM[2][3]; for(int e=0;e<2;++e){int i=q+e; double isd=(i==d); double bv=h*rd*sv[e],bp=h*rd*sp[e],br=h*S0*isd; double mv=h*pv[e]+vd*bv+A1[q]*isd,mp=h*pp[e]+vd*bp,mr=vd*br; double ir=1/rho[i],vr=u[i]*ir;
+     double BB[2][3],MM[2][3]; for(int e=0;e<2;++e){int i=q+e; double isd=(i==d); double bv=h*rd*sv[e],bp=h*rd*sp[e],br=h*S0*isd; double mv=h*pv[e]+vd*bv+w2*A1[q]*isd,mp=h*pp[e]+vd*bp,mr=vd*br; double ir=1/rho[i],vr=u[i]*ir;
       BB[e][0]=br-bv*vr;BB[e][1]=bv*ir;BB[e][2]=bp;MM[e][0]=mr-mv*vr;MM[e][1]=mv*ir;MM[e][2]=mp;}
      double GA=F[4*(n+1)+q+1];
      for(int e=0;e<2;++e){ int i=q+e; double sg=e?-1/dz:1/dz; double cf=0; for(int s=0;s<3;++s)cf+=co[s*n+i]*yf[s*(n-1)+q]; double gf=k[i]*(-sg*Hf[q]+.5*g)-sg*cf; double ca=0; for(int s=0;s<3;++s){int row=s?4+s:0; ca+=co[s*n+i]*F[row*(n+1)+q+1];}
@@ -60,7 +61,7 @@ int main(int c,char**v){ const bool K_=c>2&&v[2][0]=='K', lim=c>3?v[3][0]=='1':K
     // walls: P = p -/+ Z v
     a[1](1,0)-=h*Z[0]/dz*u[0]/rho[0]; a[1](1,1)+=h*Z[0]/dz/rho[0]; a[1](1,2)-=h/dz; a[n](1,0)-=h*Z[n-1]/dz*u[n-1]/rho[n-1]; a[n](1,1)+=h*Z[n-1]/dz/rho[n-1]; a[n](1,2)+=h/dz;
     as+=us(t2); t2=now(); st[0]=0; vic_solve_column<double,3,2>(op,Ly,1.,0,false); so+=us(t2);
-    bool ch=false; for(int q=0;q<n-1;++q){ int d=dn[q]?q+1:q,d0_=A[q]<=0?q+1:q; double zs=1/(Z[q]+Z[q+1]); double dvl=(de[q+1](1)-u[q]*de[q+1](0))/rho[q],dvr=(de[q+2](1)-u[q+1]*de[q+2](0))/rho[q+1]; double S0=A[q]/(h*rho[d0_]);
+    bool ch=false; for(int q=0;q<n-1;++q){ int d=dn[q]?q+1:q,d0_=A[q]<=0?q+1:q; double zs=1/(Z[q]+Z[q+1]); double dvl=(de[q+1](1)-u[q]*de[q+1](0))/rho[q],dvr=(de[q+2](1)-u[q+1]*de[q+2](0))/rho[q+1]; double S0=w2*A[q]/(h*rho[d0_]);
       Fx[q]=A1[q]+h*rho[d]*(Z[q]*dvl+Z[q+1]*dvr+de[q+1](2)-de[q+2](2))*zs+h*S0*de[d+1](0); int nw=Fx[q]<=0; if(nw!=dn[q])ch=true; Cf[q]=nw;} if(!ch)break; for(int q=0;q<n-1;++q)dn[q]=Cf[q]; }
    passes=it; sn+=as; sm+=so; auto t3=now();
    for(int q=0;q<n-1;++q){ for(int s=0;s<3;++s) Fn[s*(n-1)+q]=yf[s*(n-1)+q]*Fx[q]; Gn[q]=Hf[q]*Fx[q]; W1[q]=0; }

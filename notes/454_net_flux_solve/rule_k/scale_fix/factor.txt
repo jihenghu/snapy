@@ -1,0 +1,20 @@
+# scripts: old
+old wind -40 dt 1.25 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 1.0000
+old wind -40 dt 1.25 stage 2 w2 0.2500: density term used/required 4.0000, speed term used/required 4.0000
+old wind -40 dt 1.25 stage 3 w2 0.6667: density term used/required 1.5000, speed term used/required 1.5000
+old wind -0.1 dt 110 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 0.9999
+old wind -0.1 dt 110 stage 2 w2 0.2500: density term used/required 4.0000, speed term used/required 3.9998
+old wind -0.1 dt 110 stage 3 w2 0.6667: density term used/required 1.5000, speed term used/required 1.4999
+old wind 40 dt 1.25 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 1.0000
+old wind 40 dt 1.25 stage 2 w2 0.2500: density term used/required 4.0000, speed term used/required 4.0000
+old wind 40 dt 1.25 stage 3 w2 0.6667: density term used/required 1.5000, speed term used/required 1.5000
+# scripts: fix
+fix wind -40 dt 1.25 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 1.0000
+fix wind -40 dt 1.25 stage 2 w2 0.2500: density term used/required 1.0000, speed term used/required 1.0000
+fix wind -40 dt 1.25 stage 3 w2 0.6667: density term used/required 1.0000, speed term used/required 1.0000
+fix wind -0.1 dt 110 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 0.9999
+fix wind -0.1 dt 110 stage 2 w2 0.2500: density term used/required 1.0000, speed term used/required 0.9999
+fix wind -0.1 dt 110 stage 3 w2 0.6667: density term used/required 1.0000, speed term used/required 0.9999
+fix wind 40 dt 1.25 stage 1 w2 1.0000: density term used/required 1.0000, speed term used/required 1.0000
+fix wind 40 dt 1.25 stage 2 w2 0.2500: density term used/required 1.0000, speed term used/required 1.0000
+fix wind 40 dt 1.25 stage 3 w2 0.6667: density term used/required 1.0000, speed term used/required 1.0000

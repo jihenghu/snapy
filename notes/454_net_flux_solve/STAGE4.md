@@ -4,14 +4,16 @@ Continues [STAGE3.md](STAGE3.md). Code: cshsgy/snapy `27ee739dab9da0d711c320705b
 
 **Rule:** [RULE4.md](RULE4.md), saved 2026-12-25 22:19:58 UTC before any run of this stage, SHA-256 `4a4cbf807fc57141ff1e43e6725be447c6d4b0cb2ac3a755fcac2d53ea9aad43`, not changed.
 
+**Corrected on 2026-12-26:** a scale error in the scripts of A at `0910954f50e2e5050a5729560431cb4c04a921b9` and before made two mean-flow terms 4 times too large in Runge-Kutta stage 2 and 1.5 times in stage 3 ([PART2.md](PART2.md), [rule_k/scale_fix](rule_k/scale_fix/README.md)). All runs of A in sections 2 and 4 were repeated with the corrected scripts, with the same set-up, seeds and rule. **No verdict changes.** With the closure on, sizes move by at most 0.0002 K where a run is valid; without it, and in invalid runs, by several K. The tables below have the new values. `results4.txt`, `G_imp.log`, `W_ctl.log` and `W_con.log` are kept as they were made; the corrected records are `rule_k/records_p/contacts.jsonl` and `rule_k/records_dl/wind*.jsonl`. Today's solve, B1c and the explicit scheme are not affected.
+
 ## 1. Results
 
 1. **Gate 0 is confirmed for A and for B1c** with new seeds: all four 0.80/0.05 drift cases pass, for every seed, at 0.007 K or less. The four 0.90/0.05 cases pass too, at 0.014 K or less.
 2. **Gate 0 is safe in the explicit scheme** in every case run, and better than 0.01 m/s in the closed column.
 3. **Gate 0 is still not safe with the current solve**: contacts at rest grow (STAGE3.md, section 4). The key is shared, so the default must not become 0 while that solve can be used with the closure.
 4. **Lasting wind:** with the closure on, A and B1c stay within 0.013 K at 0.1 and 0.02 m/s at every step length, 110 s included. The current solve with the closure (gate 0.01) is 29 to 50 K wrong at 27.5 and 44 s.
-5. **At 0.005 m/s this needs gate 0.** Behind a closed gate A is 51-60 K wrong and B1c 82 K.
-6. **Without the closure A and B1c do not help in a lasting wind.** They are 173-205 K and 247 K wrong at 0.1 and 0.02 m/s; the current solve is 137-188 K wrong where valid. So A and the closure belong together. This replaces "the new solve comes first or together with it" in STAGE3.md.
+5. **At 0.005 m/s this needs gate 0.** Behind a closed gate A is 51-61 K wrong and B1c 82 K.
+6. **Without the closure A and B1c do not help in a lasting wind.** They are 174-199 K and 247 K wrong at 0.1 and 0.02 m/s; the current solve is 137-188 K wrong where valid. So A and the closure belong together. This replaces "the new solve comes first or together with it" in STAGE3.md.
 
 ## 2. Closed-column drift with gate 0
 
@@ -64,17 +66,17 @@ Peak error, K, range over three seeds. (inv) = invalid by the rule, not scored.
 
 | wind, step | current off | current on, 0.01 | A off | A on, 0.01 | A on, 0 | B1c off | B1c on, 0.01 | B1c on, 0 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.1, 27.5 s | 188 | 48.7-49.7 | 173-176 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
-| 0.1, 44 s | 140-141 | 29.1-30.5 | 184-189 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
-| 0.1, 110 s | 53 (inv) | 65-66 (inv) | 196-205 | 0.013 | 0.013 | 247 | 0.012 | 0.012 |
-| 0.02, 27.5 s | 187-188 | 47.4-47.7 | 190-198 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
-| 0.02, 44 s | 137-138 | 29.0-29.9 | 181-185 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
-| 0.02, 110 s | 88-91 (inv) | 59-61 (inv) | 197-204 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
-| 0.005, 27.5 s | 51.8-51.9 | 51.8-51.9 | 59-61 (inv) | 51-57 (inv) | 0.006 | 82 | 82 | 0.006 |
-| 0.005, 44 s | 29.5 | 29.5 | 58-59 (inv) | 57-60 (inv) | 0.006 | 82 | 82 | 0.006 |
-| 0.005, 110 s | 8-12 (inv) | 36-39 (inv) | 58-60 (inv) | 59 (inv) | 0.006 | 82 | 82 | 0.006 |
+| 0.1, 27.5 s | 188 | 48.7-49.7 | 174-178 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
+| 0.1, 44 s | 140-141 | 29.1-30.5 | 179-189 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
+| 0.1, 110 s | 53 (inv) | 65-66 (inv) | 191-197 | 0.013 | 0.013 | 247 | 0.012 | 0.012 |
+| 0.02, 27.5 s | 187-188 | 47.4-47.7 | 185-197 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
+| 0.02, 44 s | 137-138 | 29.0-29.9 | 179-192 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
+| 0.02, 110 s | 88-91 (inv) | 59-61 (inv) | 196-199 | 0.013 | 0.013 | 247 | 0.013 | 0.013 |
+| 0.005, 27.5 s | 51.8-51.9 | 51.8-51.9 | 57-62 (inv) | 51-55 (inv) | 0.006 | 82 | 82 | 0.006 |
+| 0.005, 44 s | 29.5 | 29.5 | 59-60 (inv) | 53-61 (inv) | 0.006 | 82 | 82 | 0.006 |
+| 0.005, 110 s | 8-12 (inv) | 36-39 (inv) | 59-62 (inv) | 58-61 (inv) | 0.006 | 82 | 82 | 0.006 |
 
-Last-step errors are in `results4.txt`; for A and B1c with an open gate they equal the peak to within 0.0002 K.
+Last-step errors are in the records named at the top and, for the other schemes, in `results4.txt`; for A and B1c with an open gate they equal the peak to within 0.0002 K.
 
 **Score** (S1: no worse than the better of the current scheme's two; S2: closure on no worse than off in the same candidate; SMALL: at most 0.1 K):
 
@@ -86,7 +88,7 @@ Last-step errors are in `results4.txt`; for A and B1c with an open gate they equ
 | 0.005 m/s, 110 s | undecided, not small | undecided, small | S1 undecided, S2 pass, not small | S1 undecided, S2 pass, small |
 
 - S1 is undecided at 110 s because every current-scheme run there is invalid. The A and B1c runs with the closure on are valid.
-- A at 0.005 m/s with the gate at 0.01 is invalid because one or two faces cross the gate now and then. Its 51-60 K is therefore not scored, but it is no support for that gate.
+- A at 0.005 m/s with the gate at 0.01 is invalid because one or two faces cross the gate now and then. Its 51-61 K is therefore not scored, but it is no support for that gate.
 - Gate 0 at 0.005 m/s lies outside the "gate closed" condition of the validity rule by construction. As RULE4.md says, the other conditions were applied.
 - The comparison with the explicit scheme in this set-up is held back.
 

@@ -1,0 +1,14 @@
+# scripts: old
+old bump 0.01 K stage 1: E = 0.0009 (transfer change 5.53e-07 kg/m2; dense and sparse solve differ by 2e-14)
+old bump 0.01 K stage 2: E = 3.2013 (transfer change 1.51e-07 kg/m2; dense and sparse solve differ by 2e-14)
+old bump 0.01 K stage 3: E = 0.5630 (transfer change 3.80e-07 kg/m2; dense and sparse solve differ by 2e-14)
+old bump 1 K stage 1: E = 0.0009 (transfer change 5.51e-05 kg/m2; dense and sparse solve differ by 1e-15)
+old bump 1 K stage 2: E = 3.2007 (transfer change 1.50e-05 kg/m2; dense and sparse solve differ by 1e-15)
+old bump 1 K stage 3: E = 0.5629 (transfer change 3.79e-05 kg/m2; dense and sparse solve differ by 1e-15)
+# scripts: fix
+fix bump 0.01 K stage 1: E = 0.0009 (transfer change 5.53e-07 kg/m2; dense and sparse solve differ by 2e-14)
+fix bump 0.01 K stage 2: E = 0.0002 (transfer change 1.58e-07 kg/m2; dense and sparse solve differ by 8e-14)
+fix bump 0.01 K stage 3: E = 0.0006 (transfer change 3.96e-07 kg/m2; dense and sparse solve differ by 3e-14)
+fix bump 1 K stage 1: E = 0.0009 (transfer change 5.51e-05 kg/m2; dense and sparse solve differ by 1e-15)
+fix bump 1 K stage 2: E = 0.0002 (transfer change 1.58e-05 kg/m2; dense and sparse solve differ by 5e-15)
+fix bump 1 K stage 3: E = 0.0006 (transfer change 3.95e-05 kg/m2; dense and sparse solve differ by 2e-15)

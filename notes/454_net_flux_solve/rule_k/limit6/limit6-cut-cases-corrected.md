@@ -1,5 +1,7 @@
 # Limit 6: the 38 cases where snapy's explicit species limiter cuts
 
+**Superseded on 2026-12-26.** Made with the earlier scale of the mean-flow terms ([../scale_fix/README.md](../scale_fix/README.md)). The corrected values are in [limit6-cuts-and-signs.md](limit6-cuts-and-signs.md) and [limit6-saved-scale.csv](limit6-saved-scale.csv). Kept as the record.
+
 > **Corrected 2026-12-26.** Replaces `limit6-cut-cases.md`, SHA-256 `2466810da1d35d2212e6892ef407dc21a15a003e74cd51344284313dc8da1b4b`. Three step-end entries were wrong (% of J):
 >
 > | Case | Rule | Old | New |

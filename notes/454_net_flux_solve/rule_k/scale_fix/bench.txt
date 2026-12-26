@@ -1,0 +1,7 @@
+Old and corrected bench.cpp in turn on one pinned core, busy machine, bench_rest.bin (h = dt), rule D, 12 rounds of 8000 repeats. A in all, us per column.
+corrected                    limit 0: median 15.18, range 14.91-19.92
+corrected                    limit 1: median 15.63, range 15.38-21.12
+corrected, identical copy    limit 0: median 15.23, range 14.81-19.96
+corrected, identical copy    limit 1: median 15.67, range 15.29-20.95
+before                       limit 0: median 15.45, range 15.09-20.56
+before                       limit 1: median 15.84, range 15.67-21.13
