@@ -3,6 +3,8 @@
 Code: cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a` plus `keyed.patch`, CPU, FP64, private build. Nothing in `src`, `tests` or `python` is changed
 on this branch. It is a proposal; Cheng and the team decide.
 
+**Later:** the next option named below was scored under rule 4, see [per-cell.md](per-cell.md).
+
 ## Verdict: FAIL under rule 3
 
 212 of 228 scored comparisons meet their limit, 16 miss. Rule 3 (`rule-3.md`, SHA-256

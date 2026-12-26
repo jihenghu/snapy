@@ -3,6 +3,10 @@
 Code: cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a`, CPU, FP64, private diagnostic build. This branch adds notes only.
 It is a proposal; Cheng and the team decide.
 
+**Latest: density / reference pressure in each cell (R), rule 4:** 410 of 415 within limits, 5 misses, so it fails the rule: four on the order of convergence on a smooth
+column, one on the wind in a column at rest that the key off misses equally. It is the proposed design for the explicit scheme, and worse than today's with the column solve. See
+[per-cell.md](per-cell.md), [results-4.md](results-4.md) and [exploratory-4.md](exploratory-4.md).
+
 **Update: the explicit-only form was tested under rule 3 and fails it** (212 of 228 within limits, 16 misses): see
 [explicit-only.md](explicit-only.md) for the verdict, the refusals, the split column, the cost and the next option. The text below is the rule 2 stage;
 where it proposes the explicit-only form as the next option, the update replaces it.

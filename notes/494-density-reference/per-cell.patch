@@ -1,0 +1,249 @@
+diff --git a/python/csrc/pyrecon.cpp b/python/csrc/pyrecon.cpp
+index 6857a63d..c54be1d9 100644
+--- a/python/csrc/pyrecon.cpp
++++ b/python/csrc/pyrecon.cpp
+@@ -31,6 +31,7 @@ void bind_recon(py::module &m) {
+       .ADD_OPTION(bool, snap::ReconstructOptionsImpl, consistent_temperature)
+       .ADD_OPTION(double, snap::ReconstructOptionsImpl,
+                   consistent_temperature_umin)
++      .ADD_OPTION(bool, snap::ReconstructOptionsImpl, density_over_reference_pressure)
+       .ADD_OPTION(snap::InterpOptions, snap::ReconstructOptionsImpl, interp);
+ 
+   ADD_SNAP_MODULE(Reconstruct, ReconstructOptions)
+diff --git a/src/hydro/hydro.cpp b/src/hydro/hydro.cpp
+index 7db8db53..a908ff2d 100644
+--- a/src/hydro/hydro.cpp
++++ b/src/hydro/hydro.cpp
+@@ -75,6 +75,69 @@ void HydroImpl::reset() {
+                 "dynamics/precision float64");
+   }
+ 
++  // density / reference pressure in the x1 reconstruction (snapy#494): shown
++  // for the explicit vertical step on Cartesian FP64 columns; everything not
++  // yet tested is refused rather than run silently
++  density_ratio_built_ =
++      options->recon1() && options->recon1()->density_over_reference_pressure();
++  TORCH_CHECK(!(options->recon23() &&
++                options->recon23()->density_over_reference_pressure()),
++              "[Hydro] dynamics/reconstruct/horizontal "
++              "density-over-reference-pressure: the key belongs to vertical");
++  if (options->recon1() && options->recon1()->density_over_reference_pressure()) {
++    std::string const key =
++        "[Hydro] dynamics/reconstruct/vertical density-over-reference-pressure ";
++    TORCH_CHECK(!options->icorr() || options->icorr()->scheme() == 0, key,
++                "requires integration/implicit-scheme 0 (explicit vertical "
++                "step)");
++    TORCH_CHECK(!options->perturbation(), key,
++                "is not available with dynamics/perturbation");
++    TORCH_CHECK(!options->perturbation_flux(), key,
++                "is not available with dynamics/perturbation-flux");
++    TORCH_CHECK(!options->anomaly(), key,
++                "is not available with dynamics/anomaly");
++    TORCH_CHECK(!fp32(), key, "requires dynamics/precision float64");
++    TORCH_CHECK(options->conversion_order() == 2, key,
++                "requires dynamics/conversion-order 2");
++    TORCH_CHECK(options->wb_wall_clamp(), key,
++                "requires dynamics/wb-wall-clamp true");
++    TORCH_CHECK(!options->x1_mass_covariance(), key,
++                "is not available with dynamics/x1-mass-covariance");
++    TORCH_CHECK(!options->acoustic_filter(), key,
++                "is not available with dynamics/acoustic-filter");
++    TORCH_CHECK(!options->sed(), key, "is not available with sedimentation");
++    TORCH_CHECK(options->eos()->type() == "ideal-moist", key,
++                "requires the ideal-moist equation of state");
++    TORCH_CHECK(!options->eos()->thermo() ||
++                    options->eos()->thermo()->cloud_ids().empty(),
++                key, "is not available with cloud species");
++    TORCH_CHECK(options->riemann()->type() == "hllc", key,
++                "requires the hllc riemann solver");
++    TORCH_CHECK(options->recon1()->interp()->type() == "weno5", key,
++                "requires reconstruct/vertical type weno5");
++    TORCH_CHECK(pmb->pcoord && pmb->pcoord->options->type() == "cartesian", key,
++                "requires a cartesian grid");
++    TORCH_CHECK(options->recon1()->interp()->scale(), key,
++                "requires reconstruct/vertical scale true: unscaled, the "
++                "ratio is too small for the weno5 weights to limit");
++    TORCH_CHECK(options->recon1()->shock(), key,
++                "requires reconstruct/vertical shock true");
++    TORCH_CHECK(pmb->pcoord->options->nx3() == 1, key,
++                "requires nx3 = 1 (1-D or x1-x2)");
++    TORCH_CHECK(!pmb->options->scalar() || pmb->options->scalar()->nvar() == 0,
++                key, "is not available with passive scalars");
++    TORCH_CHECK(!options->grav() || options->grav()->grav1() <= 0., key,
++                "requires grav1 <= 0 (gravity along -x1)");
++    TORCH_CHECK(!pmb->options->layout()->periodic_z(), key,
++                "is not available with periodic x1 boundaries");
++    // a seam between two blocks of a column has no boundary function
++    auto const& ends = pmb->options->bfuncs();
++    for (int f : {0, 1})
++      TORCH_CHECK(!pmb->options->is_physical_boundary(0, 0, f ? 1 : -1) ||
++                      is_reflecting(ends[f]),
++                  key, "requires reflecting x1-inner and x1-outer boundaries");
++  }
++
+   //// ---- (1) set up equation-of-state model ---- ////
+   peos = EquationOfStateImpl::create(options->eos(), this);
+   // x1 mass-flux w (#355's gate): needs the EOS type and the grid
+@@ -728,6 +791,17 @@ ReferenceFaces HydroImpl::_hydro_ref_x1(ReferenceInput const& input) const {
+   cfg.conversion_order = options->conversion_order();
+   cfg.interp = options->recon1()->interp()->type();
+   cfg.interp_x1_coeffs = precon1->pinterp1->has_x1_coeffs();
++  cfg.density_ratio = options->recon1()->density_over_reference_pressure();
++  TORCH_CHECK(cfg.density_ratio == density_ratio_built_,
++              "[Hydro] dynamics/reconstruct/vertical "
++              "density-over-reference-pressure was switched after the block was "
++              "built; set it in the deck");
++  if (cfg.density_ratio) {
++    // the device is known only once the block runs
++    TORCH_CHECK(input.base.device().is_cpu(),
++                "[Hydro] dynamics/reconstruct/vertical "
++                "density-over-reference-pressure is tested on the CPU only");
++  }
+   ExchangeX1Link link(pmb);
+   // downward magnitude (>0)
+   return x1_reference_.evaluate(cfg, input, -options->grav()->grav1(), &link);
+diff --git a/src/hydro/hydro.hpp b/src/hydro/hydro.hpp
+index 1d49f5a9..ff60fc23 100644
+--- a/src/hydro/hydro.hpp
++++ b/src/hydro/hydro.hpp
+@@ -397,6 +397,8 @@ class HydroImpl : public torch::nn::Cloneable<HydroImpl> {
+ 
+   //! the well-balanced x1 reference and its caches
+   X1Reference x1_reference_;
++  //! density-over-reference-pressure as reset() checked it
++  bool density_ratio_built_ = false;
+ 
+   void _check_stretched_x1(torch::Tensor const& u) const;
+   //! SNAP_X1_CENTROID_EXACT r^2 -> plain-mean stencils, built on first use
+diff --git a/src/mesh/meshblock_eb.cpp b/src/mesh/meshblock_eb.cpp
+index 4cd0f433..0b11528a 100644
+--- a/src/mesh/meshblock_eb.cpp
++++ b/src/mesh/meshblock_eb.cpp
+@@ -508,6 +508,11 @@ class EmbeddedBoundaryUpdate {
+ void MeshBlockImpl::set_embedded_boundary(EBGeometry const& g) {
+   bool sphere = g.panel >= 0;
+   auto coord_type = options->coord()->type();
++  // embedded gravity has its own reference and would ignore the key
++  TORCH_CHECK(!options->hydro()->recon1() ||
++                  !options->hydro()->recon1()->density_over_reference_pressure(),
++              "dynamics/reconstruct/vertical density-over-reference-pressure is not "
++              "available with an embedded boundary");
+   TORCH_CHECK(
+       sphere ? (coord_type == "gnomonic-equiangle" &&
+                 options->layout()->type() == "cubed-sphere" &&
+diff --git a/src/recon/reconstruct.cpp b/src/recon/reconstruct.cpp
+index 8fa0e5b1..3862c1c3 100644
+--- a/src/recon/reconstruct.cpp
++++ b/src/recon/reconstruct.cpp
+@@ -206,6 +206,8 @@ ReconstructOptions ReconstructOptionsImpl::from_node(
+   op->consistent_temperature_umin() =
+       node["consistent-temperature-umin"].as<double>(
+           op->consistent_temperature_umin());
++  op->density_over_reference_pressure() =
++      node["density-over-reference-pressure"].as<bool>(op->density_over_reference_pressure());
+   return op;
+ }
+ 
+diff --git a/src/recon/reconstruct.hpp b/src/recon/reconstruct.hpp
+index 29ca5c42..79752223 100644
+--- a/src/recon/reconstruct.hpp
++++ b/src/recon/reconstruct.hpp
+@@ -109,7 +109,8 @@ struct ReconstructOptionsImpl {
+       const YAML::Node& node, std::string const& path,
+       std::vector<std::string> const& keys = {"shock", "type", "scale",
+                                               "consistent-temperature",
+-                                              "consistent-temperature-umin"});
++                                              "consistent-temperature-umin",
++                                              "density-over-reference-pressure"});
+ 
+   ReconstructOptionsImpl() = default;
+   //! configure options; false as in the YAML reader (V3 C10)
+@@ -129,6 +130,14 @@ struct ReconstructOptionsImpl {
+   //! consistent-temperature closure
+   ADD_ARG(double, consistent_temperature_umin) = 1.e-2;
+ 
++  //! Jump-free x1 density reconstruction (snapy#494): the well-balanced x1
++  //! reconstruction reconstructs density / (hydrostatic reference pressure)
++  //! of each cell and multiplies by the face reference pressure, instead of
++  //! subtracting a density reference built from each cell's own rho/p. A
++  //! temperature jump then stays where the limiter sees it. `vertical`
++  //! section only; explicit vertical step only. Off: every path is unchanged.
++  ADD_ARG(bool, density_over_reference_pressure) = false;
++
+   //! abstract submodules
+   ADD_ARG(InterpOptions, interp) = nullptr;
+ };
+diff --git a/src/recon/well_balanced_x1.cpp b/src/recon/well_balanced_x1.cpp
+index 5fa624dc..d8a350b1 100644
+--- a/src/recon/well_balanced_x1.cpp
++++ b/src/recon/well_balanced_x1.cpp
+@@ -53,7 +53,10 @@ torch::Tensor WellBalancedX1::forward(torch::Tensor wx1,
+     else
+       wx1[IPR] -= pref;
+     if (split && policy->fp32()) wx1[IPR] -= ref.gauge;
+-    wx1[IDN] -= dref;
++    if (ref.density_ratio)  // rho / pref of the cell (x1_reference.hpp)
++      wx1[IDN] = density / pref;
++    else
++      wx1[IDN] -= dref;
+   }
+ 
+   // Even-parity ghost perturbations at the walls: p'(is-m) =
+@@ -196,8 +199,11 @@ torch::Tensor WellBalancedX1::forward(torch::Tensor wx1,
+     wtmp[IRT][IPR].copy_(torch::where(okr, pr, psf_lo));
+   }
+ 
+-  auto dl = wtmp[ILT][IDN] + dsf[ILT];
+-  auto dr = wtmp[IRT][IDN] + dsf[IRT];
++  auto face_density = [&](int s) {
++    return ref.density_ratio ? wtmp[s][IDN] * psf_lo : wtmp[s][IDN] + dsf[s];
++  };
++  auto dl = face_density(ILT);
++  auto dr = face_density(IRT);
+   auto dkl = dl > 0., dkr = dr > 0.;
+   if (counts) {
+     monitor.count("face_floor.rho", fallback(dkl));
+diff --git a/src/recon/x1_reference.cpp b/src/recon/x1_reference.cpp
+index f4c8d8ad..b62117e7 100644
+--- a/src/recon/x1_reference.cpp
++++ b/src/recon/x1_reference.cpp
+@@ -193,6 +193,15 @@ ReferenceFaces X1Reference::evaluate(X1ReferenceConfig const& cfg,
+     link->exchange_ghost_rows(fields, ng);
+   }
+ 
++  // snapy#494: the density is reconstructed as rho / pref, cell by cell, so
++  // only the pressures are needed; their ghost rows are exchanged above
++  if (cfg.density_ratio) {
++    out.psf_lo = psf_lo;
++    out.pref = pref;
++    out.density_ratio = true;
++    return out;
++  }
++
+   if (wb4_flag.defined()) wb_ref4_faces(*wb_ref4_, dref, dsf, wb4_flag);
+ 
+   // per-side face density: the reconstruction's cp5 row on dref, guarded by
+diff --git a/src/recon/x1_reference.hpp b/src/recon/x1_reference.hpp
+index 3c8d96f3..6dc30665 100644
+--- a/src/recon/x1_reference.hpp
++++ b/src/recon/x1_reference.hpp
+@@ -210,6 +210,9 @@ struct ReferenceFaces {
+   //! split path only: the background and increment parts of psf_lo and pref;
+   //! gauge (FP32 runs) the FP64 face gauge
+   torch::Tensor face0, face_delta, cell0, cell_delta, gauge;
++  //! reconstruct rho / pref and restore rho = (rho / pref)_face psf_lo; dref
++  //! and dsf_lr are then undefined
++  bool density_ratio = false;
+ };
+ 
+ //! the x1 block column a block belongs to: the anchor relay down the column
+@@ -255,6 +258,9 @@ struct X1ReferenceConfig {
+   //! reconstruction's own x1 coefficients if it has them
+   std::string interp;
+   bool interp_x1_coeffs = false;
++  //! the density is reconstructed as rho / pref: no density reference is formed
++  //! (dynamics/reconstruct/vertical/density-over-reference-pressure)
++  bool density_ratio = false;
+ };
+ 
+ //! one evaluator of the well-balanced x1 reference; it owns the caches of the
