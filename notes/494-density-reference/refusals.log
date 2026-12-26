@@ -1,0 +1,60 @@
+# normal build (keyed.patch)
+ok   horizontal: key off: built | key on: [Hydro] dynamics/reconstruct/horizontal column-density-reference: the key belongs to vertical
+ok   implicit: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires integration/implicit-scheme 0 (explicit vertical step)
+ok   perturbation: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/perturbation
+ok   perturbation-flux: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/perturbation-flux
+ok   anomaly: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/anomaly
+ok   float32: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/precision float64
+ok   conversion: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/conversion-order 2
+ok   clamp: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/wb-wall-clamp true
+ok   covariance: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/x1-mass-covariance
+ok   filter: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/acoustic-filter
+ok   sed: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with sedimentation
+ok   eos: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires the ideal-moist equation of state
+ok   cloud: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with cloud species
+ok   riemann: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires the hllc riemann solver
+ok   interp: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires reconstruct/vertical type weno5
+ok   grid: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires a cartesian grid
+ok   split: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires nb1 = 1: its rho/p is a mean over the whole column, and a column split in x1 has no such sum yet
+ok   ends: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires reflecting x1-inner and x1-outer boundaries
+guards 18 bad 0
+
+# test build (test-build.patch), each guard also skipped alone
+ok   horizontal: key off: built | key on: [Hydro] dynamics/reconstruct/horizontal column-density-reference: the key belongs to vertical | own guard skipped: built
+ok   implicit: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires integration/implicit-scheme 0 (explicit vertical step) | own guard skipped: built
+ok   perturbation: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/perturbation | own guard skipped: built
+ok   perturbation-flux: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/perturbation-flux | own guard skipped: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/anomaly
+ok   anomaly: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/anomaly | own guard skipped: built
+ok   float32: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/precision float64 | own guard skipped: built
+ok   conversion: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/conversion-order 2 | own guard skipped: built
+ok   clamp: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires dynamics/wb-wall-clamp true | own guard skipped: built
+ok   covariance: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/x1-mass-covariance | own guard skipped: built
+ok   filter: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with dynamics/acoustic-filter | own guard skipped: built
+ok   sed: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with sedimentation | own guard skipped: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with cloud species
+ok   eos: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires the ideal-moist equation of state | own guard skipped: built
+ok   cloud: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference is not available with cloud species | own guard skipped: built
+ok   riemann: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires the hllc riemann solver | own guard skipped: built
+ok   interp: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires reconstruct/vertical type weno5 | own guard skipped: built
+ok   grid: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires a cartesian grid | own guard skipped: built
+ok   split: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires nb1 = 1: its rho/p is a mean over the whole column, and a column split in x1 has no such sum yet | own guard skipped: [Hydro] dynamics/reconstruct/vertical column-density-reference requires reflecting x1-inner and x1-outer boundaries
+ok   ends: key off: built | key on: [Hydro] dynamics/reconstruct/vertical column-density-reference requires reflecting x1-inner and x1-outer boundaries | own guard skipped: built
+guards 18 bad 0
+
+# embedded boundary (keyed.patch)
+EB key 0 embedded 0 | ran 2 steps
+EB key 0 embedded 1 | ran 2 steps
+EB key 1 embedded 0 | ran 2 steps
+EB key 1 embedded 1 | dynamics/reconstruct/vertical column-density-reference is not available with an embedded boundary
+EB ok
+
+# key off against the unmodified commit
+BIT case 1 equal
+BIT case 2 equal
+BIT case 3 equal
+BIT case 4 equal
+BIT case 5 equal
+BIT case 6 equal
+BIT case 7 equal
+BIT case 8 equal
+BIT case 9 equal
+BIT cases 9 different 0

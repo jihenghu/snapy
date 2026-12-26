@@ -1,0 +1,21 @@
+# unmodified bede14e9, --without-key
+FAIL moving jump 250/348 K, g -10: 28.36 K (limit 0.1)
+FAIL moving jump 348/250 K, g -10: 13.18 K (limit 0.1)
+FAIL moving jump 250/348 K, g -0.001: 25.52 K (limit 0.1)
+FAIL moving jump 348/250 K, g -0.001: 11.49 K (limit 0.1)
+ok   contact at rest: 6.433e-09 K, 1.46e-12 m/s (limits 0.02, 0.001)
+exit 1
+# keyed build, key on
+ok   moving jump 250/348 K, g -10: 0.009753 K (limit 0.1)
+ok   moving jump 348/250 K, g -10: 0.01457 K (limit 0.1)
+ok   moving jump 250/348 K, g -0.001: 0.001042 K (limit 0.1)
+ok   moving jump 348/250 K, g -0.001: 0.0007513 K (limit 0.1)
+ok   contact at rest: 6.415e-09 K, 1.6e-12 m/s (limits 0.02, 0.001)
+exit 0
+# keyed build, --without-key
+FAIL moving jump 250/348 K, g -10: 28.36 K (limit 0.1)
+FAIL moving jump 348/250 K, g -10: 13.18 K (limit 0.1)
+FAIL moving jump 250/348 K, g -0.001: 25.52 K (limit 0.1)
+FAIL moving jump 348/250 K, g -0.001: 11.49 K (limit 0.1)
+ok   contact at rest: 6.433e-09 K, 1.46e-12 m/s (limits 0.02, 0.001)
+exit 1

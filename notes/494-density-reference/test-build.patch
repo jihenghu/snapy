@@ -1,0 +1,197 @@
+diff --git a/python/csrc/pyrecon.cpp b/python/csrc/pyrecon.cpp
+index 6857a63d..6823afd3 100644
+--- a/python/csrc/pyrecon.cpp
++++ b/python/csrc/pyrecon.cpp
+@@ -31,6 +31,7 @@ void bind_recon(py::module &m) {
+       .ADD_OPTION(bool, snap::ReconstructOptionsImpl, consistent_temperature)
+       .ADD_OPTION(double, snap::ReconstructOptionsImpl,
+                   consistent_temperature_umin)
++      .ADD_OPTION(bool, snap::ReconstructOptionsImpl, column_density_reference)
+       .ADD_OPTION(snap::InterpOptions, snap::ReconstructOptionsImpl, interp);
+ 
+   ADD_SNAP_MODULE(Reconstruct, ReconstructOptions)
+diff --git a/src/hydro/hydro.cpp b/src/hydro/hydro.cpp
+index 7db8db53..f543aea6 100644
+--- a/src/hydro/hydro.cpp
++++ b/src/hydro/hydro.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include <kintera/utils/format.hpp>
+ 
+ // C/C++
+@@ -28,6 +29,13 @@ HydroImpl::HydroImpl(const HydroOptions& options_, torch::nn::Module* p)
+   reset();
+ }
+ 
++// TEST BUILD ONLY: SNAP_TEST_SKIP_GUARD=name switches one refusal off (or a,b)
++static bool cdr_skip(char const* name) {
++  auto e = std::getenv("SNAP_TEST_SKIP_GUARD");
++  return e && ("," + std::string(e) + ",").find("," + std::string(name) + ",") !=
++                  std::string::npos;
++}
++
+ void HydroImpl::reset() {
+   _forcing_work = torch::Tensor();
+   TORCH_CHECK(pmb, "[Hydro] Parent MeshBlock is null");
+@@ -75,6 +83,56 @@ void HydroImpl::reset() {
+                 "dynamics/precision float64");
+   }
+ 
++  // jump-free density reference (snapy#494): shown for the explicit vertical
++  // step on one Cartesian FP64 block column; with the column solve it gives
++  // errors of 9 K and more at contacts at rest, so everything not yet tested
++  // is refused rather than run silently
++  TORCH_CHECK(cdr_skip("horizontal") || !(options->recon23() &&
++                options->recon23()->column_density_reference()),
++              "[Hydro] dynamics/reconstruct/horizontal "
++              "column-density-reference: the key belongs to vertical");
++  if (options->recon1() && options->recon1()->column_density_reference()) {
++    std::string const key =
++        "[Hydro] dynamics/reconstruct/vertical column-density-reference ";
++    TORCH_CHECK(cdr_skip("implicit") || !options->icorr() || options->icorr()->scheme() == 0, key,
++                "requires integration/implicit-scheme 0 (explicit vertical "
++                "step)");
++    TORCH_CHECK(cdr_skip("perturbation") || !options->perturbation(), key,
++                "is not available with dynamics/perturbation");
++    TORCH_CHECK(cdr_skip("perturbation-flux") || !options->perturbation_flux(), key,
++                "is not available with dynamics/perturbation-flux");
++    TORCH_CHECK(cdr_skip("anomaly") || !options->anomaly(), key,
++                "is not available with dynamics/anomaly");
++    TORCH_CHECK(cdr_skip("float32") || !fp32(), key, "requires dynamics/precision float64");
++    TORCH_CHECK(cdr_skip("conversion") || options->conversion_order() == 2, key,
++                "requires dynamics/conversion-order 2");
++    TORCH_CHECK(cdr_skip("clamp") || options->wb_wall_clamp(), key,
++                "requires dynamics/wb-wall-clamp true");
++    TORCH_CHECK(cdr_skip("covariance") || !options->x1_mass_covariance(), key,
++                "is not available with dynamics/x1-mass-covariance");
++    TORCH_CHECK(cdr_skip("filter") || !options->acoustic_filter(), key,
++                "is not available with dynamics/acoustic-filter");
++    TORCH_CHECK(cdr_skip("sed") || !options->sed(), key, "is not available with sedimentation");
++    TORCH_CHECK(cdr_skip("eos") || options->eos()->type() == "ideal-moist", key,
++                "requires the ideal-moist equation of state");
++    TORCH_CHECK(cdr_skip("cloud") || !options->eos()->thermo() ||
++                    options->eos()->thermo()->cloud_ids().empty(),
++                key, "is not available with cloud species");
++    TORCH_CHECK(cdr_skip("riemann") || options->riemann()->type() == "hllc", key,
++                "requires the hllc riemann solver");
++    TORCH_CHECK(cdr_skip("interp") || options->recon1()->interp()->type() == "weno5", key,
++                "requires reconstruct/vertical type weno5");
++    TORCH_CHECK(cdr_skip("grid") || pmb->pcoord && pmb->pcoord->options->type() == "cartesian", key,
++                "requires a cartesian grid");
++    TORCH_CHECK(cdr_skip("split") || pmb->options->layout()->nb(1) == 1, key,
++                "requires nb1 = 1: its rho/p is a mean over the whole column, "
++                "and a column split in x1 has no such sum yet");
++    auto const& ends = pmb->options->bfuncs();
++    TORCH_CHECK(cdr_skip("ends") || ends.size() >= 2 && is_reflecting(ends[0]) &&
++                    is_reflecting(ends[1]),
++                key, "requires reflecting x1-inner and x1-outer boundaries");
++  }
++
+   //// ---- (1) set up equation-of-state model ---- ////
+   peos = EquationOfStateImpl::create(options->eos(), this);
+   // x1 mass-flux w (#355's gate): needs the EOS type and the grid
+@@ -728,6 +786,17 @@ ReferenceFaces HydroImpl::_hydro_ref_x1(ReferenceInput const& input) const {
+   cfg.conversion_order = options->conversion_order();
+   cfg.interp = options->recon1()->interp()->type();
+   cfg.interp_x1_coeffs = precon1->pinterp1->has_x1_coeffs();
++  cfg.column_density = options->recon1()->column_density_reference();
++  if (cfg.column_density) {
++    // known only once the block runs: its device and an embedded geometry
++    TORCH_CHECK(input.base.device().is_cpu(),
++                "[Hydro] dynamics/reconstruct/vertical "
++                "column-density-reference is tested on the CPU only");
++    TORCH_CHECK(!pmb->eb_geometry(),
++                "[Hydro] dynamics/reconstruct/vertical "
++                "column-density-reference is not available with an embedded "
++                "boundary");
++  }
+   ExchangeX1Link link(pmb);
+   // downward magnitude (>0)
+   return x1_reference_.evaluate(cfg, input, -options->grav()->grav1(), &link);
+diff --git a/src/recon/reconstruct.cpp b/src/recon/reconstruct.cpp
+index 8fa0e5b1..0b4e0a90 100644
+--- a/src/recon/reconstruct.cpp
++++ b/src/recon/reconstruct.cpp
+@@ -206,6 +206,8 @@ ReconstructOptions ReconstructOptionsImpl::from_node(
+   op->consistent_temperature_umin() =
+       node["consistent-temperature-umin"].as<double>(
+           op->consistent_temperature_umin());
++  op->column_density_reference() =
++      node["column-density-reference"].as<bool>(op->column_density_reference());
+   return op;
+ }
+ 
+diff --git a/src/recon/reconstruct.hpp b/src/recon/reconstruct.hpp
+index 29ca5c42..b88800eb 100644
+--- a/src/recon/reconstruct.hpp
++++ b/src/recon/reconstruct.hpp
+@@ -109,7 +109,8 @@ struct ReconstructOptionsImpl {
+       const YAML::Node& node, std::string const& path,
+       std::vector<std::string> const& keys = {"shock", "type", "scale",
+                                               "consistent-temperature",
+-                                              "consistent-temperature-umin"});
++                                              "consistent-temperature-umin",
++                                              "column-density-reference"});
+ 
+   ReconstructOptionsImpl() = default;
+   //! configure options; false as in the YAML reader (V3 C10)
+@@ -129,6 +130,14 @@ struct ReconstructOptionsImpl {
+   //! consistent-temperature closure
+   ADD_ARG(double, consistent_temperature_umin) = 1.e-2;
+ 
++  //! Jump-free x1 density reference (snapy#494): the well-balanced x1
++  //! reconstruction refers density to (hydrostatic reference pressure) x
++  //! (column mean of rho/p) instead of each cell's own rho/p, so that a
++  //! temperature jump stays in the reconstructed departure, where the limiter
++  //! sees it. `vertical` section only; explicit vertical step only. Off:
++  //! every path is unchanged.
++  ADD_ARG(bool, column_density_reference) = false;
++
+   //! abstract submodules
+   ADD_ARG(InterpOptions, interp) = nullptr;
+ };
+diff --git a/src/recon/x1_reference.cpp b/src/recon/x1_reference.cpp
+index f4c8d8ad..33c17e6b 100644
+--- a/src/recon/x1_reference.cpp
++++ b/src/recon/x1_reference.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include "x1_reference.hpp"
+ 
+ // snap
+@@ -193,6 +194,21 @@ ReferenceFaces X1Reference::evaluate(X1ReferenceConfig const& cfg,
+     link->exchange_ghost_rows(fields, ng);
+   }
+ 
++  // jump-free density reference (snapy#494): one rho/p for the whole column,
++  // so no jump of the cells enters the reference; the pressures are unchanged.
++  // The mean is over this block's cells: a split column is refused (hydro.cpp)
++  if (cfg.column_density) {
++    auto rop = (w[IDN] / w[IPR]).narrow(-1, is, iu - is + 1).mean(-1, true);
++    // TEST BUILD ONLY: one given rho/p for every block, in place of a sum
++    if (auto e = std::getenv("SNAP_TEST_ROP")) rop.fill_(std::atof(e));
++    auto face = psf_lo * rop;
++    out.psf_lo = psf_lo;
++    out.pref = pref;
++    out.dref = pref * rop;
++    out.dsf_lr = torch::stack({face, face});
++    return out;
++  }
++
+   if (wb4_flag.defined()) wb_ref4_faces(*wb_ref4_, dref, dsf, wb4_flag);
+ 
+   // per-side face density: the reconstruction's cp5 row on dref, guarded by
+diff --git a/src/recon/x1_reference.hpp b/src/recon/x1_reference.hpp
+index 3c8d96f3..cb76d55d 100644
+--- a/src/recon/x1_reference.hpp
++++ b/src/recon/x1_reference.hpp
+@@ -255,6 +255,9 @@ struct X1ReferenceConfig {
+   //! reconstruction's own x1 coefficients if it has them
+   std::string interp;
+   bool interp_x1_coeffs = false;
++  //! one rho/p per column, its interior mean, in the density reference of
++  //! cells and faces (dynamics/reconstruct/vertical/column-density-reference)
++  bool column_density = false;
+ };
+ 
+ //! one evaluator of the well-balanced x1 reference; it owns the caches of the

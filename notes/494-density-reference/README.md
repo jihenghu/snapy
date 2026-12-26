@@ -3,6 +3,10 @@
 Code: cshsgy/snapy `bede14e9930a65ac6919b5128e00b9555191436a`, CPU, FP64, private diagnostic build. This branch adds notes only.
 It is a proposal; Cheng and the team decide.
 
+**Update: the explicit-only form was tested under rule 3 and fails it** (212 of 228 within limits, 16 misses): see
+[explicit-only.md](explicit-only.md) for the verdict, the refusals, the split column, the cost and the next option. The text below is the rule 2 stage;
+where it proposes the explicit-only form as the next option, the update replaces it.
+
 ## Verdict (rule 2, saved before any scored run)
 
 1. **Cause: supported.** At a moving temperature jump in uniform vapour with gravity, today's reference gives 3.7 to 28.7 K. The jump-free

@@ -1,0 +1,8 @@
+COST code: cshsgy/snapy bede14e9930a65ac6919b5128e00b9555191436a + keyed.patch (sha256 062820e2fcbe01ec...)
+COST build type: Release | torch 2.10.0+cu128 | threads 1 | CPUs 64 | device cpu, float64
+COST 1-D 384 x 1: off 4.070 (4.053-4.219) on 3.924 (3.918-4.131) ms/step, median ratio -3.6 %, per repeat -5.1 to +1.5 %, 9 repeats of 60 steps, load before 8.9 after 8.5
+COST 2-D 384 x 64: off 66.952 (66.054-68.604) on 66.998 (65.317-68.781) ms/step, median ratio +0.1 %, per repeat -4.8 to +3.3 %, 9 repeats of 12 steps, load before 8.5 after 7.6
+COST code: cshsgy/snapy bede14e9930a65ac6919b5128e00b9555191436a + keyed.patch (sha256 062820e2fcbe01ec...)
+COST build type: Release | torch 2.10.0+cu128 | threads 1 | CPUs 64 | device cpu, float64
+COST 1-D 384 x 1: off 4.006 (4.002-4.137) on 3.870 (3.861-4.027) ms/step, median ratio -3.4 %, per repeat -4.5 to -1.0 %, 9 repeats of 60 steps, load before 7.3 after 7.2
+COST 2-D 384 x 64: off 67.119 (66.085-68.910) on 66.438 (65.193-68.201) ms/step, median ratio -1.0 %, per repeat -4.5 to +2.9 %, 9 repeats of 12 steps, load before 7.2 after 6.5
