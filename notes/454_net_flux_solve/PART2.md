@@ -197,7 +197,7 @@ S2 to S4 are from the [gate 0 test](https://github.com/jihenghu/snapy/blob/976f1
 
 **Does main reach the net-flux value as the step shrinks?** *Reported by Tianhao in the study thread (post 1798307452.782599) and quoted with Tianhao's agreement. Not rerun by me.* No filter, same case, 1e16 kg, mean over hours 96 to 144:
 
-- **Main converges at an order of about 0.95.** Its cloud mass drops by 0.44, 0.26 and 0.13 for each halving of the step from cfl 0.3 to 0.0375. The extrapolated limit is **7.779**, or 7.788 with a cubic fit.
+- **Over its three smallest steps (cfl 0.15, 0.075 and 0.0375), main converges at an order of about 0.95.** Its cloud mass drops by 0.44, 0.26 and 0.13 for each halving of the step from cfl 0.3 to 0.0375, and is 8.058 at cfl 0.075 and 7.923 at cfl 0.0375. The extrapolated limit is **7.779**, or 7.788 with a cubic fit.
 - **The net flux gives 7.787** at cfl 0.15, and moves by only 0.02 between cfl 0.15 and 1.0. The two agree within 1 %, the rule Tianhao stated before the runs.
 - **What it shows:** the two schemes agree as the step shrinks. It does not show that 7.79 is physically right, and says nothing about design A.
 - **Limits.** Main's limit is an extrapolation: at cfl 0.0375 main is still at 7.923, 1.7 % above the net flux. The net flux was not run at cfl 0.075 or 0.0375. One deck, one start, FP32, no settling. The hours are the same in all runs, but cloud mass is still rising, so this is not an equilibrium. Sihe and I checked the reasoning and the arithmetic; nobody besides Tianhao has rerun the model.
