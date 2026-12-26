@@ -20,7 +20,7 @@ This is the one text for part 2. It replaces the four stage notes as the thing t
 > **What Sihe has checked:** versions with the scale error only. This file and its scripts with the old rule as the provisional choice, at `25cdfe4a3833ee80b4541f5a660c2aaa94b1d749` ([section 12 of Sihe's note](https://github.com/cshsgy/snapy/blob/810fc254da014aca5cafe37d1d7413d2389140b1/notes/454-part2-check.md?plain=1#L79), cshsgy/snapy `810fc254da014aca5cafe37d1d7413d2389140b1`): agreed, with F6 closed as a stated miss. That was by reading and one rerun of `rule_k/tables_dl.py` on the records, without column runs. **Follow-up at `766000ce96bc8d8e121c0565c2ad3de735b07243`** ([section 12a](https://github.com/cshsgy/snapy/blob/810fc254da014aca5cafe37d1d7413d2389140b1/notes/454-part2-check.md?plain=1#L105)): F8 and F9 are closed. Sihe reran the kernel tests of the limit with the same results, and agrees with the build requirement, the condition on F6 and the short-cell counter. The heat record in `rule_k/leftover_heat/` was read, not recomputed. **At `0910954f50e2e5050a5729560431cb4c04a921b9`** ([section 12b](https://github.com/cshsgy/snapy/blob/810fc254da014aca5cafe37d1d7413d2389140b1/notes/454-part2-check.md?plain=1#L114)): agreed, nothing open. **Since then Sihe has suspended that agreement for the figures with a mean flow** until these corrected ones are rechecked ([section 12c](https://github.com/cshsgy/snapy/blob/db4a4a9f14cab7a5caebab1718d1d8ed76714251/notes/454-part2-check.md?plain=1#L121)). **The corrected equations, scripts and numbers of this version are not checked yet.** Not checked at all: the other source files outside this repository, beyond their checksums; B1c with the limit; clouds, several blocks, scheme 9, CUDA, FP32 and snapy itself; Tianhao's cloud masses.
 
 **Read this first**
-- **All results for A and B1c come from a private CPU column model.** Neither exists in snapy.
+- **All results for A and B1c come from a private CPU column model.** A also has an unscored prototype in snapy (section 9); B1c exists only in the model.
 - "Today" is snapy's own column solve at `b495250d46ffa780a8ea830daa4243a84991971e` (head of #454), with the #454 key on unless stated.
 - "The closure" is Sihe's `consistent-temperature` at cshsgy/snapy `27ee739dab9da0d711c320705b80c9af6f6faf0b`. The closure results apply to that commit only. A sample carries over to `bede14e9930a65ac6919b5128e00b9555191436a`, see [CARRYOVER-2026-12-25.md](CARRYOVER-2026-12-25.md).
 - "Gate" is the closure's speed limit, `consistent-temperature-umin`. "Peak" is the largest |T - 348 K| over all steps, "last" the value at the last step, both in the 32 layers around the contact.
@@ -35,7 +35,7 @@ This is the one text for part 2. It replaces the four stage notes as the thing t
 3. **Use gate 0 with A.** With the closure's default of 0.01 m/s, A and B1c fail some slow-wind cases.
 4. **Face values: the old rule, provisional; the final choice is Cheng's. A limit on the net flux goes with it** (section 2). The limit is a safeguard, but a required part of the design: with the old rule a gas fell short without it only over dry gas, with 8 columns and the filter, and then by at most 1.5e-11 of the density.
 5. **Know its main limitation:** a sharp, strong composition contact that crosses much of a layer in one step. There the peak errors are 5.1 and 5.3 K (section 6).
-6. Next step: a snapy build on CPU, tested as in section 8. **Cheng decides.**
+6. Next step: score the snapy prototype of A on CPU, tested as in section 8. **Cheng decides.**
 
 **Why A before B1c** (old rule for both)
 
@@ -92,6 +92,16 @@ dv_i     = (dm_i - v_i drho_i)/rho_i
 - **Reflecting wall:** S = 0, so F = F_n = G = 0. The wall pressure change is `dp - Z dv` at the bottom and `dp + Z dv` at the top.
 - **Driver-filled through-flow ends:** the explicit end flux is kept and no implicit transfer is added. The implicit change of H2, He and H2O sums to zero over the column to 4e-16 of what is exchanged. [computed: STAGE4]
 - Ends that let sound out are not derived.
+
+### Terms the equations above leave out
+
+These five points complete the equations. They were compared with the solve of the snapy prototype, [`vic_net_flux_impl.h`](https://github.com/jihenghu/snapy/blob/4b495bebc09824328a952bc94612458ce6423d08/src/implicit/vic_net_flux_impl.h) at jihenghu/snapy `4b495bebc09824328a952bc94612458ce6423d08`. Sihe has read that code against the tangential equations and the pressure row, and agrees. The column scripts carry no tangential momentum. In all five, rise, mean and the sums over faces leave the end faces out. [read]
+
+1. **Tangential momentum.** The tangential velocities travel with F like a gas: `M_t = v_t,f F` and `dm_t = L_t - rise(M_t - M_t^A)`. L_t is the explicit increment of tangential momentum, M_t^A its explicit transfer, both over dt, and rise is the upper face minus the lower, divided by dz. v_t,f is the explicit flux's own `M_t^A/A` where F keeps A's direction, and the donor cell's value on reversed and near-zero faces. H includes the full `|v|^2/2`. The pressure change becomes `dp = k (dE - w dm - sum v_t dm_t + |v|^2/2 drho) + T sum (R_n - k cv_n) drho_n`. v_t,f is held at its start-of-stage value, so v_t adds no unknown. This is a time-accuracy limitation at large steps, not a conservation one. Mass withheld by the limit keeps its donor cell's velocity and kinetic energy.
+2. **Driver-filled ends.** The explicit end flux is kept and no implicit transfer is added. The implicit change sees a wall there: the end cells get the same rows as at a reflecting wall, `dp - Z dv` at the bottom and `dp + Z dv` at the top. Without these rows a uniform 4 m/s flow at 27.5 s is rejected within four steps ([commit message](https://github.com/jihenghu/snapy/commit/27938be543f86ec93a37d7bd8a2ad41d5c6222d3)). The one-pass limit does not cut the end flux. Once a flow crosses more than one cell per step the limit cuts every inner face except the one next to the inflow end, and the outflow cell loses more than it receives, so one cell per step is the bound of the net-flux limit for flow through the ends. A limit that also counts the inflow is left to a later phase.
+3. **Potential-energy work.** W acts only on the density change beyond the explicit increment, `W[drho - L_rho]`. L_rho and L_E are the explicit increments of density and energy. The work of the explicit increment is already in L_E.
+4. **Energy offsets.** The solve uses energies without the internal-energy offsets, in the cells and in G_A. The offsets are carried by the gas transfers F_n and put back at the end.
+5. **Donor sides that do not settle.** The solve stops when the donor sides repeat an earlier set, or after 29 passes. It then keeps the last solution. Mass, each gas and energy still close, because each face has one transfer. Such solves are counted, and the count is to be reported with every run.
 
 ### Face values from the closure
 
@@ -736,7 +746,7 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 | K6 | the same, face heat made from the donor cell's state | no heat left by the limit, to 1e-13 | 1.8e-16 |
 | K7, control | the same, with a mass transfer 5 % larger than the sum of the gases | the mismatch comes out as it went in, to 1e-13 | 3.0e-16 |
 
-- **Counting short cells.** Only `two.py` can flag a short cell from which nothing leaves (`lim_negQ`, the largest shortage, not a number of cells), and only when its recorder is on. `netflux.py` and `bench.cpp` count the solves in which the limit acted, so they miss such a cell. The snapy build needs its own counter (L7).
+- **Counting short cells.** Only `two.py` can flag a short cell from which nothing leaves (`lim_negQ`, the largest shortage, not a number of cells), and only when its recorder is on. `netflux.py` and `bench.cpp` count the solves in which the limit acted, so they miss such a cell. The snapy prototype counts cells that are short before the vertical transfer; L7 still has to test that counter.
 - **Not covered:** the update of the cells is done by the script, with the formulas of the solve and zero gravity. No whole run is part of these tests.
 
 **Runs around the limit.** The limits of L3 to L9 are proposed. L9 is in the test order (below) and stays labelled proposed. Each case runs with the limit off and on; "before" is A with the old rule and the limit off.
@@ -771,7 +781,7 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 
 ## 9. Limits and what is untested
 
-- **No snapy build of A or B1c.** Every number for them is from the column model.
+- **A has an unscored prototype in snapy** at jihenghu/snapy [`4b495bebc09824328a952bc94612458ce6423d08`](https://github.com/jihenghu/snapy/tree/4b495bebc09824328a952bc94612458ce6423d08), off by default, CPU and FP64 only. **B1c exists only in the column model.** Every number here for A and B1c is from the column model.
 - **Smooth profiles with gate 0.** The closure affects the density error on smooth profiles (part 3), and gate 0 lets it act on more faces.
 - The filter with the closure's own code was run for growth and for contacts over dry gas only (sections 3 and 6). Not run: T3 on 8 columns; a case where #488's clamp acts; clouds and settling; CUDA and graph capture; FP32; the full matrix.
 - Upward wind in the drift and lasting-wind cases; ends that let sound out; 0.90/0.05 as a moving contact with the closure.
@@ -780,7 +790,7 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 - A face with exactly zero speed on both sides is not corrected, even with gate 0.
 - The closure results apply to `27ee739dab9da0d711c320705b80c9af6f6faf0b` only.
 - No proof covers gravity, the filter, the closure or a step in which the limit acts.
-- **The old rule is provisional.** Its known misses are in section 2. Not tested: clouds, snapy itself, several blocks, scheme 9, CUDA, FP32. With the limit on, neither smooth profiles nor the lasting wind make it act, so they say nothing about a step in which it does.
+- **The old rule is provisional.** Its known misses are in section 2. Not tested: clouds, scored runs in snapy itself, several blocks, scheme 9, CUDA, FP32. With the limit on, neither smooth profiles nor the lasting wind make it act, so they say nothing about a step in which it does.
 - **Measured under rule K only, and not carried over to the old rule:** the timing of a solve in which the limit acts; the failures of the former tests L1 and L2 and of L3 without the limit; the sizes 0.0071 K and 0.0012 K, not rerun with the corrected scripts; the shortage of a cell already short; Sihe's check of the limit at `3ebe3f587d7534c788f71eb0987160950b5fbadb`.
 - **A whole run in one column that goes short without the limit** is still missing. The kernel tests do not replace it.
 - **Peak errors of 5.1 and 5.3 K** at strong contacts and large steps: section 6, "A known limitation". What the density term does elsewhere is not tested.
