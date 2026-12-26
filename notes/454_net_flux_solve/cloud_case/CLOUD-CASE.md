@@ -98,7 +98,7 @@ Nothing here is agreed except where the source says so. **The proposed limits we
 | **Cloud mass at a 1200 s step,** mean over hours 96-120 (the five records of A1, "Measure") | within **2 %** of the same build's own small-step reference over the same hours: \|C(1200 s)/C_ref - 1\| <= 0.02. **1200 s decides.** 600, 300 and 150 s are reported, not scored | **2 % at 1200 s: fixed** (Xi, 1798305384.806739; Tianhao, 1798305436.450429). Chosen after the unscored pilots were seen. **Hours 96-120: confirmed by Xi** (1798307186.410889), see below |
 | Seeds | 1, 2 and 3, each against its own reference. A build passes only if all three are within 2 % | fixed (same posts) |
 | The case can decide | main must be outside 2 % on all three seeds; otherwise the case is dropped, see below | fixed (same posts) |
-| Builds at the smallest step | A4, item 5 | fixed (same posts). Met: 0.12-0.16 % (A9) |
+| Builds at the smallest step | A4, item 5 | fixed (same posts). Met: 0.11-0.16 % (A9) |
 | Mean temperature of each level | no limit: **reported, not scored,** see below | proposed |
 | Reference | criterion in A4, item 3 | proposed |
 | Vapour plus cloud plus exports, each condensable | closes to 1e-13 relative per step | sourced: K2, R line 42. Main meets it here (A8) |
@@ -159,7 +159,7 @@ All pilots, including the ones that failed to start. Main only, CPU, one thread,
 What the pilots show, on main only:
 
 1. **Cloud mass grows with the step, as in #496, but much less.** In pilot 1 it is 6.7 % higher at 1200 s than at 18.75 s. For seeds 2 and 3 it is 3.2 % and 4.1 % higher at 1200 s than at 150 s, for the stronger wind 5.9 %. In #496 the growth from CFL 0.15 to 1.0 is 35 %. **The case is therefore only weakly sensitive.** A cloud-mass limit of several percent would let main pass.
-2. **It settles as the step falls.** Each halving in pilot 1 changes the cloud mass by 3.32, 1.59, 0.75, 0.51, 0.28 and 0.13 %. For seed 1 the criterion of A4 is first met at 18.75 s. In Tianhao's runs of main (1798305920.276039) it is already met at 37.5 s for seeds 2 and 3: from 300 s down, the halvings change the cloud mass by 0.51, 0.35, 0.20 and 0.10 % for seed 2, and by 0.63, 0.45, 0.22 and 0.12 % for seed 3. I computed these from the rounded values in that post; the pilots here stop at 150 s for these seeds.
+2. **It settles as the step falls.** Each halving in pilot 1 changes the cloud mass by 3.32, 1.59, 0.75, 0.51, 0.28 and 0.13 %. For seed 1 the criterion of A4 is first met at 18.75 s. In Tianhao's runs of main (1798305920.276039) it is already met at 37.5 s for seeds 2 and 3: from 300 s down, the halvings change the cloud mass by 0.51, 0.36, 0.20 and 0.10 % for seed 2, and by 0.64, 0.44, 0.24 and 0.11 % for seed 3. These four-step series are Tianhao's, from the unrounded output (1798312766.842929), and agree with the rounded masses in the first post; the pilots here stop at 150 s for these seeds.
 3. **The donor-cell flux of #496 is there.** In pilot 4, `|M| dy / 2` for vapour through the face at 189 km, just above the cloud base, averages 1.4e-6, 2.0e-6, 2.5e-6 and 3.8e-6 kg/m2/s at 150, 300, 600 and 1200 s (third Runge-Kutta stage, 48 h, my own diagnostic). It grows more slowly than the step, so it does not vanish quickly at small steps. That this flux causes the extra cloud here is a hypothesis: only a run that changes the species transfer can test it. Tianhao's runs do change it, and the extra cloud goes away (A9). That fits the hypothesis but does not prove it.
 4. **Round-off noise does not matter:** the mean cloud changes by less than 1e-10 relative.
 5. **Layer thickness matters more than the step.** At 300 s, 200 layers give 3.112 against 3.774 with 100 layers, 18 % less. The growth with the step falls to 1.1 % (1200 against 300 s; 5.0 % with 100 layers). A donor-cell flux would behave this way. The reference is therefore valid only for the same grid.
@@ -291,7 +291,7 @@ Both are below 1e-13.
 
 ## A9. Scored runs by Tianhao
 
-**These are Tianhao's runs, not mine, and I did not rerun them.** Sources: 1798307084.001849 and its details file for the test build; 1798305920.276039 for main. I only recomputed the percentages from the posted masses.
+**These are Tianhao's runs, not mine, and I did not rerun them.** Sources: 1798307084.001849 and its details file for the test build; 1798305920.276039 for main. I only recomputed percentages from the posted, rounded masses. Values marked as unrounded are from Tianhao's saved output (1798312766.842929); I did not recompute those, only checked that the posted masses allow them.
 
 **Outcome at 1200 s, hours 96-120, limit 2 %:**
 
@@ -301,7 +301,7 @@ Both are below 1e-13.
 | 2 | +3.85 %, fails | -1.10 %, passes |
 | 3 | +4.89 %, fails | -1.43 %, passes |
 
-Main fails on all three seeds and v2 passes on all three. **The case stays in.** At 18.75 s the two builds differ by 0.12-0.16 %, against the limit of 1 % (A4, item 5).
+Main fails on all three seeds and v2 passes on all three. **The case stays in.** At 18.75 s the two builds differ by 0.11-0.16 % (Tianhao, unrounded output), against the limit of 1 % (A4, item 5).
 
 **All steps.** Cloud mass is in kg/m2, mean over hours 96-120. Each percentage is relative to the same build's own 18.75 s run with the same seed. Only 1200 s is scored.
 
@@ -331,25 +331,26 @@ Main fails on all three seeds and v2 passes on all three. **The case stays in.**
 
 The masses are rounded to 0.001 kg/m2. Every v2 percentage recomputed from them agrees within that rounding; the largest difference is 0.01 points. For v2, every halving from 600 s down changes the cloud by less than 0.4 %, so its reference has settled.
 
-**Two further checks for v2,** from Tianhao's masses:
+**Two further checks for v2,** from Tianhao's unrounded output (1798312766.842929):
 
 | Check, as defined in A4 | Steps | v2 | Outcome |
 |---|---|---|---|
-| Settled reference (item 3, proposed): "two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first" | the five halvings from 600 to 18.75 s | largest change 0.33, 0.27 and 0.35 % for seeds 1, 2 and 3, each from 600 to 300 s; the next halving changes it by 0.14, 0.10 and 0.14 % | met on every seed, first at 150 s |
-| Builds at the smallest step (item 5, fixed): "within 1 % at 18.75 s on every seed" | 18.75 s only | below main by 0.16, 0.10 and 0.14 %, recomputed relative to main; Tianhao posted 0.12-0.16 % | met on every seed |
+| Settled reference (item 3, proposed): "two halvings in a row change the cloud mass by less than 0.5 % each, and the second changes it by no more than the first" | the five halvings from 600 to 18.75 s | largest change 0.32, 0.26 and 0.34 % for seeds 1, 2 and 3, each from 600 to 300 s; the next halving changes it by 0.15, 0.12 and 0.15 % | met on every seed, first at 150 s |
+| Builds at the smallest step (item 5, fixed): "within 1 % at 18.75 s on every seed" | 18.75 s only | below main by 0.16, 0.11 and 0.14 % for seeds 1, 2 and 3 | met on every seed |
 
-The halving from 1200 to 600 s changes v2's cloud by 0.62-0.81 %, more than 0.5 %; the first check does not need it. Rounding of the masses explains 0.10 against the posted 0.12: for seed 2 it allows 0.08-0.12 %.
+The halving from 1200 to 600 s changes v2's cloud by 0.61-0.82 %, more than 0.5 %; the first check does not need it.
 
 **Reported, not scored:**
 
 - **Temperature by level, 1200 s against 18.75 s:** v2 is at most 0.02 K colder, in the top layer. Main is up to 0.08 K colder, at 188 km. At 18.75 s the builds differ by at most 0.002 K.
 - **Other hours:** v2 is at -0.56 to -1.03 % over hours 72-96 and -0.73 to -1.25 % over 78-102. Main is at +1.55 to +4.84 % and +1.84 to +4.66 %; the lowest value in each range is seed 2, which would pass.
-- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone. **In this sample v2 does not meet the draft row "One transfer per face" of A5.** That row is not part of the cloud-mass score. Jiheng proposes to keep the row unchanged for design A. Tianhao has no objection (1798310856.099559). It is still a proposal, open to objections until plan version 2 on Wednesday 2026-12-30.
+- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone. Tianhao's definition (1798312766.842929): "The 20-step sample (seed 1, 1200 s) takes the last Runge-Kutta stage of step 20 and counts, for each species, the inner x1 faces where the species' final flux has the opposite sign to the final total mass flux (dry gas, vapour and cloud), both after the column solve; fluxes below 1e-12 of that species' largest flux in the sample are left out." **In this sample v2 does not meet the draft row "One transfer per face" of A5.** That row is not part of the cloud-mass score. Jiheng proposes to keep the row unchanged for design A. Tianhao has no objection (1798310856.099559). It is still a proposal, open to objections until plan version 2 on Wednesday 2026-12-30.
 - **Why v2 misses it** (Tianhao's runs and counts, 1798310856.099559; not recomputed here):
   - The 3 cloud faces left in the 20-step sample all come from v2's fallback to main's transfer.
   - Full run, seed 1 at 1200 s, 120 h: 14,624 cloud faces oppose the total mass flux, and the fallback explains all of them. One count is one face in one stage of one step.
   - For vapour the fallback was never used.
-  - **Keep the counts apart.** 14,624 counts cloud flux against the *total mass flux*, added up over a whole run. It is not a count of two *species* transfers opposing each other, which is what the row in A5 is about. It must also not be compared with, or added to, the 3 faces of the 20-step sample.
+  - **Same definition, different extent.** Both numbers count cloud flux against the *total mass flux*: the 3 for one stage, the 14,624 for all 1,080 stages of the run. The 3 are very likely part of the 14,624, so do not add them. Neither number counts opposing *species* transfers directly; each is a lower limit for the row in A5.
+  - **Limits of the two counts** (Tianhao, 1798312766.842929; not recomputed here): Tianhao recounted the 3 from saved fluxes. The 14,624 was only read from saved output, because the raw log had been removed. For the same reason it is not confirmed that the 3 are among the 14,624. The cutoff for small fluxes also differs: for the 14,624 it is relative to the largest flux of the whole run, not of the sample.
   - The full-run count was made on seed 1 only. It says nothing about seeds 2 and 3.
 - **Water** closes to 4.9e-14.
 - **Switch off:** all 6,489 recorded values equal main's (seed 1, 1200 s).
