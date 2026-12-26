@@ -1,0 +1,78 @@
+final states bitwise equal to saved: 90 of 90 largest difference 0
+27ee739d vs bede14e9, key and closure off: whole history equal 30 of 30 largest diff 0.0 steps 648
+== L1 key off: n=90 peak>1.1: 0 peak>1: 0 last>1.1: 0 last>1: 0 both below floor: 0 A peak below floor: 2 peak not last step A/today: 35/6
+  peak 0.6603 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 2.8156e-06 at 20, of 20; last 0.6603
+  peak 0.6471 P2 V=-0.005 dz=2000 vapour; A peak 1.7952e-06 at step 20, today 2.7743e-06 at 20, of 20; last 0.6471
+  peak 0.6343 P1 V=-0.1 dz=2000 vapour; A peak 3.6540e-05 at step 20, today 5.7610e-05 at 20, of 20; last 0.6343
+  peak 0.6176 P2 V=-0.1 dz=2000 vapour; A peak 3.5250e-05 at step 20, today 5.7076e-05 at 20, of 20; last 0.6176
+  last 0.6603 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 2.8156e-06 at 20, of 20; last 0.6603
+  by density 0.5789 P1 V=-0.005 dz=1000 density; A peak 7.1878e-08 at step 20, today 1.2417e-07 at 20, of 20; last 0.5789
+  by vapour 0.6603 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 2.8156e-06 at 20, of 20; last 0.6603
+  by temperature 0.1239 P1 V=-40 dz=125 temperature; A peak 1.6080e-03 at step 29, today 1.2980e-02 at 64, of 64; last 0.0946
+  same-step ratio, exploratory: 1.5122 at step 1 ['P2', '-40', '768'] vapour count>1.1 10
+    1.512 step 1/64 ['P2', '-40', '768'] vapour
+    1.512 step 1/64 ['P1', '-40', '768'] vapour
+    1.476 step 1/64 ['P1', '-40', '768'] density
+    1.462 step 1/32 ['P1', '-40', '384'] vapour
+    1.459 step 1/32 ['P2', '-40', '384'] vapour
+    1.455 step 1/64 ['P2', '-40', '768'] density
+    1.343 step 1/32 ['P1', '-40', '384'] density
+    1.304 step 1/32 ['P2', '-40', '384'] density
+    1.295 step 1/16 ['P1', '-40', '192'] vapour
+    1.271 step 1/16 ['P2', '-40', '192'] vapour
+== L1 key on: n=90 peak>1.1: 0 peak>1: 1 last>1.1: 0 last>1: 1 both below floor: 0 A peak below floor: 2 peak not last step A/today: 35/6
+  peak 1.0342 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 1.7978e-06 at 20, of 20; last 1.0342
+  peak 0.9927 P2 V=-0.005 dz=2000 vapour; A peak 1.7952e-06 at step 20, today 1.8083e-06 at 20, of 20; last 0.9927
+  peak 0.9898 P1 V=-0.1 dz=2000 vapour; A peak 3.6540e-05 at step 20, today 3.6918e-05 at 20, of 20; last 0.9898
+  peak 0.9520 P2 V=-0.1 dz=2000 vapour; A peak 3.5250e-05 at step 20, today 3.7028e-05 at 20, of 20; last 0.9520
+  last 1.0342 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 1.7978e-06 at 20, of 20; last 1.0342
+  by density 0.5885 P1 V=-0.005 dz=1000 density; A peak 7.1878e-08 at step 20, today 1.2215e-07 at 20, of 20; last 0.5885
+  by vapour 1.0342 P1 V=-0.005 dz=2000 vapour; A peak 1.8592e-06 at step 20, today 1.7978e-06 at 20, of 20; last 1.0342
+  by temperature 0.1235 P1 V=-40 dz=125 temperature; A peak 1.6080e-03 at step 29, today 1.3016e-02 at 64, of 64; last 0.0943
+  same-step ratio, exploratory: 1.5155 at step 1 ['P2', '-40', '768'] vapour count>1.1 10
+    1.516 step 1/64 ['P2', '-40', '768'] vapour
+    1.515 step 1/64 ['P1', '-40', '768'] vapour
+    1.476 step 1/64 ['P1', '-40', '768'] density
+    1.468 step 1/32 ['P1', '-40', '384'] vapour
+    1.465 step 1/32 ['P2', '-40', '384'] vapour
+    1.455 step 1/64 ['P2', '-40', '768'] density
+    1.343 step 1/32 ['P1', '-40', '384'] density
+    1.304 step 1/32 ['P2', '-40', '384'] density
+    1.298 step 1/16 ['P1', '-40', '192'] vapour
+    1.271 step 1/16 ['P2', '-40', '192'] vapour
+== Li key off: n=90 peak>1.1: 0 peak>1: 0 last>1.1: 0 last>1: 0 both below floor: 0 A peak below floor: 0 peak not last step A/today: 35/2
+  peak 0.6148 P2 V=-40 dz=2000 vapour; A peak 7.0539e-04 at step 4, today 1.1473e-03 at 4, of 4; last 0.6148
+  peak 0.6090 P1 V=-40 dz=2000 vapour; A peak 7.2821e-04 at step 4, today 1.1957e-03 at 4, of 4; last 0.6090
+  peak 0.5732 P1 V=-0.1 dz=2000 vapour; A peak 2.2188e-04 at step 20, today 3.8712e-04 at 20, of 20; last 0.5732
+  peak 0.5628 P2 V=-0.1 dz=2000 vapour; A peak 2.1832e-04 at step 20, today 3.8795e-04 at 20, of 20; last 0.5628
+  last 0.6148 P2 V=-40 dz=2000 vapour; A peak 7.0539e-04 at step 4, today 1.1473e-03 at 4, of 4; last 0.6148
+  by density 0.4253 P1 V=-0.005 dz=1000 density; A peak 5.5888e-07 at step 20, today 1.3140e-06 at 20, of 20; last 0.4253
+  by vapour 0.6148 P2 V=-40 dz=2000 vapour; A peak 7.0539e-04 at step 4, today 1.1473e-03 at 4, of 4; last 0.6148
+  by temperature 0.0835 P1 V=-40 dz=125 temperature; A peak 6.6751e-03 at step 15, today 7.9977e-02 at 64, of 64; last 0.0299
+  same-step ratio, exploratory: 1.4324 at step 1 ['P1', '-40', '768'] density count>1.1 8
+    1.432 step 1/64 ['P1', '-40', '768'] density
+    1.408 step 1/64 ['P2', '-40', '768'] density
+    1.395 step 1/64 ['P1', '-40', '768'] vapour
+    1.387 step 1/64 ['P2', '-40', '768'] vapour
+    1.269 step 1/32 ['P1', '-40', '384'] vapour
+    1.256 step 1/32 ['P1', '-40', '384'] density
+    1.256 step 1/32 ['P2', '-40', '384'] vapour
+    1.222 step 1/32 ['P2', '-40', '384'] density
+== Li key on: n=90 peak>1.1: 0 peak>1: 0 last>1.1: 0 last>1: 0 both below floor: 0 A peak below floor: 0 peak not last step A/today: 35/4
+  peak 0.9236 P1 V=-0.1 dz=2000 vapour; A peak 2.2188e-04 at step 20, today 2.4024e-04 at 20, of 20; last 0.9236
+  peak 0.9181 P1 V=-0.005 dz=2000 vapour; A peak 1.1250e-05 at step 20, today 1.2255e-05 at 20, of 20; last 0.9181
+  peak 0.8884 P2 V=-0.1 dz=2000 vapour; A peak 2.1832e-04 at step 20, today 2.4574e-04 at 20, of 20; last 0.8884
+  peak 0.8672 P2 V=-0.005 dz=2000 vapour; A peak 1.0909e-05 at step 20, today 1.2580e-05 at 20, of 20; last 0.8672
+  last 0.9236 P1 V=-0.1 dz=2000 vapour; A peak 2.2188e-04 at step 20, today 2.4024e-04 at 20, of 20; last 0.9236
+  by density 0.4898 P1 V=-0.005 dz=1000 density; A peak 5.5888e-07 at step 20, today 1.1411e-06 at 20, of 20; last 0.4898
+  by vapour 0.9236 P1 V=-0.1 dz=2000 vapour; A peak 2.2188e-04 at step 20, today 2.4024e-04 at 20, of 20; last 0.9236
+  by temperature 0.0834 P1 V=-40 dz=125 temperature; A peak 6.6751e-03 at step 15, today 8.0043e-02 at 64, of 64; last 0.0299
+  same-step ratio, exploratory: 1.4324 at step 1 ['P1', '-40', '768'] density count>1.1 8
+    1.432 step 1/64 ['P1', '-40', '768'] density
+    1.408 step 1/64 ['P2', '-40', '768'] density
+    1.395 step 1/64 ['P1', '-40', '768'] vapour
+    1.387 step 1/64 ['P2', '-40', '768'] vapour
+    1.269 step 1/32 ['P1', '-40', '384'] vapour
+    1.256 step 1/32 ['P2', '-40', '384'] vapour
+    1.256 step 1/32 ['P1', '-40', '384'] density
+    1.222 step 1/32 ['P2', '-40', '384'] density

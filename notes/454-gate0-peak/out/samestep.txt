@@ -1,0 +1,24 @@
+== key off: 10 of 90 series above 1.1 at some step; largest 1.5122; winds ['-40']; layers [125, 250, 500] m; quantities ['density', 'vapour']; largest peak ratio of these series 0.3506
+   latest as a fraction of the run: step 17 of 64; latest step number: 17
+  P1 V=-40 dz=125 density: largest 1.4757 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8 of 64; peak ratio 0.2315
+  P1 V=-40 dz=125 vapour: largest 1.5121 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 of 64; peak ratio 0.3506
+  P1 V=-40 dz=250 density: largest 1.3425 at step 1; above 1.1 at steps 1,2,3 of 32; peak ratio 0.2193
+  P1 V=-40 dz=250 vapour: largest 1.4624 at step 1; above 1.1 at steps 1,2,3,4,5,6,7 of 32; peak ratio 0.3283
+  P1 V=-40 dz=500 vapour: largest 1.2954 at step 1; above 1.1 at steps 1,2 of 16; peak ratio 0.2948
+  P2 V=-40 dz=125 density: largest 1.4548 at step 1; above 1.1 at steps 1,2,3,4,5,6,7 of 64; peak ratio 0.2214
+  P2 V=-40 dz=125 vapour: largest 1.5122 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 of 64; peak ratio 0.3404
+  P2 V=-40 dz=250 density: largest 1.3036 at step 1; above 1.1 at steps 1,2 of 32; peak ratio 0.2095
+  P2 V=-40 dz=250 vapour: largest 1.4591 at step 1; above 1.1 at steps 1,2,3,4,5,6 of 32; peak ratio 0.3184
+  P2 V=-40 dz=500 vapour: largest 1.2706 at step 1; above 1.1 at steps 1,2 of 16; peak ratio 0.2858
+== key on: 10 of 90 series above 1.1 at some step; largest 1.5155; winds ['-40']; layers [125, 250, 500] m; quantities ['density', 'vapour']; largest peak ratio of these series 0.3514
+   latest as a fraction of the run: step 17 of 64; latest step number: 17
+  P1 V=-40 dz=125 density: largest 1.4757 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8 of 64; peak ratio 0.2315
+  P1 V=-40 dz=125 vapour: largest 1.5154 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 of 64; peak ratio 0.3514
+  P1 V=-40 dz=250 density: largest 1.3425 at step 1; above 1.1 at steps 1,2,3 of 32; peak ratio 0.2194
+  P1 V=-40 dz=250 vapour: largest 1.4684 at step 1; above 1.1 at steps 1,2,3,4,5,6,7 of 32; peak ratio 0.3297
+  P1 V=-40 dz=500 vapour: largest 1.2978 at step 1; above 1.1 at steps 1,2 of 16; peak ratio 0.2966
+  P2 V=-40 dz=125 density: largest 1.4548 at step 1; above 1.1 at steps 1,2,3,4,5,6,7 of 64; peak ratio 0.2214
+  P2 V=-40 dz=125 vapour: largest 1.5155 at step 1; above 1.1 at steps 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 of 64; peak ratio 0.3412
+  P2 V=-40 dz=250 density: largest 1.3036 at step 1; above 1.1 at steps 1,2 of 32; peak ratio 0.2096
+  P2 V=-40 dz=250 vapour: largest 1.4647 at step 1; above 1.1 at steps 1,2,3,4,5,6 of 32; peak ratio 0.3197
+  P2 V=-40 dz=500 vapour: largest 1.2705 at step 1; above 1.1 at steps 1,2 of 16; peak ratio 0.2874
