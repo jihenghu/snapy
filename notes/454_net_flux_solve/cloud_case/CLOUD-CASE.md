@@ -344,7 +344,13 @@ The halving from 1200 to 600 s changes v2's cloud by 0.62-0.81 %, more than 0.5 
 
 - **Temperature by level, 1200 s against 18.75 s:** v2 is at most 0.02 K colder, in the top layer. Main is up to 0.08 K colder, at 188 km. At 18.75 s the builds differ by at most 0.002 K.
 - **Other hours:** v2 is at -0.56 to -1.03 % over hours 72-96 and -0.73 to -1.25 % over 78-102. Main is at +1.55 to +4.84 % and +1.84 to +4.66 %; the lowest value in each range is seed 2, which would pass.
-- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone. **In this sample v2 does not meet the draft row "One transfer per face" of A5.** That row is not part of the cloud-mass score. Keeping it unchanged for design A is Jiheng's proposal and is not yet agreed.
+- **Opposing transfers,** sampled once, after 20 steps: with the switch on, the faces where the vapour flux opposes the total mass flux drop from 8 to 0. For cloud they drop from 17 to 3, so not all are gone. **In this sample v2 does not meet the draft row "One transfer per face" of A5.** That row is not part of the cloud-mass score. Jiheng proposes to keep the row unchanged for design A. Tianhao has no objection (1798310856.099559). It is still a proposal, open to objections until plan version 2 on Wednesday 2026-12-30.
+- **Why v2 misses it** (Tianhao's runs and counts, 1798310856.099559; not recomputed here):
+  - The 3 cloud faces left in the 20-step sample all come from v2's fallback to main's transfer.
+  - Full run, seed 1 at 1200 s, 120 h: 14,624 cloud faces oppose the total mass flux, and the fallback explains all of them. One count is one face in one stage of one step.
+  - For vapour the fallback was never used.
+  - **Keep the counts apart.** 14,624 counts cloud flux against the *total mass flux*, added up over a whole run. It is not a count of two *species* transfers opposing each other, which is what the row in A5 is about. It must also not be compared with, or added to, the 3 faces of the 20-step sample.
+  - The full-run count was made on seed 1 only. It says nothing about seeds 2 and 3.
 - **Water** closes to 4.9e-14.
 - **Switch off:** all 6,489 recorded values equal main's (seed 1, 1200 s).
 
@@ -360,7 +366,7 @@ SNAPY_VIC_NET=1 python cloud_strip.py cloud_strip.yaml --dt DT --hours 120 --see
 - It shows nothing about #496's own case or about design A. Design A must pass the same target on its own, and v2's pass does not count for it.
 - That main's extra cloud comes from the donor-cell flux is still a hypothesis.
 - Why v2 has slightly *less* cloud at large steps is not known.
-- How often the patch falls back to main's transfer near empty cells was not measured.
+- The use of the patch's fallback to main's transfer near empty cells was counted on seed 1 at 1200 s only (above). For seeds 2 and 3 and for the other steps it was not measured.
 - The patch is Tianhao's own. This is a test of it on a new deck, not an outside check of the patch.
 
 # Part B. Sihe's decks against the refusal list
