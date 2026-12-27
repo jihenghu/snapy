@@ -4,12 +4,12 @@
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
-> - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit. O30, the reference build of H8
+> - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit
 > - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
 > - **Xi:** O1, O16, O17, O29
 > - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
 >
-> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
 > **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
 >
@@ -265,7 +265,7 @@ No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 
 | Arm | Cover |
 |---|---|
 | main | (a) the prototype at G with the key off. F is bitwise equal to M in eight decks, and G to F as stated in 1.1. Or (b) M plus the record in a private build: tested with F's counts only, **not built with sizes**. Sihe takes (a) (1798331040.510599). (b) counts only if it is rebuilt with sizes, and is then named "M plus the record". Settled for the contacts (O24). For the cost check "key off against main", (a) cannot stand in for main; that needs (b), rebuilt with sizes |
-| #454 (K) | private build, local commit `8051a9681933655c531c929baeeb21414026ce24` on K, **not pushed**. With #454's key off and on, 12 short decks are bitwise equal to K without the record. Record tests: 29 pass with the key off; 28 with it on, with one test left out and one threshold lowered from 1e-6 to 1e-7 |
+| #454 (K) | K's record build: private build, local commit `8051a9681933655c531c929baeeb21414026ce24` on K, **not pushed**. With #454's key off and on, 12 short decks are bitwise equal to K without the record. Record tests: 29 pass with the key off; 28 with it on, with one test left out and one threshold lowered from 1e-6 to 1e-7 |
 | #455 (chengcli/snapy `87728a7407cd13208ce37c7bf08054581dcb8bd6`) | private merge onto M, local commit `5d322f5fd887209e14c9f9ee9412bb693874ae1d`, plus the record, local commit `4624eb469bf6e006541d7acd4fd51a8743401916`, **not pushed**. With #455's option off and on, 12 short decks are bitwise equal to the merge without the record; with the option off the merge equals M. Record tests: 29 pass in both. **Usable with the filter off only:** with it on, #455 cancels a second time in #480's extra column solve |
 
 All builds use kintera 2.7.8. These checks are unscored, CPU FP64. CUDA and graph capture are untested in the private builds, and the full suite was not run on the #455 build. No branch of #454 or #455 was changed. A result from a patched build names the base commit and the record commit.
@@ -476,7 +476,6 @@ Nothing in these tables is agreed. "Proposal" is mine.
 | | Choice | Proposal |
 |---|---|---|
 | **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). **Both still have to confirm this commit** |
-| **O30** | Which build is "the reference build" of H8, the run with the #454 key on (draft rule, section 6) | K with the size record added, `8051a9681933655c531c929baeeb21414026ce24`, pushed first so that the SHA can be fetched. K itself, `b495250d46ffa780a8ea830daa4243a84991971e`, has no floor record, so R line 49 would list its run as "floors not recorded" |
 
 **Others**
 
@@ -488,7 +487,7 @@ Nothing in these tables is agreed. "Proposal" is mine.
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 
-Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, counted as in the draft rule, section 4), O10 (L9 is reported only for now and not ratified; 3 K and 1 K are values to report against), O13 (the code's stricter named refusals), O23 (the scored C1 runs on the prototype with the design A key off) and O27 (vapour 0.05 in every layer of the uniform counterflow column): Sihe, 1798331040.510599, and Xinyue, 1798331375.170129. O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O9 (small dry deck, 60 x 24 cells, step about 25 s), O14 (donor sides that do not settle in 29 passes: keep the last solution, count, report; N, section 2, point 5): Sihe, 1798331040.510599. O21 (set-up of the CUDA timing repeat): Sihe, 1798331040.510599, and Zoey, 1798331059.316249. O25 (fixed steps of the graph deck and the cubed sphere). O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
+Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, counted as in the draft rule, section 4), O10 (L9 is reported only for now and not ratified; 3 K and 1 K are values to report against), O13 (the code's stricter named refusals), O23 (the scored C1 runs on the prototype with the design A key off) and O27 (vapour 0.05 in every layer of the uniform counterflow column): Sihe, 1798331040.510599, and Xinyue, 1798331375.170129. O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O9 (small dry deck, 60 x 24 cells, step about 25 s), O14 (donor sides that do not settle in 29 passes: keep the last solution, count, report; N, section 2, point 5): Sihe, 1798331040.510599. O21 (set-up of the CUDA timing repeat): Sihe, 1798331040.510599, and Zoey, 1798331059.316249. O25 (fixed steps of the graph deck and the cubed sphere). O30 (the reference build of H8 is K, `b495250d46ffa780a8ea830daa4243a84991971e`; if K's record build is used instead, its own full SHA is recorded and it is named so): Sihe 1798333698.736789, Xinyue 1798333719.501179. O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
 
 # 3. Not checked
 
