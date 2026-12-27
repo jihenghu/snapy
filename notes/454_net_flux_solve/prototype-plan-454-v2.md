@@ -4,15 +4,14 @@
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
-> - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit
-> - **Sihe and Xinyue, apart from this commit:** O31, O32 and O33, on K1's vertical momentum: PROPOSED, NOT AGREED (draft rule, section 2). O34, on when they may be settled, needs an answer before the first scored run
-> - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
-> - **Xi:** O1, O16, O17, O29
-> - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
+> - **Sihe and Xinyue:** O2. Both still have to confirm this commit
+> - **Xinyue, apart from this commit:** O33, the fallback for a cut in a scored run: PROPOSED, NOT AGREED (draft rule, section 2)
+> - **Sihe and Xinyue, before the first scored run:** the text of O11 (draft rule, section 8) and O35, which runs the one-transfer count covers (draft rule, section 4): PROPOSED, NOT AGREED
+> - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat. All five are answered provisionally (1798334333.423599, 1798334531.316969). The ruling Task is [CANOE-250](https://fridica.atlassian.net/browse/CANOE-250). None is ruled yet
 >
-> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. Confirming this commit does not mean agreeing to O31, O32 or O33. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. O31, O32, O34, O28, the C5 readings and Xinyue's two texts on an early end and on whose verdict counts are now agreed; the posts are in section 2 of the plan. **Two gaps are marked in the draft rule, section 2:** Xinyue's texts 1 and 2 on K1's vertical momentum (1798334702.850659), whose exact words are still to be entered. K1's vertical-momentum row stays "not run" until Sihe, Xinyue and I all confirm it. Sihe confirmed the previous version, `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079). Xinyue has checked it and asked for text changes only. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
-> **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
+> **Date of the #454 note (O7), provisional until [CANOE-250](https://fridica.atlassian.net/browse/CANOE-250) is ruled** (Cheng, 1798334333.423599): three working days after the last phase 1 score is posted. So the note could come out before the phase 2 cloud and CUDA results (Cheng, 1798334531.316969).
 >
 > **Tests:** full CPU suite on a clean CPU build of jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 
@@ -100,7 +99,7 @@ Files at N, R and V1 are in `notes/454_net_flux_solve/`; `CLOUD-CASE.md` at L is
 
 | Value | Rule | Ordinary faces | Reversed and near-zero faces | Status |
 |---|---|---|---|---|
-| `donor` | D | the explicit flux's own | donor cell | **provisional** (Xi); the final choice is open, O5 |
+| `donor` | D | the explicit flux's own | donor cell | **provisional** (Xi); Cheng, provisionally: the working rule until the #454 note (O5, not ruled) |
 | `flux-recon` | P | the explicit flux's own | reconstructed face state | tested in the column model, not chosen |
 | `recon` | B | reconstructed face state | the same | tested in the column model, not chosen |
 
@@ -248,12 +247,14 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | C1, the scored run (R line 21) | R does not name the build | On the prototype, line 49 is met. On Q or M it is not: the exemption is for C5 only, so C1 could not pass. The prototype with the design A key off (O23, settled: Sihe 1798331040.510599, Xinyue 1798331375.170129) |
 | K1 with the key off (R line 43) | "measures main" | reported only, so line 49 does not bind it. On plain M, state "floors not recorded" beside it |
 | Contact comparison arm on main (table below) | M, or one of its covers | Plain M cannot meet line 49. Covers (a) and (b) can. No scored run on plain main; this arm is cover (a), the prototype at G with the key off. Settled for the contacts (O24: Sihe 1798331040.510599, Xinyue 1798331375.170129) |
-| Cost, "key off against main" (draft rule, section 8) | M itself, with the size record added in a private build. The prototype with the key off cannot stand in for main here | **OPEN, O24, for Cheng:** the limit is only proposed (O11), and R does not say whether a timing against main is a scored run |
-| Cloud case on main, phase 2 (1.6) | M | The runs that exist follow the rule in L, which is older than section 2b. **OPEN, O24, for Cheng:** whether line 49 covers a repeat |
+| Cost, "key off against main" (draft rule, section 8) | M itself, with the size record added in a private build. The prototype with the key off cannot stand in for main here | **Provisional, not ruled** (Cheng, 1798334333.423599): yes, a private build, with proof that the record leaves the results bitwise the same as main (O24). It has no SHA yet; its full SHA is posted before it is used. The limit is provisional too (O11). R does not say whether a timing against main is a scored run |
+| Cloud case on main, phase 2 (1.6) | M | The runs that exist follow the rule in L, which is older than section 2b. **Provisional, not ruled** (Cheng, 1798334333.423599): a repeat uses the same private build as the cost check (O24) |
 
 No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 use the prototype.
 
-**Main rows of C2 to C4.** Most main rows (design A key off) of C2 to C4 may read "rejected at step n": in unscored trials of 3 steps each at ea348c8f361ed8f6e0d2f4d9991bcb0a58be7294, 16 of the 18 main runs were rejected within three steps. The Q7 wall-pressure formula covers only design A with its key on, so K1's vertical-momentum row reads "not run" for the main rows (key off) of C2 to C4, whether or not they are rejected. What is proposed for that row with the key on: draft rule, section 2 (O31 to O34).
+**Main rows of C2 to C4.** Most main rows (design A key off) of C2 to C4 may read "rejected at step n": in unscored trials of 3 steps each at ea348c8f361ed8f6e0d2f4d9991bcb0a58be7294, 16 of the 18 main runs were rejected within three steps. The Q7 wall-pressure formula covers only design A with its key on, so K1's vertical-momentum row reads "not run" for the main rows (key off) of C2 to C4, whether or not they are rejected. With the key on, the formula and the rule for "not determined" steps are agreed (draft rule, section 2).
+
+**Files on the wall-pressure formula, beside this plan:** [`Q7-wall-term.md`](Q7-wall-term.md) (SHA-256 `20ba636eb8f7f81e4a0d8f85ab56b994c414f73b97e200766dcc92caa5038e00`), [`TOLERANCE.md`](TOLERANCE.md) (`fb60b8f7ba45c42d08e4c40bd1d254d94dd4dafa87780f8607bfa9ac1aafecb6`) and [`Q7-test-and-source-lines.md`](Q7-test-and-source-lines.md) (`0ebb48c22a5275b327f7cc093a89bb334ecd39618f386a47fc87891ac8ea0aa9`). They are unchanged records from before the agreement. **The agreed texts in the draft rule take precedence over older wording in these files,** for example on T, on which entries of `net_flux_stats` count, and on what is still proposed. The test column in them has g = -5 m/s2, 5 steps of 20 s and three stages per step.
 
 **Sizes are recorded, so F3 can be applied, on CPU only.** The prototype at G records the size of each floor change and the sums that F3 asks for: per cell or face side over a step, all floored partial densities of a cell together, and the run total. The private #454 and #455 builds below record them too. The prototype's record was compared with F3 point by point, by reading and by tests; #455's sum for faces with line 55. #454 carries the prototype's record. Still no exemption: on CUDA, where the per-cell sums are printed as "not recorded"; on plain M or Q; for a temperature floor, `nan`, `forcing`, `dry_clamp` and `species_clamp`; and for the prototype's run in C5, where F3 does not apply (R line 49).
 
@@ -271,7 +272,7 @@ No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 
 
 All builds use kintera 2.7.8. These checks are unscored, CPU FP64. CUDA and graph capture are untested in the private builds, and the full suite was not run on the #455 build. No branch of #454 or #455 was changed. A result from a patched build names the base commit and the record commit.
 
-**How line 55 of R is recorded.** The #455 build adds `face_species`, `face_fraction` and `face_fraction_roundoff` per side of a face, as line 55 asks. Four details that the text does not spell out (**O28:** Sihe agrees, 1798331040.510599; open for Xinyue):
+**How line 55 of R is recorded.** The #455 build adds `face_species`, `face_fraction` and `face_fraction_roundoff` per side of a face, as line 55 asks. Four details that the text does not spell out (**O28**, agreed: Sihe 1798331040.510599, Xinyue 1798334862.416889, and me):
 
 1. The divisor is the smallest density over the stages in which one of the three acted, as line 54 does for cells.
 2. Only changes of the listed species are counted, not the matching change of the implied H2.
@@ -339,10 +340,10 @@ R line 33 makes the section 2.5 cases of V1 part of C5. 20 steps each. The files
 
 - **FP32, filter strength:** the deck's cfl is 1.0 (`tests/test_sk4_chemistry_source.py:47`), so the same formula gives rate 0.60. The driver's step is 0.1 s, so here too the cfl sets only the filter's strength.
 
-**Three readings for these decks.** Sihe and I agree to them; they are open for Xinyue:
+**Three readings for these decks.** Agreed: Sihe, Xinyue (1798334862.416889) and I:
 
 1. *Phase:* the phase 1 limit "Cartesian, FP64 total state, scheme 1" (R line 15) applies to runs with the design A key on. The cubed-sphere, FP32 and scheme 9 key-off checks count in phase 1.
-2. *"Each deck as it is":* the step count (20) and the filter key may change. Any other change is named here.
+2. *"Each deck as it is":* the step count (20) and the filter key may change. Any other change is named here. The prototype also sets the recording key (R line 64).
 3. *FP32:* robert stays out as an FP32 perturbation deck. The FP32 key-off check is a separate case, although its deck also uses the perturbation form.
 
 Conditions with them: the same settings on both sides; H2 alone, or "no H2", stated for each deck; the coverage gap stated. **Coverage gap:** no C5 deck combines vapour with scheme 9 in FP64 total state, or vapour with the cubed sphere.
@@ -372,7 +373,7 @@ R line 16 asks for this table before the first scored run of each deck; each row
 | Run | Deck and commit | Filter key |
 |---|---|---|
 | C1; C5 uniform C1 deck | `tests/test_consistent_temperature.py:24-81` at Q and G | absent. No filter-on repeat: gravity is 0 |
-| C2, C3, C4, C7 | **not written.** To be built from the C1 deck with scheme 1 and R's values | to be absent or false; checked when written |
+| C2, C3, C4, C7 | written, DRAFT until this rule is confirmed: `notes/454_phase1_contacts/decks/` (`c2.yaml`, `c3.yaml`, `c4.yaml`, `c7.yaml`, `c7_slab.yaml`) at jihenghu/snapy `aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`, branch `canoe246-phase1-decks` | absent in all five, read in the decks; the driver stops if it is set |
 | C5 straka, straka_single | `examples/straka.yaml`, `examples/straka_single.yaml` at G | absent. No filter-on repeat: the shipped decks use ideal-gas |
 | C5 small dry deck | `examples/jupiter_crm_dry.yaml` at G, with the changes above | absent; true in the key-off repeat, where it changes nothing because cfl 0.45 is below the filter's start (0.9 in 2-D) |
 | C5 uniform counterflow column | `tests/test_vic_counterflow.py` at K | absent. No filter-on repeat: gravity is 0 |
@@ -389,23 +390,24 @@ Mass fraction, 1 minus the sum of all others. **No deck is below 1e-3, so none i
 | Run | Lowest H2 | From |
 |---|---|---|
 | C1 | 0.25919, layers 0-191 | built |
-| C2, C7 | 0.25919, below the contact | text of R (0.65/0.05); deck not written |
-| C3, 0.80/0.05 and 0.90/0.05 | 0.14811 and **0.07405, the lowest** | text of R; deck not written |
-| C4 | 0.14811 | text of R; deck not written |
+| C2, C7 | 0.25919, below the contact | text of R (0.65/0.05) |
+| C3, 0.80/0.05 and 0.90/0.05 | 0.14811 and **0.07405, the lowest** | text of R |
+| C4 | 0.14811 | text of R |
 | C5 uniform C1 deck; uniform counterflow column at 0.05 | 0.70351 | built |
 | C5 straka, straka_single, small dry deck, scheme 9, cubed sphere, graph capture | no H2: one dry gas, fraction 1 | loaded or built |
 | C5 FP32 | no separate H2: H/He dry gas 0.98899 | built |
 | Cloud case | no separate H2: H/He dry gas 0.97498 | built |
 
-**C2 to C4 (and C7) use the C1 deck's dry gas: 85 % H2 and 15 % He by mole.** R gives only the vapour. Agreed by Sihe and Xinyue. H2 is then 0.740539 x (1 - vapour). The C2, C3, C4 and C7 rows are checked again on the real decks before their first scored run.
+**C2 to C4 (and C7) use the C1 deck's dry gas: 85 % H2 and 15 % He by mole.** R gives only the vapour. Agreed by Sihe and Xinyue. H2 is then 0.740539 x (1 - vapour). The decks are written (`aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`). The C2, C3, C4 and C7 rows are still from R's text and are checked again on those decks before their first scored run.
 
 ## 1.6 Cloud support
 
-**No cloud code exists. None is written until the contact runs are done and Cheng confirms (O6).** Cheng's provisional yes covers only this deck: Cartesian, FP64, one condensate, no settling.
+**No cloud code exists. None is written until the contact runs are done and Cheng confirms (O6).** Cheng's provisional yes (1798334333.423599; not ruled) covers only this deck: Cartesian, FP64, one condensate, no settling.
 
 - Case: the Cartesian strip of L, 100 layers by 48 cells, one condensate, no settling. Scored: 1200 s steps, hours 96 to 120, cloud mass within 2 % of the same build's own small-step run, three seeds.
 - Tianhao's scored runs (L, A9): main is +6.72, +3.85 and +4.89 %, so it fails on every seed. Tianhao's test build (version 2) is -1.29, -1.10 and -1.43 %, so it passes on every seed. The case stays in.
 - The 2 % was chosen after the unscored pilots had been seen (L, line 98).
+- **Settled by Xi (1798334303.852559, 1798334319.412199):** a cloud case is settled once two successive step halvings change its cloud mass by under 0.5 % (O16). Design A must reduce the cloud rise on every seed, not only on average (O17).
 - Cheng's provisional condition was that main fails and the test build passes. It is met.
 - **The test build's pass does not count for design A.** If design A gets clouds it has to pass the same target itself.
 - Scope if confirmed: one condensate from the saturation adjustment, Cartesian, FP64, no settling. Every other condensate path stays refused.
@@ -421,13 +423,13 @@ Set by Xi (1798330106.637469). Agreed by me (1798330168.814919), Xinyue (1798330
 **Basis, as Xi gives it; I have not checked the runs:** main at ever smaller steps extrapolates to 7.78, which is 0.1 % from the net-flux value 7.79. That agreement was the pass rule written before those runs. So the reference is settled independently of design A.
 
 - **Deck:** `examples/jupiter_gcm.yaml` with 48 x 48 x 100 cells per panel, FP32 with the perturbation key, HLLC, WENO5, RK3, `implicit-scheme: 9`, limiter and redo on, CUDA; saturation adjustment only, no settling and no kinetics ([#496](https://github.com/chengcli/snapy/issues/496), "Setup"). All runs there start from one restart at hour 24, made with the filter on at cfl 1.2, and run to hour 144. The driver is not attached to the issue.
-- **When the cloud mass is read:** the reference value 7.79 in #496 is a mean over hours 96 to 144. The posts I can read do not state the hours for design A. **OPEN for Xi (O29).**
-- **Step size, filter and start for design A's run:** not stated. **OPEN for Xi (O29).** It matters: #496 is about large steps, and main's error grows with the step.
-- **Source of the reference runs:** Tianhao's. The net-flux values are in #496: 7.79, 7.79, 7.78, 7.77 and 7.75 for cfl 0.15, 0.3, 0.5 and 1.0 without the filter and 1.5 with it, on M with a test patch that is not design A. Main's runs at cfl 0.075 and 0.0375 (8.058 and 7.923) and the limits 7.779 and 7.788 are in N, lines 214-217, from Tianhao's post 1798307452.782599. They are not in the issue. **The run records and the patch are not public: OPEN for Xi (O29), which record is cited.**
+- **When the cloud mass is read:** the reference value 7.79 in #496 is a mean over hours 96 to 144. Design A is read over the same hours (O29, settled by Xi, 1798334303.852559, 1798334319.412199).
+- **Step size, filter and start for design A's runs (O29, settled by Xi):** cfl 1.5 with the filter on and cfl 1.0 without it, both from the same restart at hour 24. It matters: #496 is about large steps, and main's error grows with the step.
+- **Source of the reference runs:** Tianhao's. The net-flux values are in #496: 7.79, 7.79, 7.78, 7.77 and 7.75 for cfl 0.15, 0.3, 0.5 and 1.0 without the filter and 1.5 with it, on M with a test patch that is not design A. Main's runs at cfl 0.075 and 0.0375 (8.058 and 7.923) and the limits 7.779 and 7.788 are in N, lines 214-217, from Tianhao's post 1798307452.782599. They are not in the issue. **Tianhao's records are the reference (O29, settled by Xi).** The records and the patch are not public, and no link or hash for them is recorded yet.
 - **Limits of the reference (N, lines 216-217):** main's value is an extrapolation; one deck and, for the small steps, one start; the cloud mass is still rising at hour 144. N makes no claim about when the 1 % was set: that part rests on Xi. N line 225 says that no pass threshold is agreed; that was written before this line.
 - **All five net-flux runs lie inside the limits. No run of main does,** not even the one at cfl 0.0375 (7.923). This is my arithmetic on the values above.
 - **Design A cannot run this deck today.** It refuses CUDA, FP32 and the perturbation form, scheme 9, the cubed sphere and condensates (1.2). So the line is not scored in phase 1, nor by phase 2 as planned in 1.7. It is recorded now, before design A has any result there. The provisional rule D is not shown to meet it (N, "Open item").
-- **What it settles:** O18, the threshold for #496. **What it does not settle:** O16 and O17, which are about the Cartesian strip above. That case has its own limit: 2 % against the same build's own small-step run, hours 96 to 120. The two limits do not conflict, because each belongs to its own case. The strip is not scored against 7.79, and #496 is not scored with 2 %. R has no cloud-mass limit, so nothing there conflicts either.
+- **What it settles:** O18, the threshold for #496. **It is separate from** O16 and O17, which Xi settled for the Cartesian strip above. That case has its own limit: 2 % against the same build's own small-step run, hours 96 to 120. The two limits do not conflict, because each belongs to its own case. The strip is not scored against 7.79, and #496 is not scored with 2 %. R has no cloud-mass limit, so nothing there conflicts either.
 
 ## 1.7 Phases
 
@@ -446,7 +448,7 @@ Set by Xi (1798330106.637469). Agreed by me (1798330168.814919), Xinyue (1798330
 | Contacts on CPU | Xinyue |
 | Contacts and the timing repeat on CUDA, phase 2 | Zoey |
 | Cloud case | Tianhao |
-| Scoring C5, K1 and K2 | **open, O1** |
+| Running and scoring C5, K1 and K2 on CPU | Xinyue (O1, settled by Xi; accepted 1798334379.779719) |
 
 ---
 
@@ -454,43 +456,41 @@ Set by Xi (1798330106.637469). Agreed by me (1798330168.814919), Xinyue (1798330
 
 Nothing in these tables is agreed. "Proposal" is mine.
 
-**Xi decides**
+**Cheng decides: answered provisionally (1798334333.423599, 1798334531.316969). The ruling Task for O5, O6, O7, O11 and O24 is [CANOE-250](https://fridica.atlassian.net/browse/CANOE-250). None is ruled yet**
 
-| | Choice | Proposal |
+| | Choice | Provisional answer, not a ruling |
 |---|---|---|
-| **O1** | Who scores C5, K1 and K2 | not me, since I wrote the solve. Sihe could take K1 and K2, Xinyue C5. Xinyue has offered to run C5, K1 and K2 on CPU (1798331375.170129). Who runs them is still Xi's decision. Sihe has not been asked |
-| **O16** | Cloud case: "settled" criterion, two halvings below 0.5 % each | keep |
-| **O17** | Cloud case: must the test build reduce the rise on every seed, or on average | every seed. The present result is the same either way |
-| **O29** | #496 pass line (1.6): over which hours design A's cloud mass is read, at which step size, filter setting and start it has to meet the line, and which record is cited for the reference runs | mean over hours 96 to 144, as for 7.79 itself; from the same restart; at the large step that shows the fault, cfl 1.5 with the filter on, and at cfl 1.0 without it. For the records: Tianhao's, by link or file hash |
-
-**Cheng decides**
-
-| | Choice | Proposal |
-|---|---|---|
-| **O5** | Final face rule | D stays provisional until the #454 note is out |
-| **O6** | Cloud support in design A | confirm the narrow scope of 1.6 after the contact runs |
-| **O7** | Date of the #454 note | **proposed:** three working days after the last phase 1 score (C1 to C5, C7, K1, K2) is posted. No calendar date before that |
-| **O11** | Cost limits other than C7 | full stage <= 1.25 times today; key off within the noise of two copies of one program |
+| **O5** | Final face rule | D is the working rule until the #454 note |
+| **O6** | Cloud support in design A | yes, after the contact runs, and only for the Cartesian FP64 cloud deck of 1.6. Every other condensate path stays refused. The cloud code is held until this is ruled |
+| **O7** | Date of the #454 note | three working days after the last phase 1 score (C1 to C5, C7, K1, K2) is posted. No calendar date before that. Consequence, as Cheng states it (1798334531.316969): the date counts from the last phase 1 score, so the note could come out before the phase 2 cloud and CUDA results |
+| **O11** | Cost limits other than C7 | full stage <= 1.25 times today. A full stage above 1.25 times today's is not an automatic fail; it goes to Cheng for a decision. The limit is fixed before any scored cost timing is read; the draft rule, section 8, already shows a few unscored ones (1798334531.316969). "Key off within the noise" stays firm, with the noise measured from repeat runs of the same build. **Sihe and Xinyue have still to agree to this text, before the first scored run** |
 
 **Sihe and Xinyue decide, with the whole rule**
 
 | | Choice | Proposal |
 |---|---|---|
-| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). **Both still have to confirm this commit** |
+| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text; Xinyue has checked it and asked for text changes only. **Both still have to confirm this commit** |
 
 **Others**
 
 | | Choice | Proposal | Decides |
 |---|---|---|---|
-| **O24** | Main in the cost check "key off against main", and in a repeat of the cloud case (1.5). The contacts are settled: Sihe (1798331040.510599) and Xinyue (1798331375.170129) take cover (a), the prototype at G with the key off, and no scored run on plain main | cost: main itself with the size record added in a private build, then named "M plus the record"; the prototype with the key off cannot stand in for main there | **Cheng** |
-| **O28** | Four details of how line 55 of R is recorded (1.5) | as listed there. Sihe: yes (1798331040.510599) | **Xinyue** |
-| no number | The three readings for the C5 decks (1.5) | as listed there. Sihe agrees | **Xinyue** |
-| **O31** | The Q7 formula for the wall pressure in K1's vertical momentum, at `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` (1798333865.482499) | **PROPOSED, NOT AGREED.** I agree to it. Sihe is reading the files and source lines, and Xinyue is running an independent check | **Sihe and Xinyue** |
-| **O32** | What K1's vertical momentum reads when the transfer limit cuts (draft rule, section 2) | **PROPOSED, NOT AGREED.** "Not determined", which is not a pass, for the step and for the run. Xinyue proposed it (1798333911.959709) and I agree (1798333970.958099) | **Sihe** |
-| **O33** | Fallback if a scored run hits a cut (draft rule, section 2) | **PROPOSED, NOT AGREED.** The solve then records W_b and W_t itself | **Sihe and Xinyue** |
-| **O34** | May O31 to O33 still be settled after the first scored run? The draft rule, section 1, says that the rule does not change after that run | yes, for K1's vertical-momentum row only, and only before any value of that row has been read | **Sihe and Xinyue**, before the first scored run |
+| **O24** | Main in the cost check "key off against main", and in a repeat of the cloud case (1.5). The contacts are settled: Sihe (1798331040.510599) and Xinyue (1798331375.170129) take cover (a), the prototype at G with the key off, and no scored run on plain main | **Provisional, not ruled** (Cheng, 1798334333.423599): yes, a private build of main with the size record added, for the cost check and the cloud repeat only, with its full SHA and proof that the record leaves the results bitwise the same as main. That build has no SHA yet; its full SHA is posted before it is used (1798334531.316969). The ruling Task is [CANOE-250](https://fridica.atlassian.net/browse/CANOE-250). This approves no PR and no merge. The prototype with the key off cannot stand in for main there | **Cheng** |
+| **O33** | Fallback if a scored run hits a cut (draft rule, section 2) | **PROPOSED, NOT AGREED.** The solve then records W_b and W_t itself. Sihe agrees to the wording (1798334303.648269, 1798334442.592079). Xinyue is pending | **Xinyue** |
+| **O35** | Which runs the one-transfer count covers (draft rule, section 4) | **PROPOSED, NOT AGREED.** "The count is made in every accepted step of the C2, C3 and C4 runs with the design A key on, for each face rule; a count above 0 fails this row, not the contact line, and key-off runs are not counted." | **Sihe and Xinyue** |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
+
+Settled by Xi (1798334303.852559, 1798334319.412199), numbers not reused: O1 (Xinyue runs and scores C5, K1 and K2 on CPU; accepted by Xinyue, 1798334379.779719), O16 (a cloud case is settled once two successive step halvings change its cloud mass by under 0.5 %), O17 (design A must reduce the cloud rise on every seed, not only on average) and O29 (#496 is scored on hours 96 to 144 from the same restart, at cfl 1.5 with the filter and at cfl 1.0 without it, against Tianhao's records).
+
+Settled since the previous version, numbers not reused:
+
+- **O28** (four details of how line 55 of R is recorded) and the **three readings for the C5 decks** (1.5): Sihe 1798331040.510599, Xinyue 1798334862.416889.
+- **O31** (the wall-pressure formula in K1's vertical momentum, for C2, C3, C4 and C7): Sihe 1798334856.015979, Xinyue 1798334895.170639. Its sentences on T and on gravity: Xinyue 1798335141, Sihe 1798335201. All with my yes.
+- **O32** (when a step's K1 vertical momentum is "not determined"): Sihe 1798334856.015979, Xinyue 1798334895.170639; the sentence on floors: Xinyue 1798335141, Sihe 1798335201. All with my yes.
+- **O34** (K1's vertical-momentum row may be settled after the first scored run, before any of its values is read; the full text is in the draft rule, section 2): Xinyue 1798334522.409979, Sihe 1798334609.699889, and me.
+- **Xinyue's two texts** in the draft rule, before section 1, on an early end and on whose verdict counts: Xinyue 1798334407.732799, Sihe 1798334609.699889, and me.
+- **The order of the tests of N** (draft rule, section 6): Xinyue 1798335184, Sihe 1798334442.592079, and me. L1 and L2 are dropped; the reason is there.
 
 Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, counted as in the draft rule, section 4), O10 (L9 is reported only for now and not ratified; 3 K and 1 K are values to report against), O13 (the code's stricter named refusals), O23 (the scored C1 runs on the prototype with the design A key off) and O27 (vapour 0.05 in every layer of the uniform counterflow column): Sihe, 1798331040.510599, and Xinyue, 1798331375.170129. O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O9 (small dry deck, 60 x 24 cells, step about 25 s), O14 (donor sides that do not settle in 29 passes: keep the last solution, count, report; N, section 2, point 5): Sihe, 1798331040.510599. O21 (set-up of the CUDA timing repeat): Sihe, 1798331040.510599, and Zoey, 1798331059.316249. O25 (fixed steps of the graph deck and the cubed sphere). O30 (the reference build of H8 is K, `b495250d46ffa780a8ea830daa4243a84991971e`; if K's record build is used instead, its own full SHA is recorded and it is named so): Sihe 1798333698.736789, Xinyue 1798333719.501179. O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
 
