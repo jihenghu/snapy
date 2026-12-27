@@ -1,8 +1,21 @@
 # Snapy prototype of design A: code plan, version 2
 
-> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **No scored run has been made.** The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe and Xinyue have to agree to the whole rule before the first scored run. #454 stays on hold.
+> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **No scored run has been made.** The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe, Xinyue and I have agreed to the whole of Sihe's rule file R, but not yet to the rule in this version 2. **No scored run starts before Sihe, Xinyue and I agree to the rule.** #454 stays on hold.
+>
+> **Open choices, by who decides** (section 2 has the proposals):
+>
+> - **Xi:** O1, O16, O17, O29
+> - **Cheng:** O5, O6, O7, O11; O10 if the three of us do not agree; O24 for cost and clouds
+> - **Sihe and Xinyue:** O2, O8, O10 (with me), O23, O24, O27
+> - **Sihe:** O9, O14, O28
+> - **Xinyue:** O13 (Sihe has accepted it)
+> - **Zoey and Sihe:** O21
+>
+> **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
+>
+> **Tests:** the full CPU suite has not been rerun at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` since a test's list of buffer names was fixed. A rerun has been started; its result is not in this version.
 
-**What Sihe has agreed to. These points only, and by reading; not the plan and not the rule as a whole:**
+**What Sihe has agreed to. These points only, and by reading; not the plan and not the draft rule next to it. R itself is agreed as a whole, see the last row:**
 
 | Point | Where |
 |---|---|
@@ -11,8 +24,9 @@
 | The v_t,f paragraph of N (1.4) | 12f |
 | One cell per step as the bound of the limit for flow through the ends; a limit that counts the inflow is parked | study thread, post 1798315410 |
 | Floors, `interp_order` and `tracer-precision` allowed, **if** this plan states the pressure-floor hole and every scored run records the floors (1.5) | the same post |
-| The floor rule, section 2b of R, as text. Xinyue and I agree to it too | [R, lines 46-60](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md?plain=1#L46-L60) |
-| K1 on closed columns only in phase 1 | the same post |
+| The floor rule, section 2b of R, as text, with the later edits. Xinyue and I agree to it too | [R, lines 47-66](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66) |
+| K1 on closed columns only in phase 1 | the same post; now R line 43 |
+| **The whole of R, agreed by all three: Sihe, Xinyue and me.** This is agreement to the rule file, not yet to the rule in this version 2 | cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67` |
 
 12f does not check the measured figures, the derivation of the 1.4 bound, the set-up of those runs or their results file. The study thread is not public; posts are cited by their Slack time, as in R.
 
@@ -24,7 +38,7 @@ Version 1 is `prototype-plan-454.md` at jihenghu/snapy `7caec00197de882689740240
 - The closure port and the solve are written (1.1, 1.2). The first version's "smallest first step" and its per-piece plan are done and left out.
 - The rule has its own file. Sihe's closure and conservation lines (R) replace the placeholders there. **R itself is not edited here.**
 - **Line 323 of version 1 had a gap.** It said that the matching deck "with the key off must still load". With only the design A key off, the deck still has the closure on with `implicit-scheme: 1`, and that is refused. Corrected in section 7 of the draft rule.
-- The Jupiter case of #496 is outside the prototype. A small Cartesian cloud case replaces it (1.6).
+- The Jupiter case of #496 cannot be run by the prototype. A small Cartesian cloud case takes its place in phase 2 (1.6). The pass line for #496 itself, set by Xi, is recorded there too.
 - New: a record of every floor that acts (1.5), code at F.
 - New: allowed settings by deck (1.5). In the rule: the P that the solve books, how the one-transfer row is counted, and section 2b of R on floors.
 
@@ -37,8 +51,9 @@ Version 1 is `prototype-plan-454.md` at jihenghu/snapy `7caec00197de882689740240
 | **Q** | jihenghu/snapy `60bed3261eb080b9b4762d4e997666da01e91250` | closure port on M |
 | **S** | jihenghu/snapy `4b495bebc09824328a952bc94612458ce6423d08` | the solve, branch `canoe246-prototype` |
 | **F** | jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68` | S plus the floor record (counts), branch `canoe246-prototype` |
+| **G** | jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` | F plus the sizes of the floor changes, branch `canoe246-prototype` |
 | **N** | jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d` | design text `PART2.md`, branch `pr454-net-flux-solve` |
-| **R** | cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63` | Sihe's rule text [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md), file SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. The copy next to this file is older and has no section 2b |
+| **R** | cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5` | Sihe's rule text [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md), file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. It changes again only as its lines 3 and 74 say: until the first scored run by a reply in the thread and a new commit there, after that run not at all. The copy next to this file is older and has no section 2b |
 | **L** | jihenghu/snapy `ba5217f8a0009f759ac1fc84c283b13d5b5582be` | `CLOUD-CASE.md`, file SHA-256 `460ad2ced256b7373c22817f4822ccc1959e05918c68922c20d3aadaba5bd370` |
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e` | head of #454 |
 | **V1** | jihenghu/snapy `7caec00197de8826897402403c67f0833447da85` | plan version 1 |
@@ -47,7 +62,7 @@ Files at N, R and V1 are in `notes/454_net_flux_solve/`; `CLOUD-CASE.md` at L is
 
 ---
 
-**Which commit the evidence is from.** Everything below was measured **at S** unless it says F. That includes Sihe's own check of the build, the dense-solve comparison, the flow through the ends, C2's rejection, the 3.3-cell failure, and the v_t,f and H_f figures. F adds only the floor record. With the key off, eight decks are bitwise equal to M; with the key on or off, 24 more runs (984 saved arrays: every stage, the time step and each accept or reject answer) are bitwise equal to S. **The results at S carry over to F only through that bitwise comparison;** they were not rerun at F, except for the suite and the tests in 1.1. Scored runs use F or later.
+**Which commit the evidence is from.** Everything below was measured **at S** unless it says F. That includes Sihe's own check of the build, the dense-solve comparison, the flow through the ends, C2's rejection, the 3.3-cell failure, and the v_t,f and H_f figures. F adds only the floor record. With the key off, eight decks are bitwise equal to M; with the key on or off, 24 more runs (984 saved arrays: every stage, the time step and each accept or reject answer) are bitwise equal to S. **The results at S carry over to F only through that bitwise comparison;** they were not rerun at F, except for the suite and the tests in 1.1. The five commits from F to G add to the floor record and leave the file of the design A solve (`vic_net_flux_impl.h`) unchanged; the results carry over to G the same way (checks at G, 1.1). **Scored runs use G or later,** because F has counts only.
 
 ## 1.1 What exists
 
@@ -73,6 +88,12 @@ Files at N, R and V1 are in `notes/454_net_flux_solve/`; `CLOUD-CASE.md` at L is
 - Tested with the key off and all three rules: a pressure floor that acts only after stage 1, or only after stage 2, is recorded, and the step is accepted; idle floors give zero; a pressure floor that acts in the final stage is recorded, and the attempt is marked rejected.
 - In the stage 1 case the flow itself brings the pressure down. In the stage 2 case the test takes heat out of one cell.
 - Bitwise equal to S or M, as stated above under "Which commit the evidence is from".
+
+**Checks at G (CPU, FP64, nothing scored):**
+
+- `tests/test_floor_record.py`: 29 tests pass. The two for the combined sum per cell fail on G's parent. 7 more tests in C++ pass.
+- States, time steps and accept or reject answers are bitwise equal along the chain F, `d330370dc3c2ca848ace1e50107629382195763c`, `7c08e56f08a496d8e47a64b53aaddb4034ce3960`, G. The last two links are 12 short decks each, key off and on.
+- CPU suite: 321 passed, 28 skipped, 8 disabled, **2 failed**. Both failures were a test's list of allowed FP64 buffers that lacked the two new names; with the names added both pass. **The whole suite has not been rerun at G since that fix.** A rerun has been started; its result is not in this version.
 
 **Key:** `integration/vic-net-flux: off | donor | flux-recon | recon`, off by default.
 
@@ -163,7 +184,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
 | several columns (nx2 > 1) | straka, straka_single, counterflow column (nx2 8), small dry deck | allowed |
 | driver-filled x1 ends (`custom`) | C2 | allowed; bound in the draft rule, section 3 |
-| `dynamics/acoustic-filter` | none of the decks; part of phase 1 in R line 15 | allowed, with its own test |
+| `dynamics/acoustic-filter` | none with the design A key on. On only in C5's key-off repeat; off or absent in every other scored run of C1-C7, K1 and K2 (R lines 15, 16 and 30) | allowed, with its own test |
 | density, pressure and temperature floors | every deck sets the first two | allowed (Sihe), with the record below; how they count is section 2b of R |
 | `interp_order`, `tracer-precision` | none | allowed (Sihe); not in R |
 
@@ -177,46 +198,90 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 
 **Known hole, shared with main: a pressure floor that acts only in stage 1 or 2 is not flagged.** The retry check tests only the end state against the pressure floor. If the floor acted earlier and is gone by then, the step is accepted. The next stage then used a pressure that does not match the stored energy. The transfers still conserve. main behaves the same way. F does not close the hole; it makes it visible, and a test at F shows such a step being accepted and recorded.
 
-**The floor record (F).** Every block counts the interior cells that each floor or clamp changed in the state each stage left.
+**The floor record (F, sizes at G).** Every block counts the interior cells that each floor or clamp changed in the state each stage left.
 
 - **Where:** tables `floor_counts` (last attempt: input state and stages 1 to 3) and `floor_totals` (the run: accepted steps, and rejected attempts apart).
 - **Log:** one line per attempt with a count, marked accepted or rejected. One line at the end of the run, also when it is "none".
 - **Columns:** NaN set to zero; dry-density, temperature and species floors on the stored state (very small negative species in a column of their own; that split is the code's and plays no part in the rule); density, pressure and mass-fraction floors on the derived state; a cut user forcing; main's dry-gas clamp; and face floors if the deck counts them.
+- **Added up to G:** `species_clamp`, the species part of #488's donor clamp, as a column; the size of every change; and the sums F3 needs, in `floor_steps`, `floor_partial` and `floor_amounts` and their run totals ([user guide at G](https://github.com/jihenghu/snapy/blob/f3ced0af4fbdfe593174af89bb7ae1f2b8123c47/docs/user_guide/execution.rst?plain=1#L186)). Numbers are per block and start again at a restart: add them over blocks and restarts before dividing.
 - It changes no state, no rejection and no time step.
 
-**The rule for floors in scored runs is section 2b of R, and nothing else.** Source: [`rule-text-454.md`, lines 46-60](https://github.com/cshsgy/snapy/blob/de52119d9046167ed4037268eb00e288f2306d63/notes/454_net_flux_solve/rule-text-454.md?plain=1#L46-L60), cshsgy/snapy `de52119d9046167ed4037268eb00e288f2306d63`, file SHA-256 `bb8587753edca95cf55a03e05de2ce951f1d2655b14b76cf17f37a2cf16ab4ba`. Quoted word for word.
+**The rule for floors in scored runs is section 2b of R, and nothing else.** Source: [`rule-text-454.md`, lines 47-66](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66), cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. Quoted word for word.
 
 > ## 2b. Floors in scored runs (added 2026-12-26, after the floor record at jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68`; asked by Jiheng 1798318025; F1-F2 agreed by Xinyue 1798318237 and Jiheng 1798318332; F3 text from Jiheng 1798318332 with Xinyue's changes 1798318237 and details 1798318383)
 >
-> **F1** Every scored run, in every arm (design A key on, key off, and the comparison builds), runs with the floor record on and `dynamics/face-event-counts: true`. A build that cannot record floors has its runs listed as "floors not recorded", never as clean.
+> **F1** Every scored run, in every arm (design A key on, key off, and the comparison builds) except the C5 base, which has no floor record, runs with the floor record on and `dynamics/face-event-counts: true`. A build that cannot record floors has its runs listed as "floors not recorded", never as clean. A line that needs such a run does not pass, except C5 against the base. The base has no floor record, so its run is not judged on floors. The prototype's run must be recorded, and F3 does not apply to it in this comparison: any floor in an accepted step of the prototype's run marks it.
 >
 > **F2** A run in which any floor or clamp the record counts changed any cell in any stage of an accepted step is MARKED; a pressure floor that acts only in stage 1 or 2 marks the run the same way, because the step is still accepted, and face floors count the same way. A marked run is reported as "marked", a third category beside pass and fail, so that a floor hit and a wrong answer stay distinguishable. It stays in its table with its errors, the floor type, the cell counts and the stages; it is not dropped or replaced by a rerun with other settings, and a line that needs that run does not pass. Rejected attempts do not mark a run; their floor counts are reported with it.
 >
 > **F3** Round-off exemption. A floor change in an accepted step is exempt from F2 only if the record stores its size and all of the following hold, per floor type:
 > - Per cell: the sum of the absolute changes over all stages of that accepted step, and over all floored partial densities of the cell when several species are floored, is at most 1e-13 of the scale.
 > - Scale: for a partial density, the cell's total density before the floor; for pressure and for total density, the cell's own value before the floor. When the floor acted in several stages of the step, the scale is the smallest of those before-the-floor values. If the scale is zero, negative or not finite, there is no exemption.
-> - Face floors: the same per-cell limit with the face's values: the face's total density for partial densities, the face's own pressure or total density for those floors; a species' own face value is never the scale. A build that floors mass fractions at faces (#455) converts the change to a partial density with the face's total density first. Face floors are left out of the run total, because a face value holds no mass.
+> - Face floors: the same per-cell limit with the face's values: the face's total density for partial densities, the face's own pressure or total density for those floors; a species' own face value is never the scale. A build that floors mass fractions at faces (#455) converts the change to a partial density with the face's total density first. `face_species`, `face_fraction` and `face_fraction_roundoff` are one floor type: their absolute changes, as partial densities, are added over all species and all stages of the accepted step on the same side of the same face, so that opposite changes do not cancel. The 1e-13 limit applies to that sum, divided by the smallest total density that side of the face had before any of them acted. Each name is also reported on its own. If a build does not record this sum, there is no exemption in a run where more than one of the three acted in accepted steps. Face floors are left out of the run total, because a face value holds no mass.
 > - Run total, per floor type: the sum of |change| x cell volume over all cells, stages and accepted steps (all species together for partial densities), divided by the initial domain mass for densities or by the initial sum of pressure x volume for pressure, is at most 1e-13 x the number of accepted steps. For partial densities this mostly follows from the per-cell limit and is a cross-check.
 > - Reason for 1e-13: it is the K1/K2 per-step bar. It covers conservation only and does not bound the temperature errors of the closure lines.
 > - Until every build in a comparison records the sizes, there is no exemption: any floor in an accepted step marks the run.
+> - Record names: `density` (dry-gas floor), `species` and `species_roundoff` are partial densities; `w_species` is converted with the cell's total density. `nan`, `temperature`, `forcing` and `dry_clamp` (the column solve's clamp, not `density`) are never exempt. A floor in a step's input state counts like one in a stage, but once only if the end of the previous step already recorded it. `w_density` and `w_pressure` are the primitive density and pressure floors and take the cell's own value as scale; `face_density`, `face_pressure` and `face_species` are the face floors of the face bullet above. `species_clamp`, the species part of #488's donor clamp, is never exempt, like `dry_clamp`; its size (the withheld species mass as a magnitude, summed over the clamped species, relative to the cell's total density) is reported only. `face_fraction` and `face_fraction_roundoff`, #455's rescaling of face mass fractions, are converted with the face's total density as in the face bullet above; until their sizes are recorded, any such event in an accepted step marks the run. `species_roundoff` can also count a mass fraction set to zero in the primitive state; that change is converted with the cell's total density, like `w_species`.
+> - In F3, `density`, `species`, `species_roundoff` and `w_species` are one floor type: their sizes are summed, per cell and in the run total. Sizes recorded under two of these names for the same cell and stage are both summed; this can only mark more, never less. Different floor types are not summed with each other. The once-only clause covers the input state only.
+> - #455's rescaling of face mass fractions that sum to more than one (`hydro_forward.cpp:761` at `87728a74`) is a floor, recorded separately. It marks the run unless F3 exempts it.
+> - The cancellation limits in #454 and #455, #455's pressure damping and design A's transfer limit are not floors and do not mark a run.
+> - Every scored run that records floors uses `dynamics/face-event-counts: true`. Where a C5 deck run as shipped does not set it, the prototype's run adds it; the deck still counts as run as it is.
 >
 > Floors in the stages of a rejected attempt are recorded and reported with the run (F2) but enter neither the per-cell sum nor the run total. A marked run is scored and reported with its errors under "marked"; it is never a pass and is never counted as one.
 
-**No exemption applies yet.** The prototype at F (`5cacb63aaf05e6286e047749c2513ef6ba47ad68`) records floor counts but not sizes, so any floor in an accepted step marks the run, in every arm. The size record is in progress: later commits on `canoe246-prototype`, up to `d330370dc3c2ca848ace1e50107629382195763c`, add sizes on CPU. They have not been checked against 2b here, and no comparison build with sizes is used here.
+**The recording key.** Every scored run that records floors sets `dynamics/face-event-counts: true`, in every arm, including the #454 and #455 builds. Only the C5 base is exempt, because it has no floor record (R lines 49 and 64). Sihe, Xinyue and I read the two lines this way.
+
+- In C5's filter-on repeat (R line 30), "only" `dynamics/acoustic-filter: true` does not count the recording key: the prototype sets the key with the filter off and on, and the base runs without it.
+- If a key-off run differs from the base, repeat it without the recording key before blaming the prototype. That repeat is a diagnosis; it does not replace the scored run.
+- The base is exempt because it has nothing to record, not because it refuses the key: by reading, Q, M, the prototype, #454 and #455 all accept it.
+- On CPU FP64 the key changed no result: 2,324 state arrays compared on straka, straka_single, `jupiter_crm_dry` and the counterflow column, 0 differ (unscored, at `d330370dc3c2ca848ace1e50107629382195763c`, rule D and key off). No face floor acted in those decks; in three small extra cases floors acted and 0 of 272 arrays differ.
+- **Condition for CUDA:** this comparison is repeated on CUDA before any scored CUDA run that uses the key.
+
+**Runs on plain main (M) or on the base (Q).** By reading, both accept the key, but neither has a floor record. R line 49 exempts only "the C5 base". It lists the runs of any other build without a record as "floors not recorded", and "a line that needs such a run does not pass".
+
+| Run | Build | How R line 49 applies |
+|---|---|---|
+| C5, both keys off, filter off and on (R line 30) | Q against the prototype | Q is exempt and is not judged on floors. The prototype records floors and sets the key |
+| C5, closure on, key off (R line 32) | Q against the prototype | the same |
+| C1 reference values (R line 17) | Q | not a scored run; R line 17 says it needs no floor record |
+| C1, the scored run (R line 21) | R does not name the build | On the prototype, line 49 is met. On Q or M it is not: the exemption is for C5 only, so C1 could not pass. **OPEN, O23:** which build |
+| K1 with the key off (R line 43) | "measures main" | reported only, so line 49 does not bind it. On plain M, state "floors not recorded" beside it |
+| Contact comparison arm on main (table below) | M, or one of its covers | Plain M cannot meet line 49. Covers (a) and (b) can. **OPEN, O24:** whether this arm is scored, and which cover counts as main |
+| Cost against main (draft rule, section 8) | M or the prototype with the key off | **OPEN, O24:** the limit is only proposed (O11), and R does not say whether a timing against main is a scored run |
+| Cloud case on main, phase 2 (1.6) | M | The runs that exist follow the rule in L, which is older than section 2b. **OPEN, O24:** whether line 49 covers a repeat |
+
+No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 use the prototype.
+
+**Sizes are recorded, so F3 can be applied, on CPU only.** The prototype at G records the size of each floor change and the sums that F3 asks for: per cell or face side over a step, all floored partial densities of a cell together, and the run total. The private #454 and #455 builds below record them too. The prototype's record was compared with F3 point by point, by reading and by tests; #455's sum for faces with line 55. #454 carries the prototype's record. Still no exemption: on CUDA, where the per-cell sums are printed as "not recorded"; on plain M or Q; for a temperature floor, `nan`, `forcing`, `dry_clamp` and `species_clamp`; and for the prototype's run in C5, where F3 does not apply (R line 49).
 
 **In practice:** every result shows `floor_totals`, zeros included. If the driver does not call `finalize`, it must save `floor_totals` itself.
 
-**Not in the record:** the limits on transfers, which act by design and have their own counters: the explicit species limiter, main's donor cap, and design A's limit with its short cells. Also the clamps inside the Riemann solver, which `face-event-counts` counts apart, and a floor applied while the run is being initialized.
+**Not in the record:** the limits on transfers, which act by design and have their own counters: the explicit species limiter, and design A's limit with its short cells. Main's donor clamp in the column solve **is** in the record, as `dry_clamp` and `species_clamp`; design A's solve does not reach it. Also the clamps inside the Riemann solver, which `face-event-counts` counts apart, and a floor applied while the run is being initialized.
 
-**Comparison arms.** Main, #454 and #455 do not have the record. The smallest cover:
+**Comparison arms.** Main, #454 and #455 as published do not have the record. The builds that have it:
 
 | Arm | Cover |
 |---|---|
-| main | (a) the prototype with the key off, bitwise equal to M in the eight decks; or (b) M plus the source part of F's commit, in a private build. Tested: applied to main it has no conflict, builds, gives the same bits as M in five of the eight decks, and passes the record's tests with the closure keys taken out of their deck |
-| #454 (K) | the same patch in a private build. It applies without conflict as a three-way merge (`git apply --3way`), not as a plain patch; **not built** |
-| #455 (chengcli/snapy `87728a7407cd13208ce37c7bf08054581dcb8bd6`) | the patch **conflicts** in three files (`meshblock.hpp`, `meshblock_advance.cpp`, `meshblock_redo.cpp`), because #455 has an older base. It needs a hand port |
+| main | (a) the prototype at G with the key off. F is bitwise equal to M in eight decks, and G to F as stated in 1.1. Or (b) M plus the record in a private build: tested with F's counts only, **not built with sizes**. Which one counts as main is O24 |
+| #454 (K) | private build, local commit `8051a9681933655c531c929baeeb21414026ce24` on K, **not pushed**. With #454's key off and on, 12 short decks are bitwise equal to K without the record. Record tests: 29 pass with the key off; 28 with it on, with one test left out and one threshold lowered from 1e-6 to 1e-7 |
+| #455 (chengcli/snapy `87728a7407cd13208ce37c7bf08054581dcb8bd6`) | private merge onto M, local commit `5d322f5fd887209e14c9f9ee9412bb693874ae1d`, plus the record, local commit `4624eb469bf6e006541d7acd4fd51a8743401916`, **not pushed**. With #455's option off and on, 12 short decks are bitwise equal to the merge without the record; with the option off the merge equals M. Record tests: 29 pass in both. **Usable with the filter off only:** with it on, #455 cancels a second time in #480's extra column solve |
 
-Private builds of #454 and #455 with the record are being prepared; no result of them is used here. No branch of those was changed. A result from a patched build must name the base commit and F.
+All builds use kintera 2.7.8. These checks are unscored, CPU FP64. CUDA and graph capture are untested in the private builds, and the full suite was not run on the #455 build. No branch of #454 or #455 was changed. A result from a patched build names the base commit and the record commit.
+
+**How line 55 of R is recorded.** The #455 build adds `face_species`, `face_fraction` and `face_fraction_roundoff` per side of a face, as line 55 asks. Four details that the text does not spell out (**O28**: Xinyue has no objection, Sihe has not answered):
+
+1. The divisor is the smallest density over the stages in which one of the three acted, as line 54 does for cells.
+2. Only changes of the listed species are counted, not the matching change of the implied H2.
+3. `face_species` is also recorded on one ghost face beyond the column's outer end, in all three builds. By reading, this can only refuse an exemption, never grant one.
+4. `face_fraction` reported on its own still uses the density after the density floor. The 1e-13 limit applies to the combined sum, which uses the density before it.
+
+`face_species` is multiplied by the face density exactly once. Checked numerically for vertical faces in FP64 without gravity, 40 random columns in each of two wind settings, option on and off. **The gravity, horizontal-face and FP32 paths were read, not run.**
+
+**The #455 arm, agreed by all three** (Sihe 1798326332.455359, Jiheng 1798326406.607659):
+
+- It is scored unchanged, as Yichen wrote it. #455's option gets the H2 fraction wrong at faces beside a contact with almost no H2 ([review on #455](https://github.com/chengcli/snapy/pull/455#pullrequestreview-6517755525)). That fault is named only if a scored run stops or rejects steps and this is the cause. A fix is Yichen's choice, and would be a new commit and a new arm.
+- The lowest starting H2 of every scored deck is listed below, and a deck under 1e-3 is flagged before it runs.
+- **Separate open item:** at 0.95/0.05 with 11.25 s steps the first step is rejected, at +40 m/s with #455's option on and off, at -40 m/s only with it on. Not traced.
 
 **A floor can also change a run before it starts.** It is applied to the starting state, so a floor above a cell value alters the run without a rejection. No deck here has such a floor.
 
@@ -236,16 +301,59 @@ Private builds of #454 and #455 with the record are being prepared; no result of
 
 **CANOE-176.** I have not read the Jira entry, so this rests on Cheng's public wording for #454's key, at [#454](https://github.com/chengcli/snapy/pull/454#issuecomment-7959985951): "For every condition known at setup, setup stops with an error that names the key and the condition that failed", with a test for each refusal; "Only two cases are skipped silently, because there is nothing to correct: a gas with no species, and a block with one x1 cell." R line 12 is stricter for design A: closure off is refused in those two cases as well. S follows R. That the ruling also applies to this key is our extension of it, and the TEST ONLY call that turns the closure off is our own proposal: the public wording does not mention such a call. Cheng can object to either.
 
+### Decks for C5 with the key off: entries from the thread
+
+R line 33 makes the section 2.5 cases of V1 part of C5. 20 steps each. The files are the same at M and at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`. In every entry only the filter key differs between filter off and filter on; the prototype also sets the recording key (1.5).
+
+**With the key off, C5 scores only one thing: whether the two builds agree bitwise at the same settings.** It does not score stability, growth or accuracy of these decks.
+
+| Deck | Filter key and rate | Named change and starting gas |
+|---|---|---|
+| **Scheme 9:** `make_mesh(12)`, 12 x 12 x 26, FP64, `tests/test_acoustic_filter_rest.py:51-105` | off; on, **rate 0.47 at cfl 0.9** (0.92 at the deck's own 1.5) | **cfl 0.9 instead of 1.5, filter off and on.** With the filter off at 1.5 the largest speed grows to 1.62 m/s by step 20. **The filter-on run is a half-strength check of the filter.** |
+| **Graph capture:** row `("hllc", 9, 1, "float32", True)`, 6 panels of 8 x 8 x 8, `tests/test_acoustic_sphere.py:91-148` | off; on, **rate 0.7773 at cfl 1.2** | **One cfl, 1.2, filter off and on.** The driver takes 1.5 with the filter on (line 108). **The steps are the test driver's own fixed steps, about 1 s. Cfl 1.2 only sets the filter's strength here (computed rate 0.7773), so this run tests the filter, not whether the deck is stable at cfl 1.2.** *Agreed by all three: Sihe 1798329079.521609 and 1798329500.859939, Jiheng 1798329841.195239, Xinyue 1798329867.881139.* The four steps of line 94 (1, 0.5, 1.25 and 0.75 s) are repeated up to step 20. Phase 2, because capture needs CUDA |
+| **Cubed sphere:** `start("cpu", "hllc", "weno5", filter, True, 1, hydro_precision="float64", perturbation=False)`, 6 panels of 8 x 8 x 8, scheme 1, `tests/test_acoustic_sphere.py:24-76`, deck in `tests/test_pert_sphere.py:67-95` | off; on, **rate 0.7773 at cfl 1.2** | Cfl 1.2 is the driver's default. **The steps are the test driver's own fixed steps, about 1 s. Cfl 1.2 only sets the filter's strength here (computed rate 0.7773), so this run tests the filter, not whether the deck is stable at cfl 1.2.** *Agreed by all three: Sihe 1798329079.521609 and 1798329500.859939, Jiheng 1798329841.195239, Xinyue 1798329867.881139.* Every step is 1 s (line 84), up to step 20. Dry air, one species |
+| **FP32:** `run("cpu", "float32", filter, True)`, 24 x 8 x 4, `tests/test_perturbation_kinetics.py:14-66` | off; on | **No separate H2.** The dry gas is one H/He species, `dry` (`examples/jupiter_crm.yaml:6-8`), and starts at 0.988989 in every cell |
+
+- **Rate:** `(1 - (0.7/cfl)^2) / (1 - (0.7/1.8)^2)`, from M `src/hydro/acoustic_filter.cpp:333-337` and `429-430`. One number per run for a deck with two horizontal directions.
+- **Scheme 9, unscored check on M, CPU:** at 0.9, 20 of 20 steps accepted and none rejected, filter off and on, with the largest speed about 3e-7 m/s at step 20. At 1.5 with the filter off all 20 steps are accepted too, but the flow is unstable.
+- **Graph deck and cubed sphere, unscored check on M, CPU:** 20 of 20 steps accepted and none rejected in every run, with the drivers' fixed steps of about 1 s and with the full step at cfl 1.2. **Graph capture on CUDA is untested.** If the filter-on run is rejected at 1.2, the question goes back to the thread.
+- **Settled (O25):** the graph deck and the cubed sphere take the drivers' own fixed steps, as in the table. Agreed by all three: Sihe 1798329079.521609 and 1798329500.859939, Jiheng 1798329841.195239, Xinyue 1798329867.881139.
+- **The filter-on run is faster at first at these fixed steps** (step 20, filter off against on: 0.58 against 1.24 m/s on the graph deck, 0.58 against 1.29 on the sphere). The excess is **temporary on both decks over 200 steps, cause not known**: the filter-off run is first the faster one at step 66 (graph) and 54 (sphere), and after that the order changes several times. Unscored, M, CPU; 200 of 200 steps accepted.
+- **O26, not scored:** how main behaves on the graph deck at full steps, below. A rejection of the filter-on run under graph capture on CUDA also goes back to the thread.
+
+**Open item O26, unscored: the graph deck on main at full steps. The result is undecided.** That it is kept this way is agreed by all three: Sihe 1798329079.521609 and 1798329500.859939, Jiheng 1798329841.195239, Xinyue 1798329867.881139. The full-step runs at cfl 1.2 are not a stability line and are not scored. They are unscored CPU runs on M, without graph capture. No step was rejected and every field stayed finite. The test was written before the first run: largest speed in the last third of the run over that in the middle third; at most 1.05 is levelling off; at least 1.20, and still near its peak at the end, is growing; if filter off and on differ, the result is undecided.
+
+| Run | Filter off | Filter on | By the test |
+|---|---|---|---|
+| 60 full steps, cfl 1.2: last third / middle third | 1.042 | 1.430 | **undecided**, off and on differ |
+| Speed at the end of those runs, cfl 1.2 / cfl 0.9 at the same time | 6.81 / 6.78 m/s | 8.99 / 9.53 m/s | within the 20 % set beforehand: no dependence on the step size |
+| About 240 full steps (3.2e5 s): peak speed, cfl 1.2 / 0.9 | 40.3 / 40.7 m/s | 28.0 / 33.5 m/s | **undecided**, all four runs: the speed eases after its peak, but the kinetic energy keeps rising; cause untested |
+| The same runs: kinetic energy at the end, over the energy of the starting pressure pulse, cfl 1.2 / 0.9 | 3.13 / 3.18 | 1.65 / 2.15 | no test set |
+
+- **The result of the runs of about 240 steps is "undecided".** Two facts belong together: the peak speed eases after 28 to 41 m/s, **but the kinetic energy keeps rising to the end**. The cause is untested. **The easing must not be read as levelling off.**
+- So these runs do not show that the flow stays bounded, at cfl 1.2 or at 0.9, and they are not evidence of stability.
+- **The cause is untested. Graph capture on CUDA is not tested.**
+
+- **FP32, filter strength:** the deck's cfl is 1.0 (`tests/test_sk4_chemistry_source.py:47`), so the same formula gives rate 0.60. The driver's step is 0.1 s, so here too the cfl sets only the filter's strength.
+
+**Three readings for these decks, agreed by all three:**
+
+1. *Phase:* the phase 1 limit "Cartesian, FP64 total state, scheme 1" (R line 15) applies to runs with the design A key on. The cubed-sphere, FP32 and scheme 9 key-off checks count in phase 1.
+2. *"Each deck as it is":* the step count (20) and the filter key may change. Any other change is named here.
+3. *FP32:* robert stays out as an FP32 perturbation deck. The FP32 key-off check is a separate case, although its deck also uses the perturbation form.
+
+Conditions with them: the same settings on both sides; H2 alone, or "no H2", stated for each deck; the coverage gap stated. **Coverage gap:** no C5 deck combines vapour with scheme 9 in FP64 total state, or vapour with the cubed sphere.
+
 ### Decks for C5 with the key on
 
 | Deck | Change | State at S |
 |---|---|---|
 | `examples/straka_single.yaml` | ideal-moist with one dry species, HLLC, scheme 1 | loads and runs 20 steps, `donor` and `recon` |
-| `examples/straka.yaml` | the same, and no scalar block | needs two processes; **not started yet** |
-| uniform counterflow column | deck of K `tests/test_vic_counterflow.py`, #454's key left out, vapour made uniform in the driver | not started yet |
+| `examples/straka.yaml` | the same, and no scalar block | loads and runs 20 steps in two processes, `donor` (unscored, at `d330370d`) |
+| uniform counterflow column: 48 layers x 8 columns, no gravity | deck of K `tests/test_vic_counterflow.py:20-49`, #454's key left out; in the driver (line 72) the vapour is 0.05 in every layer instead of 0.65/0.05 (**proposed**, O27) | runs 20 steps of 110 s, `donor` (unscored, at `d330370d`) |
 | **small dry deck**, below | - | loads and runs 20 steps, `donor` and `recon` |
 
-**The small dry deck (R line 32 asks version 2 to name it).** M `examples/jupiter_crm_dry.yaml` with only these changes:
+**The small dry deck (R line 33 asks version 2 to name it).** M `examples/jupiter_crm_dry.yaml` with only these changes:
 
 - `cells: {nx1: 60, nx2: 24, nx3: 1}`, same bounds. That is 5 km by 100 km cells;
 - `nb2: 1`, `nb3: 1`;
@@ -254,25 +362,77 @@ Private builds of #454 and #455 with the record are being prepared; no result of
 
 It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is about 25 s. It has one dry gas and no vapour. The key-off comparison at S already uses it. The two C5 arms with the key on were **not** compared; that is a scored check. *The size and the step are my proposal:* O9.
 
+### Deck table: commit and filter key
+
+R line 16 asks for this table before the first scored run of each deck; each row is then posted in the #454 review thread. Default of the key: false. Deck files are the same at M, Q and G unless a commit is given.
+
+| Run | Deck and commit | Filter key |
+|---|---|---|
+| C1; C5 uniform C1 deck | `tests/test_consistent_temperature.py:24-81` at Q and G | absent. No filter-on repeat: gravity is 0 |
+| C2, C3, C4, C7 | **not written.** To be built from the C1 deck with scheme 1 and R's values | to be absent or false; checked when written |
+| C5 straka, straka_single | `examples/straka.yaml`, `examples/straka_single.yaml` at G | absent. No filter-on repeat: the shipped decks use ideal-gas |
+| C5 small dry deck | `examples/jupiter_crm_dry.yaml` at G, with the changes above | absent; true in the key-off repeat, where it changes nothing because cfl 0.45 is below the filter's start (0.9 in 2-D) |
+| C5 uniform counterflow column | `tests/test_vic_counterflow.py` at K | absent. No filter-on repeat: gravity is 0 |
+| C5 scheme 9, FP32, cubed sphere, graph capture | the table "Decks for C5 with the key off", at G | false, and true in the repeat |
+| K1, K2 | no deck of their own; the runs above | as there |
+| Cloud case, phase 2 | `cloud_strip.yaml` and `cloud_strip.py` at L | absent |
+
+Where the filter-on repeat is refused is by reading M `src/hydro/acoustic_filter.cpp:338-363`: the filter needs ideal-moist, negative gravity and a cfl of at most 1.5.
+
+### Lowest H2 in each deck's starting state
+
+Mass fraction, 1 minus the sum of all others. **No deck is below 1e-3, so none is flagged; none is below 1e-2 either.** This covers starting states only.
+
+| Run | Lowest H2 | From |
+|---|---|---|
+| C1 | 0.25919, layers 0-191 | built |
+| C2, C7 | 0.25919, below the contact | text of R (0.65/0.05); deck not written |
+| C3, 0.80/0.05 and 0.90/0.05 | 0.14811 and **0.07405, the lowest** | text of R; deck not written |
+| C4 | 0.14811 | text of R; deck not written |
+| C5 uniform C1 deck; uniform counterflow column at 0.05 | 0.70351 | built |
+| C5 straka, straka_single, small dry deck, scheme 9, cubed sphere, graph capture | no H2: one dry gas, fraction 1 | loaded or built |
+| C5 FP32 | no separate H2: H/He dry gas 0.98899 | built |
+| Cloud case | no separate H2: H/He dry gas 0.97498 | built |
+
+**C2 to C4 (and C7) use the C1 deck's dry gas: 85 % H2 and 15 % He by mole.** R gives only the vapour. Agreed by Sihe and Xinyue. H2 is then 0.740539 x (1 - vapour). The C2, C3, C4 and C7 rows are checked again on the real decks before their first scored run.
+
 ## 1.6 Cloud support
 
 **No cloud code exists. None is written until the contact runs are done and Cheng confirms (O6).** Cheng's provisional yes covers only this deck: Cartesian, FP64, one condensate, no settling.
 
 - Case: the Cartesian strip of L, 100 layers by 48 cells, one condensate, no settling. Scored: 1200 s steps, hours 96 to 120, cloud mass within 2 % of the same build's own small-step run, three seeds.
 - Tianhao's scored runs (L, A9): main is +6.72, +3.85 and +4.89 %, so it fails on every seed. Tianhao's test build (version 2) is -1.29, -1.10 and -1.43 %, so it passes on every seed. The case stays in.
+- The 2 % was chosen after the unscored pilots had been seen (L, line 98).
 - Cheng's provisional condition was that main fails and the test build passes. It is met.
 - **The test build's pass does not count for design A.** If design A gets clouds it has to pass the same target itself.
 - Scope if confirmed: one condensate from the saturation adjustment, Cartesian, FP64, no settling. Every other condensate path stays refused.
 - To write: the condensate as one more gas with gas constant 0; its energy offset; its share in the limit; a test of the closure at a moving cloud edge. None of this has been run.
 - **This case is not #496.** #496 is a cubed sphere with scheme 9, FP32 and CUDA, and stays open. A pass here does not show that #496 is fixed.
 
+### The Jupiter cloud case, #496: pass line
+
+> **Design A passes the Jupiter cloud case (#496) if its cloud mass is within 1 % of 7.79 x 10^16 kg (about 7.71 to 7.87).** The 1 % rule decides, applied to the unrounded cloud mass. The exact limits are 7.7121 and 7.8679 x 10^16 kg. Above or below fails.
+
+Set by Xi (1798330106.637469). Agreed by me (1798330168.814919), Xinyue (1798330183.361969) and Sihe (1798330208.234919).
+
+**Basis, as Xi gives it; I have not checked the runs:** main at ever smaller steps extrapolates to 7.78, which is 0.1 % from the net-flux value 7.79. That agreement was the pass rule written before those runs. So the reference is settled independently of design A.
+
+- **Deck:** `examples/jupiter_gcm.yaml` with 48 x 48 x 100 cells per panel, FP32 with the perturbation key, HLLC, WENO5, RK3, `implicit-scheme: 9`, limiter and redo on, CUDA; saturation adjustment only, no settling and no kinetics ([#496](https://github.com/chengcli/snapy/issues/496), "Setup"). All runs there start from one restart at hour 24, made with the filter on at cfl 1.2, and run to hour 144. The driver is not attached to the issue.
+- **When the cloud mass is read:** the reference value 7.79 in #496 is a mean over hours 96 to 144. The posts I can read do not state the hours for design A. **OPEN for Xi (O29).**
+- **Step size, filter and start for design A's run:** not stated. **OPEN for Xi (O29).** It matters: #496 is about large steps, and main's error grows with the step.
+- **Source of the reference runs:** Tianhao's. The net-flux values are in #496: 7.79, 7.79, 7.78, 7.77 and 7.75 for cfl 0.15, 0.3, 0.5 and 1.0 without the filter and 1.5 with it, on M with a test patch that is not design A. Main's runs at cfl 0.075 and 0.0375 (8.058 and 7.923) and the limits 7.779 and 7.788 are in N, lines 214-217, from Tianhao's post 1798307452.782599. They are not in the issue. **The run records and the patch are not public: OPEN for Xi (O29), which record is cited.**
+- **Limits of the reference (N, lines 216-217):** main's value is an extrapolation; one deck and, for the small steps, one start; the cloud mass is still rising at hour 144. N makes no claim about when the 1 % was set: that part rests on Xi. N line 225 says that no pass threshold is agreed; that was written before this line.
+- **All five net-flux runs lie inside the limits. No run of main does,** not even the one at cfl 0.0375 (7.923). This is my arithmetic on the values above.
+- **Design A cannot run this deck today.** It refuses CUDA, FP32 and the perturbation form, scheme 9, the cubed sphere and condensates (1.2). So the line is not scored in phase 1, nor by phase 2 as planned in 1.7. It is recorded now, before design A has any result there. The provisional rule D is not shown to meet it (N, "Open item").
+- **What it settles:** O18, the threshold for #496. **What it does not settle:** O16 and O17, which are about the Cartesian strip above. That case has its own limit: 2 % against the same build's own small-step run, hours 96 to 120. The two limits do not conflict, because each belongs to its own case. The strip is not scored against 7.79, and #496 is not scored with 2 %. R has no cloud-mass limit, so nothing there conflicts either.
+
 ## 1.7 Phases
 
 | Phase | Allows | Scored |
 |---|---|---|
-| **1** | Cartesian, FP64 total state, scheme 1, vapours, one block in x1, CPU, eager; the filter | C1-C5, C7, K1, K2 |
+| **1** | Cartesian, FP64 total state, scheme 1, vapours, one block in x1, CPU, eager; then the filter, scored only in C5's key-off check (R line 15). These limits are for runs with the key on; the cubed-sphere, FP32 and scheme 9 key-off checks of C5 count here too (1.5) | C1-C5, C7, K1, K2 |
 | **2** | CUDA; one condensate, if confirmed | C6, CUDA contacts, timing repeat, the cloud case |
-| later | the rest of 1.2 | - |
+| later | the rest of 1.2 | #496, once design A can run that deck (1.6) |
 
 ## 1.8 Who does what
 
@@ -298,7 +458,7 @@ Nothing in these tables is agreed. "Proposal" is mine.
 | **O1** | Who scores C5, K1 and K2 | not me, since I wrote the solve. Sihe could take K1 and K2, Xinyue C5. Neither has been asked |
 | **O16** | Cloud case: "settled" criterion, two halvings below 0.5 % each | keep |
 | **O17** | Cloud case: must the test build reduce the rise on every seed, or on average | every seed. The present result is the same either way |
-| **O18** | #496's Jupiter threshold (7.79 +- 1 %, and 7.779) | outside the prototype; it holds up nothing here |
+| **O29** | #496 pass line (1.6): over which hours design A's cloud mass is read, at which step size, filter setting and start it has to meet the line, and which record is cited for the reference runs | mean over hours 96 to 144, as for 7.79 itself; from the same restart; at the large step that shows the fault, cfl 1.5 with the filter on, and at cfl 1.0 without it. For the records: Tianhao's, by link or file hash |
 
 **Cheng decides**
 
@@ -313,7 +473,7 @@ Nothing in these tables is agreed. "Proposal" is mine.
 
 | | Choice | Proposal |
 |---|---|---|
-| **O2** | The whole rule, before any scored run | the draft rule together with R |
+| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5` |
 | **O8** | Zero faces with two opposing gas transfers, and how they are counted | keep the requirement unchanged, as Cheng provisionally does; count as in the draft rule, section 4 |
 | **O13** | Where S is stricter than R (1.5) | keep as named refusals. Sihe accepts them; open for Xinyue |
 
@@ -325,20 +485,32 @@ Nothing in these tables is agreed. "Proposal" is mine.
 | **O10** | Ratify L9 | before it is scored; until then reported only | three in agreement, or Cheng |
 | **O14** | Donor sides that do not settle in 29 passes | keep the last solution, count, report (N, section 2, point 5). 12f lists this text as read but does not name it as agreed | Sihe |
 | **O21** | Set-up of the CUDA timing repeat | the draft rule, section 8 | Zoey and Sihe |
-| **O22** | R does not yet hold two agreed points: K1 on closed columns only, and one cell per step for C2's ends | Sihe adds them to R in one commit before the rule is fixed | Sihe |
+| **O23** | Which build runs the scored C1 (R line 21) | the prototype with the design A key off, so that R line 49 is met | Sihe and Xinyue |
+| **O24** | Which runs on main are scored, and how R line 49 applies to them (1.5) | no scored run on plain main: use the prototype with the key off, or main with the record added in a private build | Sihe and Xinyue; Cheng for cost and clouds |
+| **O27** | Vapour in the uniform counterflow column (1.5). R line 33 gives no number | 0.05 in every layer, as posted in the thread; I have no explicit yes to the number | Sihe and Xinyue |
+| **O28** | Four details of how line 55 of R is recorded (1.5) | as listed there. Xinyue has no objection | Sihe |
 
-Settled, numbers not reused: O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns; R still has to say it, O22), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it.
+**O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
+
+Settled, numbers not reused: O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O25 (fixed steps of the graph deck and the cubed sphere). O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
 
 # 3. Not checked
 
+- C2 at -4 m/s, the direction R scores (line 23).
+- Graph capture on CUDA, and the scheme 9 deck at cfl 0.9 beyond 20 steps.
+- Whether the graph deck stays bounded at full steps on main, and why its kinetic energy rises (O26). The fixed-step and full-step runs were on M only, not on the prototype, #454 or #455.
+- What the recording key does to the states on the base, and on CUDA. The bitwise check of the key was on the prototype, CPU FP64.
 - C2 over its full 2200 s; C3; C4; C7; K1's vertical momentum. None has been run in snapy as the rule asks.
-- `straka.yaml` with the key on, and the uniform counterflow column.
+- `straka.yaml` with the key on and the uniform counterflow column with `recon` or `flux-recon`, and at G; the runs so far used `donor` at `d330370d`.
 - The closure on straka as shipped (ideal-gas, LMARS), which C5 asks for with the key off.
 - T3, T4, T5, L3 to L9 and H8 in snapy.
 - Anything else on CUDA.
 - Condensates with the closure or the solve.
+- The runs behind the reference value of #496. I read the issue and N, not the run records.
 - The text of CANOE-176 in Jira.
 - The floor record on CUDA, in graph capture and with several processes.
 - The v_t,f error with density or temperature contrasts, gravity, the filter or several columns, and C2 beyond 10 steps.
 - The prototype's own solve in the sheared-profile test at 1.0 and 1.333 cells per step.
-- How large the changes behind the floor counts are: the record at F holds counts only. The later size record is not checked here.
+- Which floors act in the scored decks, and how large they are: no scored deck has been run.
+- The floor sizes on CUDA: the per-cell sums exist on CPU only.
+- The private #454 and #455 builds on CUDA, and the full suite on the #455 build.
