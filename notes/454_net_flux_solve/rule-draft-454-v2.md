@@ -4,16 +4,16 @@
 >
 > **Open choices, by who decides** (proposals in section 2 of the plan):
 >
+> - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit. O30, the reference build of H8
+> - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
 > - **Xi:** O1, O16, O17, O29
-> - **Cheng:** O5, O6, O7, O11; O10 if the three of us do not agree; O24 for cost and clouds
-> - **Sihe and Xinyue:** O2, O8, O10 (with me), O23, O24, O27
-> - **Sihe:** O9, O14, O28
-> - **Xinyue:** O13 (Sihe has accepted it)
-> - **Zoey and Sihe:** O21
+> - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
+>
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
 > **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
 >
-> **Tests:** the full CPU suite has not been rerun at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` since a test's list of buffer names was fixed. A rerun has been started; its result is not in this version.
+> **Tests:** full CPU suite on a clean CPU build of jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 >
 > **For closure, conservation and floors, [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md) (R, by Sihe) is the text:** cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. All three, Sihe, Xinyue and I, have agreed to the whole file at this commit. It changes again only as its lines 3 and 74 say: until the first scored run by a reply in the thread and a new commit there, after that run not at all. The copy next to this file is older. R is not changed here.
 
@@ -84,9 +84,9 @@ R asks a build to state its P before the first scored run if it differs from mai
 
 **Row:** no face has two opposing gas transfers. **Limit: count = 0.** From N, test T6.
 
-**The requirement stays unchanged for design A.** That is Cheng's provisional view (study thread, post 1798316146). Tianhao's test build does not meet it in its 20-step sample: 3 cloud faces are left, against 17 without its switch, and 0 vapour faces against 8 (L, A9). This is recorded and does not relax the row. **For Sihe and Xinyue to agree (O8).**
+**The requirement stays unchanged for design A.** That is Cheng's provisional view (study thread, post 1798316146). Tianhao's test build does not meet it in its 20-step sample: 3 cloud faces are left, against 17 without its switch, and 0 vapour faces against 8 (L, A9). This is recorded and does not relax the row. **Settled (O8): Sihe 1798331040.510599, Xinyue 1798331375.170129.**
 
-**Proposed definition of the count (O8):**
+**Definition of the count (O8, settled):**
 
 1. **When:** after every Runge-Kutta stage, at its end. That is after the limit and, with the filter on, after the second solve.
 2. **Where:** every x1 face between two cells, in every column. The two end faces are left out, because they keep the explicit flux.
@@ -130,11 +130,11 @@ R asks a build to state its P before the first scored run if it differs from mai
 - In C5's filter-on repeat (R line 30), "only" `dynamics/acoustic-filter: true` does not count the recording key: the prototype sets the key with the filter off and on, and the base runs without it.
 - If a key-off run differs from the base, repeat it without the recording key before blaming the prototype. That repeat is a diagnosis; it does not replace the scored run.
 - The base is exempt because it has nothing to record, not because it refuses the key.
-- Runs on plain main or on the base, and what line 49 means for each, are listed in the plan, 1.5. The cases it does not settle are O23 and O24.
+- Runs on plain main or on the base, and what line 49 means for each, are listed in the plan, 1.5. Settled (O23, O24): the scored C1 and the main arm of the contacts run on the prototype with the design A key off (Sihe 1798331040.510599, Xinyue 1798331375.170129). Cost and the cloud repeat are open with Cheng (O24).
 
 **Sizes are recorded, so F3 can be applied, on CPU only.** The prototype at G records the size of each floor change and the sums that F3 asks for: per cell or face side over a step, all floored partial densities of a cell together, and the run total. The private #454 and #455 builds (plan, 1.5) record them too. The prototype's record was compared with F3 point by point, by reading and by tests; #455's sum for faces with line 55. #454 carries the prototype's record. Still no exemption: on CUDA, where the per-cell sums are printed as "not recorded"; on plain M or Q; for a temperature floor, `nan`, `forcing`, `dry_clamp` and `species_clamp`; and for the prototype's run in C5, where F3 does not apply (R line 49).
 
-How each comparison arm gets the record, and four details of how line 55 is recorded (O28), are in the plan, 1.5.
+How each comparison arm gets the record, and four details of how line 55 is recorded (O28: Sihe agrees, 1798331040.510599; open for Xinyue), are in the plan, 1.5.
 
 **Condition for CUDA:** the check that the recording key changes no result was on CPU FP64. It is repeated on CUDA before any scored CUDA run that uses the key.
 
@@ -152,11 +152,13 @@ These come from N, section 8. Limits are unchanged. "Expected" is the column mod
 | T6 | section 4 | 0 | by construction | same |
 | limit tests K1-K7 of N | the limit alone | as in N | pass | - |
 | L3 to L8 | whole runs around the limit | as in N | as in N | **proposed** |
-| L9 | windy thin layer, 110 and 27.5 s | peak <= 3 K, last <= 1 K | 1.99 / 0.25 and 2.45 / 0.09 K | **proposed**, not ratified: O10 |
-| H8 | smooth profiles, gate 0 | order >= 1.8; error <= 1.1 times the same build with the key off | - | agreed with Sihe and Xinyue |
+| L9 | windy thin layer, 110 and 27.5 s; valid only if the explicit species limiter cuts a gas on at least one face | peak <= 3 K, last <= 1 K | 1.99 / 0.25 and 2.45 / 0.09 K | **proposed.** Reported only for now and not ratified; 3 K and 1 K are values to report against (O10, settled: Sihe 1798331040.510599, Xinyue 1798331375.170129) |
+| H8 | smooth profiles, gate 0 | space order at least 1.8; error at most 1.1 times the same build with the design A key off, measured with the #454 key off and with it on; the error is the peak over the run of the mean absolute error, with the last-step error as a second check, both must hold. The #454 key is on only in the reference run, because R line 39 refuses it together with design A. Both runs use the same deck, grid and time step. They also use the same commit, except where the #454 key is on: that run uses the reference build. The full SHA of each run is recorded. Order loss is reported with the profile width, not scored. **Reference build: OPEN (O30), see below the table.** | - | agreed with Sihe and Xinyue |
 
 - None of these has been scored in snapy. Development tests at S cover a contact at rest (250 s, 40 steps), flow through the ends, the limit against the dense solve, and closed columns.
-- **H8 "with the #454 key on"** needs a build that contains #454, which is on hold.
+- **When these run (Xinyue, 1798331375.170129; agreed by Sihe, 1798331440.651059, and me):** T1 to T6, the limit tests, L3 to L7 and L9 are run on CPU before any PR of design A. They are reported apart from the phase 1 lines (C1-C5, C7, K1, K2), and no phase 1 line waits for them. L8 and H8 come after that.
+- **H8 "with the #454 key on"**, a reference run without design A, needs a build that contains #454, which is on hold.
+- **The reference build of H8 is not pinned to a SHA: OPEN (O30), for Sihe and Xinyue.** R names none: its line 39 only refuses the #454 key with design A. The plan names two builds that contain #454, but calls neither the reference build: K, chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e`, the head of #454; and a private build of K with the size record, `8051a9681933655c531c929baeeb21414026ce24`, not pushed. N, line 24, uses K for "today's" solve.
 - T3 crosses 0.1 cell per step, inside the bound of section 3.
 - L8 needs several x1 blocks and CUDA. Several x1 blocks are refused, so that half cannot be run.
 
@@ -192,15 +194,15 @@ Each refused path stops with an error that names the key and the failed setting.
 | C7: closure on against off, one full stage, key on in both arms, same saved state, one pinned thread, medians | +15 % | R; set after a +12 % measurement |
 | Implicit stage against today | <= 1.5 times | N, H7 |
 | Full stage, closure included, against today | <= 1.25 times | **proposed**, O11 |
-| Key off against main | within the noise of two copies of the same program | **proposed**, O11 |
+| Key off against main itself, with the size record added in a private build. The prototype with the key off cannot stand in for main here | within the noise of two copies of the same program | **proposed**, O11 |
 
 - The solve has not been timed on its own in snapy, and C7 has not been run.
 - **The floor record's own cost.** One full step, 100 x 48 cells, one CPU thread, medians of 20 steps, S and F in turn, 4 rounds, with other work running: about 30.3 against 30.9 ms with the key off (2 %) and 26.8 against 28.0 ms with `donor` (4 to 5 %). Two copies of S differ by up to 2 to 6 % between rounds, so read this as "a few per cent". Both arms of C7 carry it. A key-off cost against main has to be measured with it in both programs, or say that it is included.
 - At least 20 rounds in rotating order. One program runs twice, and the difference is the noise. Record the machine's load.
-- **CUDA timing is phase 2 and is Zoey's.** S refuses CUDA today, so there is nothing to time yet. **Proposed set-up (O21)**, so that Zoey's repeat and my C7 can be compared:
-  - deck: C2 at 4 m/s, 27.5 s steps, 384 layers of 500 m, limit on, rule D; one column for C7 on CPU, and 1 and 96 identical columns on CUDA;
+- **CUDA timing is phase 2 and is Zoey's.** S refuses CUDA today, so there is nothing to time yet. **Set-up (O21), agreed by Sihe (1798331040.510599) and Zoey (1798331059.316249)**, so that Zoey's repeat and my C7 can be compared:
+  - deck: C2 at -4 m/s, 27.5 s steps, 384 layers of 500 m, limit on, rule D; one column for C7 on CPU, and 1 and 96 identical columns on CUDA;
   - both arms from one saved state, after 10 warm-up steps; one full stage timed, with a device synchronization before each clock reading;
-  - 20 rounds, arms in turn, one arm run twice for the noise; medians and spread. No limit is set for CUDA here.
+  - 20 rounds, arms in turn, one arm run twice for the noise; medians and spread. No limit is set for CUDA here: the results are measured times only, not a pass or fail. The 1-column and the 96-column CUDA results are given separately. The arm that runs twice shows the variation from run to run.
 
 ## 9. Key off
 
@@ -208,5 +210,5 @@ Bitwise equal to the prototype's base on every deck in the list, each as it is, 
 
 ## 10. Fixing the rule
 
-- The rule is fixed when Sihe, Xinyue and I have agreed to all of it in the study thread. For R that is done; for this draft it is not. The commit SHA and the SHA-256 of this file and of R are posted then, before the first scored run.
-- **Limits chosen after results were seen:** C7's 15 %, H8, L9, and T1 to T5 (N, V1 section 2.8); the 2 % of the Cartesian cloud case (L, line 98). The line for #496 was set after the reference runs, and before any run of design A on that deck. Section 2b of R was written after the unscored runs at S, before any scored run.
+- The rule is fixed when Sihe, Xinyue and I have agreed to all of it in the study thread. For R that is done; for this draft it is not: Sihe and Xinyue still have to confirm this commit, and no scored run starts before that. The commit SHA and the SHA-256 of this file and of R are posted then, before the first scored run.
+- **Limits chosen after results were seen:** C7's 15 %, H8, L9, and T1 to T5 (N, V1 section 2.8); the 2 % of the Cartesian cloud case (L, line 98). The line for #496 was set after the reference runs, and before any run of design A on that deck. The 1e-6 m/s guard of C3 and its start at step 15 (R line 25) are judgements made with the part-3 decay rates, Xinyue's made-up 5.7e-9 m/s example and Sihe's seed-1 per-step log known; that log is from the #454 build, not the prototype, and its two arms are bitwise identical, so it shows the guard's numbers, not the false failure. Section 2b of R was written after the unscored runs at S, before any scored run.

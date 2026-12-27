@@ -4,16 +4,16 @@
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
+> - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit. O30, the reference build of H8
+> - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
 > - **Xi:** O1, O16, O17, O29
-> - **Cheng:** O5, O6, O7, O11; O10 if the three of us do not agree; O24 for cost and clouds
-> - **Sihe and Xinyue:** O2, O8, O10 (with me), O23, O24, O27
-> - **Sihe:** O9, O14, O28
-> - **Xinyue:** O13 (Sihe has accepted it)
-> - **Zoey and Sihe:** O21
+> - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
+>
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
 > **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
 >
-> **Tests:** the full CPU suite has not been rerun at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` since a test's list of buffer names was fixed. A rerun has been started; its result is not in this version.
+> **Tests:** full CPU suite on a clean CPU build of jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 
 **What Sihe has agreed to. These points only, and by reading; not the plan and not the draft rule next to it. R itself is agreed as a whole, see the last row:**
 
@@ -93,7 +93,7 @@ Files at N, R and V1 are in `notes/454_net_flux_solve/`; `CLOUD-CASE.md` at L is
 
 - `tests/test_floor_record.py`: 29 tests pass. The two for the combined sum per cell fail on G's parent. 7 more tests in C++ pass.
 - States, time steps and accept or reject answers are bitwise equal along the chain F, `d330370dc3c2ca848ace1e50107629382195763c`, `7c08e56f08a496d8e47a64b53aaddb4034ce3960`, G. The last two links are 12 short decks each, key off and on.
-- CPU suite: 321 passed, 28 skipped, 8 disabled, **2 failed**. Both failures were a test's list of allowed FP64 buffers that lacked the two new names; with the names added both pass. **The whole suite has not been rerun at G since that fix.** A rerun has been started; its result is not in this version.
+- CPU suite: 321 passed, 28 skipped, 8 disabled, **2 failed**. Both failures were a test's list of allowed FP64 buffers that lacked the two new names; with the names added both pass. **The whole suite was then rerun on a clean CPU build of G:** 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 
 **Key:** `integration/vic-net-flux: off | donor | flux-recon | recon`, off by default.
 
@@ -184,7 +184,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
 | several columns (nx2 > 1) | straka, straka_single, counterflow column (nx2 8), small dry deck | allowed |
 | driver-filled x1 ends (`custom`) | C2 | allowed; bound in the draft rule, section 3 |
-| `dynamics/acoustic-filter` | none with the design A key on. On only in C5's key-off repeat; off or absent in every other scored run of C1-C7, K1 and K2 (R lines 15, 16 and 30) | allowed, with its own test |
+| `dynamics/acoustic-filter` | T2 of the draft rule, section 6, with the design A key on. Otherwise on only in C5's key-off repeat; off or absent in every other scored run of C1-C7, K1 and K2 (R lines 15, 16 and 30) | allowed, with its own test |
 | density, pressure and temperature floors | every deck sets the first two | allowed (Sihe), with the record below; how they count is section 2b of R |
 | `interp_order`, `tracer-precision` | none | allowed (Sihe); not in R |
 
@@ -244,13 +244,15 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | C5, both keys off, filter off and on (R line 30) | Q against the prototype | Q is exempt and is not judged on floors. The prototype records floors and sets the key |
 | C5, closure on, key off (R line 32) | Q against the prototype | the same |
 | C1 reference values (R line 17) | Q | not a scored run; R line 17 says it needs no floor record |
-| C1, the scored run (R line 21) | R does not name the build | On the prototype, line 49 is met. On Q or M it is not: the exemption is for C5 only, so C1 could not pass. **OPEN, O23:** which build |
+| C1, the scored run (R line 21) | R does not name the build | On the prototype, line 49 is met. On Q or M it is not: the exemption is for C5 only, so C1 could not pass. The prototype with the design A key off (O23, settled: Sihe 1798331040.510599, Xinyue 1798331375.170129) |
 | K1 with the key off (R line 43) | "measures main" | reported only, so line 49 does not bind it. On plain M, state "floors not recorded" beside it |
-| Contact comparison arm on main (table below) | M, or one of its covers | Plain M cannot meet line 49. Covers (a) and (b) can. **OPEN, O24:** whether this arm is scored, and which cover counts as main |
-| Cost against main (draft rule, section 8) | M or the prototype with the key off | **OPEN, O24:** the limit is only proposed (O11), and R does not say whether a timing against main is a scored run |
-| Cloud case on main, phase 2 (1.6) | M | The runs that exist follow the rule in L, which is older than section 2b. **OPEN, O24:** whether line 49 covers a repeat |
+| Contact comparison arm on main (table below) | M, or one of its covers | Plain M cannot meet line 49. Covers (a) and (b) can. No scored run on plain main; this arm is cover (a), the prototype at G with the key off. Settled for the contacts (O24: Sihe 1798331040.510599, Xinyue 1798331375.170129) |
+| Cost, "key off against main" (draft rule, section 8) | M itself, with the size record added in a private build. The prototype with the key off cannot stand in for main here | **OPEN, O24, for Cheng:** the limit is only proposed (O11), and R does not say whether a timing against main is a scored run |
+| Cloud case on main, phase 2 (1.6) | M | The runs that exist follow the rule in L, which is older than section 2b. **OPEN, O24, for Cheng:** whether line 49 covers a repeat |
 
 No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 use the prototype.
+
+**Main rows of C2 to C4.** Most main rows (design A key off) of C2 to C4 may read "rejected at step n": in unscored trials of 3 steps each at ea348c8f361ed8f6e0d2f4d9991bcb0a58be7294, 16 of the 18 main runs were rejected within three steps.
 
 **Sizes are recorded, so F3 can be applied, on CPU only.** The prototype at G records the size of each floor change and the sums that F3 asks for: per cell or face side over a step, all floored partial densities of a cell together, and the run total. The private #454 and #455 builds below record them too. The prototype's record was compared with F3 point by point, by reading and by tests; #455's sum for faces with line 55. #454 carries the prototype's record. Still no exemption: on CUDA, where the per-cell sums are printed as "not recorded"; on plain M or Q; for a temperature floor, `nan`, `forcing`, `dry_clamp` and `species_clamp`; and for the prototype's run in C5, where F3 does not apply (R line 49).
 
@@ -262,13 +264,13 @@ No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 
 
 | Arm | Cover |
 |---|---|
-| main | (a) the prototype at G with the key off. F is bitwise equal to M in eight decks, and G to F as stated in 1.1. Or (b) M plus the record in a private build: tested with F's counts only, **not built with sizes**. Which one counts as main is O24 |
+| main | (a) the prototype at G with the key off. F is bitwise equal to M in eight decks, and G to F as stated in 1.1. Or (b) M plus the record in a private build: tested with F's counts only, **not built with sizes**. Sihe takes (a) (1798331040.510599). (b) counts only if it is rebuilt with sizes, and is then named "M plus the record". Settled for the contacts (O24). For the cost check "key off against main", (a) cannot stand in for main; that needs (b), rebuilt with sizes |
 | #454 (K) | private build, local commit `8051a9681933655c531c929baeeb21414026ce24` on K, **not pushed**. With #454's key off and on, 12 short decks are bitwise equal to K without the record. Record tests: 29 pass with the key off; 28 with it on, with one test left out and one threshold lowered from 1e-6 to 1e-7 |
 | #455 (chengcli/snapy `87728a7407cd13208ce37c7bf08054581dcb8bd6`) | private merge onto M, local commit `5d322f5fd887209e14c9f9ee9412bb693874ae1d`, plus the record, local commit `4624eb469bf6e006541d7acd4fd51a8743401916`, **not pushed**. With #455's option off and on, 12 short decks are bitwise equal to the merge without the record; with the option off the merge equals M. Record tests: 29 pass in both. **Usable with the filter off only:** with it on, #455 cancels a second time in #480's extra column solve |
 
 All builds use kintera 2.7.8. These checks are unscored, CPU FP64. CUDA and graph capture are untested in the private builds, and the full suite was not run on the #455 build. No branch of #454 or #455 was changed. A result from a patched build names the base commit and the record commit.
 
-**How line 55 of R is recorded.** The #455 build adds `face_species`, `face_fraction` and `face_fraction_roundoff` per side of a face, as line 55 asks. Four details that the text does not spell out (**O28**: Xinyue has no objection, Sihe has not answered):
+**How line 55 of R is recorded.** The #455 build adds `face_species`, `face_fraction` and `face_fraction_roundoff` per side of a face, as line 55 asks. Four details that the text does not spell out (**O28:** Sihe agrees, 1798331040.510599; open for Xinyue):
 
 1. The divisor is the smallest density over the stages in which one of the three acted, as line 54 does for cells.
 2. Only changes of the listed species are counted, not the matching change of the implied H2.
@@ -285,7 +287,7 @@ All builds use kintera 2.7.8. These checks are unscored, CPU FP64. CUDA and grap
 
 **A floor can also change a run before it starts.** It is applied to the starting state, so a floor above a cell value alters the run without a rejection. No deck here has such a floor.
 
-**Where S is stricter than R and V1.** Each has a message and a refusal test. R line 14 asks for refusals of this kind, but its list does not name them. Sihe accepts them as named refusals:
+**Where S is stricter than R and V1.** Each has a message and a refusal test. R line 14 asks for refusals of this kind, but its list does not name them. Sihe (1798331040.510599) and Xinyue (1798331375.170129) accept them as named refusals:
 
 - `const-gravity` present (grav1 may be 0) and along x1 only;
 - weno5 only, vertical and horizontal;
@@ -336,7 +338,7 @@ R line 33 makes the section 2.5 cases of V1 part of C5. 20 steps each. The files
 
 - **FP32, filter strength:** the deck's cfl is 1.0 (`tests/test_sk4_chemistry_source.py:47`), so the same formula gives rate 0.60. The driver's step is 0.1 s, so here too the cfl sets only the filter's strength.
 
-**Three readings for these decks, agreed by all three:**
+**Three readings for these decks.** Sihe and I agree to them; they are open for Xinyue:
 
 1. *Phase:* the phase 1 limit "Cartesian, FP64 total state, scheme 1" (R line 15) applies to runs with the design A key on. The cubed-sphere, FP32 and scheme 9 key-off checks count in phase 1.
 2. *"Each deck as it is":* the step count (20) and the filter key may change. Any other change is named here.
@@ -350,7 +352,7 @@ Conditions with them: the same settings on both sides; H2 alone, or "no H2", sta
 |---|---|---|
 | `examples/straka_single.yaml` | ideal-moist with one dry species, HLLC, scheme 1 | loads and runs 20 steps, `donor` and `recon` |
 | `examples/straka.yaml` | the same, and no scalar block | loads and runs 20 steps in two processes, `donor` (unscored, at `d330370d`) |
-| uniform counterflow column: 48 layers x 8 columns, no gravity | deck of K `tests/test_vic_counterflow.py:20-49`, #454's key left out; in the driver (line 72) the vapour is 0.05 in every layer instead of 0.65/0.05 (**proposed**, O27) | runs 20 steps of 110 s, `donor` (unscored, at `d330370d`) |
+| uniform counterflow column: 48 layers x 8 columns, no gravity | deck of K `tests/test_vic_counterflow.py:20-49`, #454's key left out; in the driver (line 72) the vapour is 0.05 in every layer instead of 0.65/0.05 (O27, settled: Sihe 1798331040.510599, Xinyue 1798331375.170129) | runs 20 steps of 110 s, `donor` (unscored, at `d330370d`) |
 | **small dry deck**, below | - | loads and runs 20 steps, `donor` and `recon` |
 
 **The small dry deck (R line 33 asks version 2 to name it).** M `examples/jupiter_crm_dry.yaml` with only these changes:
@@ -360,7 +362,7 @@ Conditions with them: the same settings on both sides; H2 alone, or "no H2", sta
 - `outputs` reduced;
 - for the key-on arm: `vic-net-flux`, `consistent-temperature: true` and `consistent-temperature-umin: 0` in `reconstruct/vertical`.
 
-It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is about 25 s. It has one dry gas and no vapour. The key-off comparison at S already uses it. The two C5 arms with the key on were **not** compared; that is a scored check. *The size and the step are my proposal:* O9.
+It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is about 25 s. It has one dry gas and no vapour. The key-off comparison at S already uses it. The two C5 arms with the key on were **not** compared; that is a scored check. The size and the step are my proposal, and Sihe agrees (O9, 1798331040.510599).
 
 ### Deck table: commit and filter key
 
@@ -455,7 +457,7 @@ Nothing in these tables is agreed. "Proposal" is mine.
 
 | | Choice | Proposal |
 |---|---|---|
-| **O1** | Who scores C5, K1 and K2 | not me, since I wrote the solve. Sihe could take K1 and K2, Xinyue C5. Neither has been asked |
+| **O1** | Who scores C5, K1 and K2 | not me, since I wrote the solve. Sihe could take K1 and K2, Xinyue C5. Xinyue has offered to run C5, K1 and K2 on CPU (1798331375.170129). Who runs them is still Xi's decision. Sihe has not been asked |
 | **O16** | Cloud case: "settled" criterion, two halvings below 0.5 % each | keep |
 | **O17** | Cloud case: must the test build reduce the rise on every seed, or on average | every seed. The present result is the same either way |
 | **O29** | #496 pass line (1.6): over which hours design A's cloud mass is read, at which step size, filter setting and start it has to meet the line, and which record is cited for the reference runs | mean over hours 96 to 144, as for 7.79 itself; from the same restart; at the large step that shows the fault, cfl 1.5 with the filter on, and at cfl 1.0 without it. For the records: Tianhao's, by link or file hash |
@@ -473,26 +475,20 @@ Nothing in these tables is agreed. "Proposal" is mine.
 
 | | Choice | Proposal |
 |---|---|---|
-| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5` |
-| **O8** | Zero faces with two opposing gas transfers, and how they are counted | keep the requirement unchanged, as Cheng provisionally does; count as in the draft rule, section 4 |
-| **O13** | Where S is stricter than R (1.5) | keep as named refusals. Sihe accepts them; open for Xinyue |
+| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). **Both still have to confirm this commit** |
+| **O30** | Which build is "the reference build" of H8, the run with the #454 key on (draft rule, section 6) | K with the size record added, `8051a9681933655c531c929baeeb21414026ce24`, pushed first so that the SHA can be fetched. K itself, `b495250d46ffa780a8ea830daa4243a84991971e`, has no floor record, so R line 49 would list its run as "floors not recorded" |
 
 **Others**
 
 | | Choice | Proposal | Decides |
 |---|---|---|---|
-| **O9** | Size and step of the small dry deck | 60 x 24 cells, step about 25 s (1.5) | Sihe |
-| **O10** | Ratify L9 | before it is scored; until then reported only | three in agreement, or Cheng |
-| **O14** | Donor sides that do not settle in 29 passes | keep the last solution, count, report (N, section 2, point 5). 12f lists this text as read but does not name it as agreed | Sihe |
-| **O21** | Set-up of the CUDA timing repeat | the draft rule, section 8 | Zoey and Sihe |
-| **O23** | Which build runs the scored C1 (R line 21) | the prototype with the design A key off, so that R line 49 is met | Sihe and Xinyue |
-| **O24** | Which runs on main are scored, and how R line 49 applies to them (1.5) | no scored run on plain main: use the prototype with the key off, or main with the record added in a private build | Sihe and Xinyue; Cheng for cost and clouds |
-| **O27** | Vapour in the uniform counterflow column (1.5). R line 33 gives no number | 0.05 in every layer, as posted in the thread; I have no explicit yes to the number | Sihe and Xinyue |
-| **O28** | Four details of how line 55 of R is recorded (1.5) | as listed there. Xinyue has no objection | Sihe |
+| **O24** | Main in the cost check "key off against main", and in a repeat of the cloud case (1.5). The contacts are settled: Sihe (1798331040.510599) and Xinyue (1798331375.170129) take cover (a), the prototype at G with the key off, and no scored run on plain main | cost: main itself with the size record added in a private build, then named "M plus the record"; the prototype with the key off cannot stand in for main there | **Cheng** |
+| **O28** | Four details of how line 55 of R is recorded (1.5) | as listed there. Sihe: yes (1798331040.510599) | **Xinyue** |
+| no number | The three readings for the C5 decks (1.5) | as listed there. Sihe agrees | **Xinyue** |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 
-Settled, numbers not reused: O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O25 (fixed steps of the graph deck and the cubed sphere). O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
+Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, counted as in the draft rule, section 4), O10 (L9 is reported only for now and not ratified; 3 K and 1 K are values to report against), O13 (the code's stricter named refusals), O23 (the scored C1 runs on the prototype with the design A key off) and O27 (vapour 0.05 in every layer of the uniform counterflow column): Sihe, 1798331040.510599, and Xinyue, 1798331375.170129. O18 (pass line for #496: set by Xi, agreed by Sihe, Xinyue and me; 1.6). O9 (small dry deck, 60 x 24 cells, step about 25 s), O14 (donor sides that do not settle in 29 passes: keep the last solution, count, report; N, section 2, point 5): Sihe, 1798331040.510599. O21 (set-up of the CUDA timing repeat): Sihe, 1798331040.510599, and Zoey, 1798331059.316249. O25 (fixed steps of the graph deck and the cubed sphere). O3 (equations, v_t,f), O4 (one cell per step), O12 (floors, `interp_order`, `tracer-precision`), O15 (K1 on closed columns, R line 43), O19 (floors: section 2b of R, agreed as text by Sihe, Xinyue and me). O20 is dropped: the size record replaces it. O22 is done: R now holds K1 on closed columns (line 43) and one cell per step for the ends (line 23).
 
 # 3. Not checked
 
