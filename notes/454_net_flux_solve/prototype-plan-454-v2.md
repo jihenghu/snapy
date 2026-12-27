@@ -5,11 +5,12 @@
 > **Open choices, by who decides** (section 2 has the proposals):
 >
 > - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit
+> - **Sihe and Xinyue, apart from this commit:** O31, O32 and O33, on K1's vertical momentum: PROPOSED, NOT AGREED (draft rule, section 2). O34, on when they may be settled, needs an answer before the first scored run
 > - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
 > - **Xi:** O1, O16, O17, O29
 > - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
 >
-> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. Confirming this commit does not mean agreeing to O31, O32 or O33. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
 > **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
 >
@@ -252,7 +253,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 
 No other scored run of phase 1 in R is planned on M or Q: C2, C3, C4, C7 and K2 use the prototype.
 
-**Main rows of C2 to C4.** Most main rows (design A key off) of C2 to C4 may read "rejected at step n": in unscored trials of 3 steps each at ea348c8f361ed8f6e0d2f4d9991bcb0a58be7294, 16 of the 18 main runs were rejected within three steps.
+**Main rows of C2 to C4.** Most main rows (design A key off) of C2 to C4 may read "rejected at step n": in unscored trials of 3 steps each at ea348c8f361ed8f6e0d2f4d9991bcb0a58be7294, 16 of the 18 main runs were rejected within three steps. The Q7 wall-pressure formula covers only design A with its key on, so K1's vertical-momentum row reads "not run" for the main rows (key off) of C2 to C4, whether or not they are rejected. What is proposed for that row with the key on: draft rule, section 2 (O31 to O34).
 
 **Sizes are recorded, so F3 can be applied, on CPU only.** The prototype at G records the size of each floor change and the sums that F3 asks for: per cell or face side over a step, all floored partial densities of a cell together, and the run total. The private #454 and #455 builds below record them too. The prototype's record was compared with F3 point by point, by reading and by tests; #455's sum for faces with line 55. #454 carries the prototype's record. Still no exemption: on CUDA, where the per-cell sums are printed as "not recorded"; on plain M or Q; for a temperature floor, `nan`, `forcing`, `dry_clamp` and `species_clamp`; and for the prototype's run in C5, where F3 does not apply (R line 49).
 
@@ -484,6 +485,10 @@ Nothing in these tables is agreed. "Proposal" is mine.
 | **O24** | Main in the cost check "key off against main", and in a repeat of the cloud case (1.5). The contacts are settled: Sihe (1798331040.510599) and Xinyue (1798331375.170129) take cover (a), the prototype at G with the key off, and no scored run on plain main | cost: main itself with the size record added in a private build, then named "M plus the record"; the prototype with the key off cannot stand in for main there | **Cheng** |
 | **O28** | Four details of how line 55 of R is recorded (1.5) | as listed there. Sihe: yes (1798331040.510599) | **Xinyue** |
 | no number | The three readings for the C5 decks (1.5) | as listed there. Sihe agrees | **Xinyue** |
+| **O31** | The Q7 formula for the wall pressure in K1's vertical momentum, at `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` (1798333865.482499) | **PROPOSED, NOT AGREED.** I agree to it. Sihe is reading the files and source lines, and Xinyue is running an independent check | **Sihe and Xinyue** |
+| **O32** | What K1's vertical momentum reads when the transfer limit cuts (draft rule, section 2) | **PROPOSED, NOT AGREED.** "Not determined", which is not a pass, for the step and for the run. Xinyue proposed it (1798333911.959709) and I agree (1798333970.958099) | **Sihe** |
+| **O33** | Fallback if a scored run hits a cut (draft rule, section 2) | **PROPOSED, NOT AGREED.** The solve then records W_b and W_t itself | **Sihe and Xinyue** |
+| **O34** | May O31 to O33 still be settled after the first scored run? The draft rule, section 1, says that the rule does not change after that run | yes, for K1's vertical-momentum row only, and only before any value of that row has been read | **Sihe and Xinyue**, before the first scored run |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 

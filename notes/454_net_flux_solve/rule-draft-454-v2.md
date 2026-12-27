@@ -5,11 +5,12 @@
 > **Open choices, by who decides** (proposals in section 2 of the plan):
 >
 > - **Sihe and Xinyue:** O2. Both say yes once their changes are in, and both still have to confirm this commit
+> - **Sihe and Xinyue, apart from this commit:** O31, O32 and O33, on K1's vertical momentum: PROPOSED, NOT AGREED (draft rule, section 2). O34, on when they may be settled, needs an answer before the first scored run
 > - **Xinyue:** O28, and the three readings for the C5 decks (plan, 1.5)
 > - **Xi:** O1, O16, O17, O29
 > - **Cheng:** O5, O6, O7, O11; O24 for cost and the cloud repeat
 >
-> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. Confirming this commit does not mean agreeing to O31, O32 or O33. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
 >
 > **Date of the #454 note: my proposal, not agreed (O7):** three working days after the last phase 1 score is posted.
 >
@@ -55,7 +56,14 @@ R asks a build to state its P before the first scored run if it differs from mai
 - **Unscored:** in closed columns with g = -10 the drift of E + P over 20 steps is at most 2.6e-16.
 - `E + rho |g| z` is reported beside it and not scored.
 - Use `torch.sum` or better for the sums (L, A8).
-- **Not run:** the vertical momentum part of K1.
+- **Not run:** the vertical momentum part of K1. The Q7 wall-pressure formula covers only design A with its key on, so K1's vertical-momentum row reads "not run" for the main rows (key off) of C2 to C4, whether or not they are rejected.
+- **K1's vertical momentum: PROPOSED, NOT AGREED.**
+  - **Formula (O31).** The formula for the wall pressure at `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` was posted in 1798333865.482499. I agree to it. Sihe is reading the files and source lines, and Xinyue is running an independent check. It is not copied here, because it is not agreed.
+  - **Transfer limit (O32).** A cut anywhere in the column, in any stage, makes that step's K1 vertical momentum "not determined", which is not a pass. One such step makes the run's K1 vertical momentum "not determined", with the number of steps reported. If a determined step fails, the run still fails. Xinyue proposed this version (1798333911.959709) and I agreed (1798333970.958099). Sihe's answer is pending.
+  - **Fallback (O33).** Only if a scored run hits a cut, the solve is changed to record W_b and W_t, the implicit wall impulses at the bottom and the top. It records values only, has its own SHA and a test that results stay bitwise the same, and needs agreement from Sihe, Xinyue and me before any rerun. Answers from Sihe and Xinyue are pending.
+  - **Until all three agree, K1's vertical-momentum row stays "not run" for every run.**
+  - **Confirming this commit does not mean agreeing to these three proposals.** They will be settled in a later change limited to that row, so the other rows do not wait for them.
+  - **OPEN (O34):** section 1 says that the rule does not change after the first scored run. If the later change comes after that run, this row needs an exception. My proposal: this row only, and only before any value of it has been read.
 - **K1 is scored on closed columns only in phase 1** (R line 43). Columns with an open end, C2 among them, are excluded and reported, not scored.
 - **Phase 2 must define the export of P through an open end before K1 can cover them:** g z of the mass that leaves, plus the slope term's share. R does not define it. In this rule's list it concerns T5; C2 has open ends but g = 0.
 
