@@ -312,12 +312,9 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
       double held =
           q.rho[s * n + i] + (q.Lr[s * n + i] + rise(q.Ar + s * nm, i));
       if (held < 0.) ++out.short_cells;
-      held = std::max(held, 0.);
-      double go = ((i < n - 1 ? std::max(Fs[i + 1], 0.) : 0.) +
-                   (i > 0 ? std::max(-Fs[i], 0.) : 0.)) /
-                  dz;
-      own[i] = go > held ? held / go : 1.;
-      if (go > held) ++out.limited;
+      // TEST ONLY, never for scored runs or a PR: the transfer limit is off,
+      // so nothing is cut and out.limited stays 0 (canoe246-limit-off-test)
+      own[i] = 1.;
     }
     for (int f = 1; f < n; ++f) {
       int d = Fs[f] <= 0. ? f : f - 1;

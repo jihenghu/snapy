@@ -141,6 +141,10 @@ void ImplicitHydroImpl::reset() {
               "leave the hydro icorr options unset, or write implicit-scheme: "
               "0 in YAML, for no implicit correction");
   // Hydro has checked the options (check_net_flux) before it builds this
+  if (options->net_flux_on())
+    SINFO(ImplicitHydro) << "TEST ONLY BUILD: the net-flux transfer limit is "
+                            "OFF; never for scored runs or a PR"
+                         << std::endl;
   _test_only = options->test_only_closure_off();
   if (_test_only)
     SINFO(ImplicitHydro)
