@@ -534,8 +534,8 @@ straight into the store.
 A store shorter than the restart file expects remains an error. None of this
 is built or tested in SNAPy.
 
-**Proposed all-fill rule, open to objections until noon EST on 2026-12-31 and
-subject to anything CANOE-127 says.** SNAPy always writes full shards and also
+**Proposed all-fill rule, open to objections until noon EST on 2026-12-31.**
+SNAPy always writes full shards and also
 stores all-fill inner chunks, so that NaN bits are kept. The port must change
 the prototype encoder, which skips all-fill chunks today. zarr-python leaves
 such chunks out by default, so the byte comparison ruled in [CANOE-107][q1]
@@ -586,11 +586,25 @@ Outside that job, where another libzstd is linked, the test checks byte
 identity of everything except the zstd payloads and decoded identity of each
 frame, and prints both versions. The pin puts no constraint on the libzstd that
 a user build links. [CANOE-127](https://fridica.atlassian.net/browse/CANOE-127)
-**Proposed reading:** payloads of another length also change the offsets,
-lengths and checksum in the shard index, so there these are checked for
-consistency. **Proposed,
-open to objections until noon EST on 2026-12-31 and subject to anything
-CANOE-127 says:** so that full shards can meet that gate, the CI reference is
+**Proposed reading of that ruling, open to objections until noon EST on
+2026-12-31:** payloads of another length also change the shard index, so outside
+the gate job the index is checked for consistency instead of byte identity:
+
+- its checksum is valid, and its offsets and lengths describe exactly the
+  payloads present in the shard: contiguous, in order, with no gap or overlap;
+- "in order" is the payload order that the gate job fixes. zarr-python 3.1.6
+  writes the payloads in Morton order, dimension 0 lowest, with no gap. With the
+  default inner chunks this is the order along x1
+  ([payloads](https://github.com/zarr-developers/zarr-python/blob/25ee087e8f408a7f883c25709c6bb9013348c64c/src/zarr/codecs/sharding.py#L616-L655) ·
+  [Morton order](https://github.com/zarr-developers/zarr-python/blob/25ee087e8f408a7f883c25709c6bb9013348c64c/src/zarr/core/indexing.py#L1507-L1567));
+- empty index entries, if any, are at the same positions in both stores;
+- the decoded frames are identical, as ruled.
+
+Everything that is neither a zstd payload nor a shard index is still compared
+byte for byte: metadata files, uncompressed arrays and `time`.
+
+**Proposed,
+open to objections until noon EST on 2026-12-31:** so that full shards can meet that gate, the CI reference is
 configured to store all-fill chunks too. It sets `zarr.config.set({"array.write_empty_chunks": True})`
 globally. The setting is not recorded in `zarr.json`, and in 3.1.6
 `open_array(config=...)` on an existing array silently ignores it. Zoey
