@@ -26,7 +26,7 @@ def block(attempt,place,err):
             if (s.k,'redo')==(attempt,place): raise ERR[err]
             return 0
     b.buf={'hydro.icorr.net_flux_stats':st,'hydro.F1':torch.zeros(7,1,1,11),**{'floor_'+k:torch.zeros(3,5) for k in('counts','sizes','amounts','cells','steps','partial')}}
-    b.mesh=Mesh(); b.state=[{'hydro_u':full,'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n=1,4; b.time,b.cycle=0.,0; b.sl=(slice(None),0,slice(None),slice(3,7)); b.fl=(slice(None),0,slice(None),slice(3,8)); b.count=t.CutSum(); return b
+    b.mesh=Mesh(); b.state=[{'hydro_u':full,'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n,b.g=1,4,-10.; b.time,b.cycle=0.,0; b.sl=(slice(None),0,slice(None),slice(3,7)); b.fl=(slice(None),0,slice(None),slice(3,8)); b.count=t.CutSum(); return b
 def march(*a):
     t.Block=lambda *_:block(*a)
     try: return t.march('x',None,None,1.,3)
@@ -39,6 +39,8 @@ for e,name in (('type','TypeError'),('key','KeyError'),('empty','AssertionError'
 check('march(): the attempt that threw is counted, 2 attempts, 1 broken off, 3+2 cuts',lambda:[march(2,2,'type')[k] for k in('attempts','attempts_rejected','cuts_total')]==[2,1,5])
 check('march(): an exception in check_redo counts the attempt too, once, 3+3 cuts',lambda:[march(2,'redo','solver')[k] for k in('attempts','attempts_rejected','cuts_total')]==[2,1,6])
 check('march(): the record has type, message and a traceback without folders',lambda:(lambda q:q['error_type']=='TypeError' and q['error_message']=='wrong argument' and len(q['traceback'])>1 and not any('/' in x.split(' in ')[0] for x in q['traceback']) and json.dumps(q))(march(2,2,'type')))
+PATH=RuntimeError('bad value at /build/someone/src/x.cpp:12\nraised from f at /build/someone/torch/y.cpp:3 (first call)\nframe #0: g + 0x1 (0x7f in /build/someone/lib/z.so)')
+check('failure(): no folder is left in any line of a saved message',lambda:(lambda a,q:'someone' not in a+json.dumps(q) and q['error_message']=='bad value at x.cpp:12\nraised from f at y.cpp:3 (first call)\nframe #0: g + 0x1 (0x7f in z.so)')(*t.failure('step 1',PATH)))
 def late():
     old=t.lowest; t.lowest=lambda *a:1/0
     try: q=march(9,9,'type')

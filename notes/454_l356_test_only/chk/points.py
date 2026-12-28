@@ -71,7 +71,7 @@ def block(at=None,where=0,floors=0,redo=0,err=None,var=4):  # in stage `at` (0-2
                 state[0]['hydro_u'][var,...,20]=nan
         def check_redo(s,state): return redo if s.k==2 else 0
         def initialize(s,x): return [{'hydro_u':full.clone(),'hydro_w':full.clone()}]
-    b.buf={'hydro.icorr.net_flux_stats':st,'hydro.F1':torch.zeros(7,1,1,47),**Z(floors)}; b.mesh=Mesh(); b.state=[{'hydro_u':full.clone(),'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n=1,40; b.time,b.cycle=0.,0
+    b.buf={'hydro.icorr.net_flux_stats':st,'hydro.F1':torch.zeros(7,1,1,47),**Z(floors)}; b.mesh=Mesh(); b.state=[{'hydro_u':full.clone(),'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n,b.g=1,40,-10.; b.time,b.cycle=0.,0
     b.sl=(slice(None),0,slice(None),slice(3,43)); b.fl=(slice(None),0,slice(None),slice(3,44)); b.count=t.CutSum(); b.load=lambda w:None; return b
 def go(f,**v):
     t.Block=l6.Block=lambda *a:block(**v)
@@ -85,6 +85,13 @@ for at in(0,1,2):
 check('lowest() keeps a NaN of stage 1',np.isnan(t.lowest(t.cons(w1),[t.cons(w1)*nan,t.cons(w1),t.cons(w1)])).tolist(),[True,True])
 q=[M(at=0,err=RuntimeError(f'failed in /{d}/build/solver.cpp line 7')) for d in('one','two')]; check('the same error with another folder name: same label in both arms, traceback in its own field',(q[0]['ended']==q[1]['ended'],q[0]['ended'].startswith('error at step 2: RuntimeError'),'traceback' in q[0] and 'Traceback' not in q[0]['ended']),(True,True,True))
 check('floors in accepted steps are saved, march and transient; those of a rejected step are not',[len(x.get('floor_log',())) for x in(M(floors=1),M(floors=1,redo=1),T(floors=1,redo=1))],[3,1,1])
+check('totals: the start and each accepted step, by step number; a rejected attempt adds none',[[x[0] for x in q['totals']] for q in(M(),M(redo=1),M(at=0))],[[0,1,2,3],[0,1],[0,1]])
+def sums():   # against sums written out by hand, with 1e30 in every ghost cell
+    b=block(); w=w1.copy(); w[0]=np.linspace(2,1,40)**2; w[1:4]=np.array([1.,2.,3.])[:,None,None]; u=t.cons(w); q=b.state[0]['hydro_u']; q.fill_(1e30); q[b.sl]=torch.from_numpy(u)
+    r,H=w[0,0],500.; g=[-1.5*r[0]+2*r[1]-.5*r[2],*[(r[i+1]-r[i-1])/2 for i in range(1,39)],1.5*r[39]-2*r[38]+.5*r[37]]
+    want=[7,.5*r.sum()*H,.2*r.sum()*H,.3*r.sum()*H,r.sum()*H,r.sum()*H,2*r.sum()*H,3*r.sum()*H,u[4].sum()*H,sum(10*r[i]*(i+.5)*H for i in range(40))*H,sum(10*H*H/12*x/H for x in g)*H]
+    got=t.totals(b,b.u(),7); return len(got)==len(t.TOTALS) and np.allclose(got,want,rtol=1e-13,atol=0)
+check('totals: the sums equal those written out by hand; ghost cells are left out',sums(),True)
 # a window cut short, the real transient() with a constant factor; EPS 10 K is more than 2 % of the density at 348 K
 class Flat:
     def __init__(s,cfg,w): s.base=t.cons(w); s.count=t.CutSum()
@@ -123,4 +130,5 @@ check('new 3: a floor in the limit-off arm of an L3 run: L3 met, exit 0; L6 cont
 o=out(l6,six,{B:STEPS(2),B2:STEPS(1)},{B2:STEPS(4)}); print('     '+'\n     '.join(x for x in o[1] if x.startswith(('8 columns, 110','  runs with a floor'))))
 check('new 4: every transient run with a floor is named under its group; the group is marked',([x for x in o[1] if x.startswith('  runs with a floor')],group(o)),([f'  runs with a floor in accepted steps: {B} limit on (2 steps), {B2} limit on (1 step), {B2} limit off (4 steps)'],(1,'marked','L6, transient: marked')))
 o=out(l6,six,{B:dict(rej,**STEPS(2))}); check('new 4: also named when the group is a miss',([x for x in o[1] if x.startswith('  runs with a floor')],group(o)[1]),([f'  runs with a floor in accepted steps: {B} limit on (2 steps)'],'miss'))
+c=[*l3.CASES][0]; o=out(l6,six,{c:STEPS(2)}); check("floors on L6's contact-error lines: on that run's line only",[x.split('; ')[-1] for x in o[1] if 'floors in accepted steps' in x],['floors in accepted steps: on 2, off 0'])
 print(f'{n-bad} of {n} checks as wanted; no model step'); sys.exit(bool(bad))

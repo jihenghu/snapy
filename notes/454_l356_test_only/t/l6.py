@@ -145,7 +145,8 @@ def judge(got):
     for c in [*l3.CASES, *(k for k, q in CASES.items() if q["kind"] == "one")]:
         n, t = got["N"][c], got["T"][c]
         stop, mark = pair(n, t), bool(n["floor_log"] or t["floor_log"])
-        print(f"{c}: net-flux cuts {n['cuts_total']:.0f} in {n['attempts']} attempts ({n['attempts_rejected']} rejected)" + (f"; on: {n['ended']}, off: {t['ended']}" if stop else ""))
+        print(f"{c}: net-flux cuts {n['cuts_total']:.0f} in {n['attempts']} attempts ({n['attempts_rejected']} rejected)" + (f"; on: {n['ended']}, off: {t['ended']}" if stop else "")
+              + (f"; floors in accepted steps: on {len(n['floor_log'])}, off {len(t['floor_log'])}" if mark else ""))
         if not (n["rows"] and t["rows"]):
             verdict["contact error"].append(stop)
             print(f"  no step to compare: {stop}")

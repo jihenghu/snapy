@@ -46,7 +46,15 @@ Also agreed: L3 and L6 have the limiter `false` in both arms (DR:205, DR:206, PL
 
 **The cut count** is `net_flux_stats[2]`, counted from 0, added over every attempt, rejected ones included (DR:205). `Block.step` in `ltest.py` reads it once per attempt, after the third stage and before the accept-or-reject answer. The short trial in `../trial` checked this on both builds (logs of its final repeat in `../trial/log`).
 
-**Exit codes of `--judge`:** 0 passed; 1 missed, undecided, not covered or marked; 3 refused; 4 incomplete.
+**Exit codes of `--judge`:** 0 passed; 1 missed, undecided, not covered or marked; 3 refused; 4 incomplete. L5 can return 0 with some pairs "not covered", as long as every one of its five tests has a covered pair and all covered pairs pass; the counts are printed and are quoted with the result.
+
+**L4 [NEW, not agreed].** P2:761 "L3 | mass, each gas and energy conserved to 1e-12 relative". It uses L3's limit-on runs (DR:204). There is no script that judges it yet.
+
+- For each L3 run, the total mass, each gas and E + P are compared with the start state after every accepted step. Limit: |X(step n) - X(start)| <= 1e-12 X(start).
+- E is the total energy `u[4]` (internal and kinetic), summed over the interior cells. P is that of K1, slope term included (R:43): `P = sum V [rho |g| z - g1 (h^2/12) d rho/dz]`, `g1 = -|g|`, z from the lower wall. The column model's recorded energy has the same two parts (`two.py:203`).
+- The difference is divided by the start value of the same quantity: total mass, that gas's mass, or E + P. A gas whose start sum is zero would be divided by the total mass at the start. No L3 case has one: every case starts with all three gases.
+- Momenta are recorded only.
+- **What is saved:** `totals` in each run's record, with the column names in `totals_row` of `meta.json`. Its first entry is step 0, the start; then one entry per accepted step, with its step number. A rejected attempt adds none. The sums leave out ghost cells and are multiplied by the layer thickness: kg/m2 for the gases and the mass, kg/(m s) for the momenta, J/m2 for the energy and the two parts of P, each added over the columns. L5's runs and L6's one-column runs save the same field; T5's ends are open, so its sums are not conserved.
 
 ## Grids, seeds and other settings
 

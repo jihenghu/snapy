@@ -246,10 +246,23 @@ def stop(where, redo, bad):
 
 def failure(where, e):
     """The record of an exception: its type and first line in `ended`, without folder names, because L5 compares `ended` between the
-    arms; the traceback in its own field, with file names only."""
-    text = re.sub(r"(?<![\w.])/(?:[^\s/:]+/)+", "", (str(e).splitlines() or ["no message"])[0])[:200]
+    arms; the message without folder names; the traceback in its own field, with file names only."""
+    message = re.sub(r"(?<![\w.])/(?:[^\s/:]+/)+", "", str(e))
+    text = (message.splitlines() or ["no message"])[0][:200]
     trace = [f"{os.path.basename(q.filename)}:{q.lineno} in {q.name}: {q.line}" for q in traceback.extract_tb(e.__traceback__)]
-    return f"error at {where}: {type(e).__name__}: {text}", dict(error_type=type(e).__name__, error_message=str(e)[:2000], traceback=trace)
+    return f"error at {where}: {type(e).__name__}: {text}", dict(error_type=type(e).__name__, error_message=message[:2000], traceback=trace)
+
+
+TOTALS = ["step", "H2", "He", "H2O", "mass", "m1", "m2", "m3", "energy", "P_potential", "P_slope"]
+
+
+def totals(b, u, step):
+    """One entry of `totals`, for L4: sums over the interior cells (b.u() has no ghosts) times the layer thickness DZ, so per area of
+    one column, summed over the columns: kg/m2, momenta kg/(m s), energies J/m2. energy is u[4] (internal + kinetic). The two parts of
+    P = sum [rho |g| z - g1 (DZ^2/12) d rho/dz] DZ, g1 = -|g|, as in K1 (R line 43); the slope is one-sided in the wall cells."""
+    rho, z = u[GAS].sum(0), (np.arange(b.n) + 0.5) * DZ
+    slope = -b.g * DZ**2 / 12 * np.gradient(rho, DZ, axis=-1, edge_order=2)
+    return [step] + [float(q.sum() * DZ) for q in (*u[GAS], rho, *u[1:4], u[4], -b.g * rho * z, slope)]
 
 
 def march(case, cfg, w0, dt, steps, wind=None):
@@ -257,7 +270,7 @@ def march(case, cfg, w0, dt, steps, wind=None):
     b = Block(cfg, w0, wind)
     m = slice(b.n // 2 - 16, b.n // 2 + 16)
     rows, marks, ended, log = [], [digest(b.u())], "all steps taken", []
-    error = {}
+    error, sums = {}, [totals(b, b.u(), 0)]  # step 0 is the start; then one entry per accepted step, none for a rejected attempt
     for k in range(steps):
         try:
             start, us, mark, stats, redo, floors = b.step(dt)
@@ -274,10 +287,11 @@ def march(case, cfg, w0, dt, steps, wind=None):
                 b.count.rejected += not redo
                 ended = stop(f"step {k + 1}", redo, bad)
                 break
+            sums.append(totals(b, u, k + 1))
         except Exception as e:
             ended, error = failure(f"step {k + 1}", e)
             break
-    return dict(case=case, dt=dt, steps_asked=steps, ended=ended, seconds=round(time.time() - t, 1), rows=np.array(rows, float).tolist(), marks=marks, floor_log=log, **b.count.report(), **error)
+    return dict(case=case, dt=dt, steps_asked=steps, ended=ended, seconds=round(time.time() - t, 1), rows=np.array(rows, float).tolist(), marks=marks, floor_log=log, totals=sums, **b.count.report(), **error)
 
 
 ROW = ["step", "redo", "peak32", "peak_all", "low_state", "low_solve", "cuts", "short", "unsettled", "floors_all"]
@@ -435,7 +449,7 @@ def main(test, cases, run_one, judge, doc):
         print(f"{len(cases)} runs, {len(seen)} different decks load, every starting state built. NOT RUN: no step was taken.")
         return
     os.makedirs(a.out)
-    json.dump(dict(mark=MARK, test=test, diff_read=a.diff_read, plan=a.plan, gaps=a.gaps, row=ROW, script_sha256={f: hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest()
+    json.dump(dict(mark=MARK, test=test, diff_read=a.diff_read, plan=a.plan, gaps=a.gaps, row=ROW, totals_row=TOTALS, script_sha256={f: hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest()
               for f in ("ltest.py", "l3.py", "l5.py", "l6.py", "CRITERIA.md")}, **info), open(os.path.join(a.out, "meta.json"), "w"), indent=1)
     with ProcessPoolExecutor(a.jobs, mp_context=get_context("spawn"), initializer=init, initargs=(True,)) as ex, open(os.path.join(a.out, "runs.jsonl"), "w") as f:
         for r in ex.map(functools.partial(safely, run_one), cases, cases.values()):

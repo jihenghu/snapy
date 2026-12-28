@@ -25,7 +25,7 @@ def block(plan):
     full=torch.from_numpy(np.pad(t.cons(w),((0,0),(0,0),(3,3)),mode='edge'))[:,None]
     b.buf={'hydro.icorr.net_flux_stats':torch.full((4,),99.,dtype=torch.float64),'hydro.F1':torch.zeros(7,1,1,11)}
     b.buf.update({'floor_'+k:torch.zeros(3,5) for k in('counts','sizes','amounts','cells','steps','partial')})
-    b.mesh=Mesh(b.buf,plan); b.state=[{'hydro_u':full,'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n=1,4; b.time,b.cycle=0.,0
+    b.mesh=Mesh(b.buf,plan); b.state=[{'hydro_u':full,'hydro_w':full.clone()}]; b.wind=None; b.nc,b.n,b.g=1,4,-10.; b.time,b.cycle=0.,0
     b.sl=(slice(None),0,slice(None),slice(3,7)); b.fl=(slice(None),0,slice(None),slice(3,8)); b.count=t.CutSum(); return b
 b=block(PLAN)
 try: b.step(1.); ok('a step without permission is refused',False)
