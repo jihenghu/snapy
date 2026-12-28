@@ -422,7 +422,11 @@ each whole shard to one block owner, with no root gather. Proposal for v1 is
 to refuse unsupported keys
 by name, including oversized shards, ghosts and other codecs. `engine` and
 `engine_params` are refused by name, as ruled (part 1, ruling 3). A slice or sum along an axis split over blocks is refused by
-name at setup, and accepted along an unsplit axis. [CANOE-129](https://fridica.atlassian.net/browse/CANOE-129)
+name at setup, and accepted along an unsplit axis. The check uses the
+decomposition, and the error names the key and the axis and points to
+`type: netcdf`. Tests cover both sides: the accepted case matches the NetCDF
+values, and the split case is refused. The PR text says how a horizontal slice
+on the cubed sphere is treated. [CANOE-129](https://fridica.atlassian.net/browse/CANOE-129)
 **Proposed:** the `zarr` type row lists float32 and float64. Of the float32
 fields, only those being summed are widened to float64, so that accepted sums
 match NetCDF, and the sink narrows once at the end. `precision: float64` data
@@ -431,9 +435,14 @@ float64. `to_host()` without an argument behaves as it does today: it copies
 every field to the host and casts it to float64. With or without the cast,
 `to_host` always copies, so a field that keeps its dtype never shares memory
 with the model. [Host copy on main](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L71-L78)
-A face-grid field is written when its face axis lies in one block, with nc+1
-points along that axis in the shard, and refused by name when the axis is
-split. Horizontal face-grid fields on the cubed sphere are refused by name
+In the first PR a face-grid field is written when its face axis lies in one
+block, with nc+1 points along that axis in the shard, and refused by name when
+the axis is split over more than one block. Tests cover both sides: the unsplit
+case matches zarr-python byte for byte, and the split case is refused. The
+extension to split axes is recorded here and not built: each block writes its
+lower nc faces, and the last block writes one extra shard holding the final
+face, so every shard keeps one writer. If the C++ for the unsplit case comes
+out well above 15 lines, the PR text says so. Horizontal face-grid fields on the cubed sphere are refused by name
 until a per-panel face axis is designed, as ruled (part 4, ruling 1).
 [CANOE-128](https://fridica.atlassian.net/browse/CANOE-128) Proposed `compression` values
 are `zstd` (the library default level), `zstd:<level>`, and `none`.
@@ -570,14 +579,19 @@ which differs from that text. **Open, for Cheng:** whether the split stays.
 The row that enables `ZARR` adds xarray and
 pinned versions of zarr-python, numcodecs and libzstd. Its gate is ruled in
 [CANOE-107][q1]: the shard files are byte-identical to those zarr-python 3
-writes for the same data. Only that row pins the versions and requires byte
-identity. Elsewhere the test compares
-the bytes outside the zstd payloads and the decoded frames.
-[CANOE-127](https://fridica.atlassian.net/browse/CANOE-127) **Proposed,
+writes for the same data. Only that row pins the versions, as one tested set:
+zarr-python 3.1.6, numcodecs 0.16.6 and libzstd 1.5.6 today. A bump is one
+deliberate change to that set. The three compressible cases stay in the gate.
+Outside that job, where another libzstd is linked, the test checks byte
+identity of everything except the zstd payloads and decoded identity of each
+frame, and prints both versions. The pin puts no constraint on the libzstd that
+a user build links. [CANOE-127](https://fridica.atlassian.net/browse/CANOE-127)
+**Proposed reading:** payloads of another length also change the offsets,
+lengths and checksum in the shard index, so there these are checked for
+consistency. **Proposed,
 open to objections until noon EST on 2026-12-31 and subject to anything
 CANOE-127 says:** so that full shards can meet that gate, the CI reference is
-configured to store all-fill chunks too. It uses zarr-python 3.1.6, the
-prototype's version, and sets `zarr.config.set({"array.write_empty_chunks": True})`
+configured to store all-fill chunks too. It sets `zarr.config.set({"array.write_empty_chunks": True})`
 globally. The setting is not recorded in `zarr.json`, and in 3.1.6
 `open_array(config=...)` on an existing array silently ignores it. Zoey
 measured zarr-python 3.1.6 and 3.5.0. By default an all-fill shard gets no
