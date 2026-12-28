@@ -1,6 +1,6 @@
 # L3, L5 and L6 with the net-flux limit on and off: criteria, grids and seeds
 
-**The limit-off arm (T) is TEST ONLY and never a scored arm of its own (DR:204).** First written 2026-12-26, revised 2026-12-28 for the agreed readings and points 8 to 14. None of the three tests had been run at either date.
+**The limit-off arm (T) is TEST ONLY and never a scored arm of its own (DR:204).** First written 2026-12-26; revised 2026-12-28 for the agreed readings and points 8 to 14, before any run. L3, L5 and L6 were run on 2026-12-28 with this file as it was at `b6e9e68683d8c6f424ac1b4ed3a428efcdfbedd1`; later changes are to labels and the L4 text.
 
 **No case is run before Sihe and Xinyue have read the published commit of these files.**
 
@@ -41,7 +41,7 @@ Also agreed: L3 and L6 have the limiter `false` in both arms (DR:205, DR:206, PL
 
 **Marked runs** (DR:21; R section 2b, F2): a run with any floor or clamp in an accepted step is "marked", never a pass. L3: a marked limit-on run means L3 is not passed. L5 and L6: a comparison that would pass is "marked" if either arm is marked; a miss stays a miss. How a mark combines in L5 and L6 is point 14. Floor sizes are saved with each run. The scripts do not apply the F3 exemption.
 
-- An L5 pair with a cut stays 'not covered' even with a floor; the floor is listed beside it and does not mark the test.
+- An L5 pair with a cut stays 'not covered' even with a floor; the floor is listed beside it and does not mark the test. (Agreed: 1798483433.047609)
 - A floor in L3's limit-off arm is reported only; in L6 it marks the comparison.
 
 **The cut count** is `net_flux_stats[2]`, counted from 0, added over every attempt, rejected ones included (DR:205). `Block.step` in `ltest.py` reads it once per attempt, after the third stage and before the accept-or-reject answer. The short trial in `../trial` checked this on both builds (logs of its final repeat in `../trial/log`).
@@ -50,7 +50,7 @@ Also agreed: L3 and L6 have the limiter `false` in both arms (DR:205, DR:206, PL
 
 **L4.** P2:761 "L3 | mass, each gas and energy conserved to 1e-12 relative". It uses L3's limit-on runs (DR:204); limit-off runs are printed for information only. The rule is line 185 of `prototype-plan-454-v2.md` in `notes/454_net_flux_solve/` at jihenghu/snapy `7626cf7354f93faadc00edc82724c9d5cb879e57`. The judge is `t/l4.py`.
 
-- For each L3 run, the total mass, each gas and E + P are compared with the start state after every accepted step. Limit: |X(step n) - X(start)| <= 1e-12 X(start).
+- For each limit-on L3 run, the total mass, each gas and E + P are compared with the start state after every accepted step. Limit: |X(step n) - X(start)| <= 1e-12 X(start).
 - E is the total energy `u[4]` (internal and kinetic), summed over the interior cells. P is that of K1, slope term included (R:43): `P = sum V [rho |g| z - g1 (h^2/12) d rho/dz]`, `g1 = -|g|`, z from the lower wall. The column model's recorded energy has the same two parts (`two.py:203`).
 - The difference is divided by the start value of the same quantity: total mass, that gas's mass, or E + P. Every L3 case starts with all three gases.
 - An L3 run that stops before its planned end does not pass L4; its accepted steps are still compared with the start state and printed.
