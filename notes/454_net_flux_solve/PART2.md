@@ -757,13 +757,13 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 
 | | test | pass | before, in the model |
 |---|---|---|---|
-| L3 (whole run) | 0.80 over dry gas, +-5 m/s noise, 8 columns with the filter and the second solve, 40 steps of 110 and 250 s, seeds 1-2 | no gas below -1e-14 of the density after any stage | fails: -2.7e-12, -1.1e-11, -1.5e-11; one run passes |
+| L3 (whole run) | 0.80 over dry gas, +-5 m/s noise, 8 columns with the filter and the second solve, 40 steps of 110 and 250 s, seeds 1-2; `dynamics/equation-of-state/limiter: false` in both arms (agreed for these tests, plan 178 and draft 205-206; the recorded runs used `true`) | no gas below -1e-14 of the density after any stage | fails: -2.7e-12, -1.1e-11, -1.5e-11; one run passes |
 | L4 | L3 | mass, each gas and energy conserved to 1e-12 relative | holds |
 | L5 | T1 to T5, where nothing runs short | bitwise equal with the limit on and off | - |
-| L6 | L3, and the same contact in one column (384 layers, 110 and 27.5 s, 2200 s) | contact error and transient at most 1 % larger than with the limit off | holds for the contact error; transient: not run without the limit |
+| L6 | L3, and the same contact in one column (384 layers, 110 and 27.5 s, 2200 s); `dynamics/equation-of-state/limiter: false` in both arms (agreed for these tests, plan 178 and draft 205-206; the recorded runs used `true`) | contact error and transient at most 1 % larger than with the limit off | holds for the contact error; transient: not run without the limit |
 | L7 | a cell already short before the vertical transfer | nothing leaves it; the case is counted and reported | kernel: K2 passes. In a whole run: not tested |
 | L8 | the same cases across a block boundary, and CUDA against CPU | same result as one block; 1e-11 relative | not run |
-| L9 (**proposed**) | heat and species of a face must belong together: a layer of 1e-8 vapour in 0.05 gas, 8 layers above the 0.80/0.05 contact, wind of `20 tanh((i - j)/2)` m/s blowing out of layer j, 384 layers, 110 and 27.5 s, 2200 s (case `em` in `rule_k/cases.py`). Valid only if the explicit species limiter cuts a gas on at least one face | contact temperature error: peak <= 3 K, last <= 1 K | passes: 1.96 / 0.26 and 2.46 / 0.09 K |
+| L9 (**proposed**) | heat and species of a face must belong together: a layer of 1e-8 vapour in 0.05 gas, 8 layers above the 0.80/0.05 contact, wind of `20 tanh((i - j)/2)` m/s blowing out of layer j, 384 layers, 110 and 27.5 s, 2200 s (case `em` in `rule_k/cases.py`); `dynamics/equation-of-state/limiter: true` in all arms (the recorded setting). Valid only if the explicit species limiter cuts a gas on at least one face | contact temperature error: peak <= 3 K, last <= 1 K | passes: 1.96 / 0.26 and 2.46 / 0.09 K |
 
 **L9 guards against a mismatch like rule K's,** which gives 56.4 / 28.6 K and 19.3 / 2.8 K. Its limit is proposed and was set after seeing the results. With the limit on, the old rule gives 1.99 / 0.25 and 2.45 / 0.09 K. A recorded one-column run in which the old rule goes short without the limit is still missing.
 
@@ -772,7 +772,7 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 | | test | limit |
 |---|---|---|
 | H1 | column conservation of mass, each species and total energy in T1 to T5, closed ends | relative drift <= 1e-12 (model: 3e-15 at rest) |
-| H2 | **filter together with the closure's own code**, T2 and T3 on 8 columns | limits of T2 and T3. Growth in the model: section 3, closure on. T3 on 8 columns: not run |
+| H2 | **filter together with the closure's own code**, T2 and T3 on 8 columns. T3: g = -0.001 and -10 only, `dynamics/acoustic-filter: true`, configured `cfl: 1.2`, step 1.25 s set by the driver (actual acoustic CFL 1.09), limit 0.3 K, x2 cells 1500 m wide. g = 0 is not in H2, because the filter requires negative gravity. The start carries T2's noise (5e-5 m/s in x1 and x2, seed 900). This start differs from one-column T3, and the noise's effect on the error against 0.3 K is not tested. **Fixed before any run:** if a run misses 0.3 K, one unscored repeat follows with the same noise and the filter off; it does not change the T3 result. | limits of T2 and T3. Growth in the model: section 3, closure on. T3 on 8 columns in the snapy prototype: pass, peak 0.149 K at g = -0.001 and 0.172 K at g = -10 with rule D. T2 on 8 columns in snapy: not run |
 | H3 | option off, against the parent commit, CPU and CUDA, filter on and off | bitwise equal |
 | H4 | CUDA against CPU, one step of T2, T3 and T4 | 1e-11 relative (proposed) |
 | H5 | graph capture against eager, where donors change between steps | bitwise equal, no recapture |
@@ -787,7 +787,7 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 
 - **A has an unscored prototype in snapy** at jihenghu/snapy [`4b495bebc09824328a952bc94612458ce6423d08`](https://github.com/jihenghu/snapy/tree/4b495bebc09824328a952bc94612458ce6423d08), off by default, CPU and FP64 only. **B1c exists only in the column model.** Every number here for A and B1c is from the column model, except the unscored prototype figures marked as such in section 2.
 - **Smooth profiles with gate 0.** The closure affects the density error on smooth profiles (part 3), and gate 0 lets it act on more faces.
-- The filter with the closure's own code was run for growth and for contacts over dry gas only (sections 3 and 6). Not run: T3 on 8 columns; a case where #488's clamp acts; clouds and settling; CUDA and graph capture; FP32; the full matrix.
+- In the column model, the filter with the closure's own code was run for growth and for contacts over dry gas only (sections 3 and 6). T3 on 8 columns was run in the snapy prototype (H2). Not run: a case where #488's clamp acts; clouds and settling; CUDA and graph capture; FP32; the full matrix.
 - Upward wind in the drift and lasting-wind cases; ends that let sound out; 0.90/0.05 as a moving contact with the closure.
 - Contacts in the lasting wind move at most one layer.
 - One temperature, one layer depth, water vapour in H2/He only.
