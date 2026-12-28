@@ -1,16 +1,20 @@
 #!/usr/bin/env python
 """DRAFT scoring script for C7 of the #454 study. It reads what run.py's cost() saved.
 
-usage: python score_c7.py SESSION [--repeat SESSION2] [--slab SLAB]
+usage: python score_c7.py SESSION [SESSION ...] [--slab SLAB]
 
-SESSION, SESSION2 and SLAB are directories written by run.py --case C7. SESSION2
-is the one repeat that R line 37 asks for; the slab is reported, never scored.
+Each is a directory written by run.py --case C7. Give every session, in the order
+run. Those invalid by their load are reported and passed over; the first valid one
+is scored, and a second valid one is the one repeat that R line 37 may ask for.
+The slab is reported, never scored.
 R = notes/454_net_flux_solve/rule-text-454.md at
 cshsgy/snapy 1c5baffb5b4365cf1d99574cc988b9d203dfab9d.
-Every choice that R does not make is marked "proposed" below. SCORE_C7.md explains.
+Choices that R does not make are marked "agreed" or "proposed" below; "agreed" is
+by Sihe (1798501071), Xinyue (1798501069) and Jiheng. SCORE_C7.md explains.
 
 exit: 0 pass, 10 fail, 11 undecided (not passed), 12 marked (not a pass),
-13 the repeat session is needed, 2 refused: nothing scored.
+13 the repeat session is needed, 14 no valid session: run it again,
+2 refused: nothing scored.
 """
 import argparse
 import hashlib
@@ -23,20 +27,21 @@ import numpy as np
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PASS, REFUSED, FAIL, UNDECIDED, MARKED, REPEAT = 0, 2, 10, 11, 12, 13
+PASS, REFUSED, FAIL, UNDECIDED, MARKED, REPEAT, INVALID = 0, 2, 10, 11, 12, 13, 14
 
 # R line 37
 ROUNDS = 20
 LIMIT = Fraction(15, 100)  # closure on within +15 % of closure off
 COPIES = Fraction(2, 100)  # the medians of the two closure-off copies
 
-# PROPOSED, not agreed yet: the 1-minute load average must be below START_LOAD at
-# the first round, and a session with any recorded value above MAX_LOAD is invalid.
+# Agreed: a session starts only when the 1-minute load is below START_LOAD, the load
+# samples are saved with it, and any recorded value above MAX_LOAD makes it invalid.
 START_LOAD, MAX_LOAD = 2.0, 4.0
 
-# the files of jihenghu/snapy b5e7f6d1bde874696659804cf96f7d3b82bd3413; a new deck commit changes them
+# run.py as in the commit of this script; the decks are those of
+# jihenghu/snapy b5e7f6d1bde874696659804cf96f7d3b82bd3413
 PROTOTYPE = "f3ced0af4fbdfe593174af89bb7ae1f2b8123c47"
-DRIVER = "ac7f2806f506c067ff249587871e505abb73f00fc62e8a32e0afd35dabdbca58"
+DRIVER = "5072cb7eba6eb1b911a9ea719e023416d4257803e593b06aa176211843ab7a7a"
 DECKS = {"c7.yaml": "a20e4f4889df57e8930f144f4d1a947cd400fefa0788e54caa2e8d2d77faac2b",
          "c7_slab.yaml": "cd1ee568be0f99cb3d35515809f67a007ff4d090f563d4446725077a0fc8d6ff"}
 # README.md, "Build"
@@ -77,17 +82,21 @@ def median(values):
 
 
 def copies_difference(a, b):
-    """PROPOSED, not agreed yet: R line 37 does not say of what the 2 % is. Here it is
+    """Agreed (R line 37 does not say of what the 2 % is):
     the difference of the two closure-off medians divided by the smaller one."""
     return abs(a - b) / min(a, b)
 
 
 def load_problem(load):
-    """PROPOSED, not agreed yet, and decided before the times are read."""
+    """Why a session is invalid, or None. The limits are agreed. load: the samples at the
+    start, before each round and after the last one.
+    PROPOSED until Sihe answers (Xinyue 1798501432, Jiheng agrees): this is decided before
+    the session's times are read; an invalid session is run again and does not count as
+    the one repeat."""
     if not load[0, 0] < START_LOAD:
-        return f"the 1-minute load at the first round, {load[0, 0]!r}, is not below {START_LOAD!r}"
+        return f"the 1-minute load at the start, {float(load[0, 0])!r}, is not below {START_LOAD!r}"
     if load[:, 0].max() > MAX_LOAD:
-        return f"a recorded 1-minute load, {load[:, 0].max()!r}, is above {MAX_LOAD!r}"
+        return f"a recorded 1-minute load, {float(load[:, 0].max())!r}, is above {MAX_LOAD!r}"
     return None
 
 
@@ -101,7 +110,7 @@ def arm_deck(deck, arm):
 
 def floors(data, arm):
     """Names of the floors that mark this arm (R lines 51 to 66), and of those exempt.
-    PROPOSED, not agreed yet: a floor in the untimed warm-up marks C7 like any other.
+    Agreed: a floor in the untimed warm-up marks C7 like any other.
     The totals run over all accepted steps of the arm and cannot leave the warm-up out."""
     get = lambda name: data[f"floor_{name}_{arm}"]
     count, amount = get("totals")[0].sum(0), get("amount_totals")[0].sum(0)
@@ -177,7 +186,7 @@ class Session:
         a, m = self.data, self.meta
         want = ["stage_ns", "redo", "load", "saved_u", "saved_w"]
         need(m["columns"] == ARMS and not set(want[:2]) - set(a.files), f"an arm is missing: {m['columns']}")
-        need("load" in a.files, "the load record is missing")
+        need("load" in a.files and "load_start" in m and "load_end" in m, "load samples are missing: before the start, in the rounds or after the last one")
         need(not set(want) - set(a.files), "the saved state is missing")
         need(not {f"floor_{k}_{arm}" for k in FLOORS for arm in ARMS} - set(a.files), "the floor record is missing")
         for key in ("saved_u", "saved_w"):
@@ -191,13 +200,14 @@ class Session:
             for k, shape in FLOORS.items():
                 need(a[f"floor_{k}_{arm}"].shape == shape, f"floor_{k}_{arm} is not a floor record of the prototype")
             need(a[f"floor_attempts_{arm}"].tolist() == [STEPS[arm], 0], f"the floor record of {arm} does not cover its {STEPS[arm]} steps")
-        load = a["load"]
-        need(load.shape == (ROUNDS, 3) and np.isfinite(load).all() and (load >= 0).all(), "the load record is not complete")
-        problem = load_problem(load)
-        need(problem is None, f"INVALID session, its times were not read: {problem} (proposed limits)")
+        need(a["load"].shape == (ROUNDS, 3) and all(np.shape(m[k]) == (3,) for k in ("load_start", "load_end")), "the load samples are not complete")
+        self.load = np.vstack([m["load_start"], a["load"], m["load_end"]]).astype(float)
+        need(np.isfinite(self.load).all() and (self.load >= 0).all(), "a load sample is not a load")
+        self.invalid = load_problem(self.load)
         self.floors = {arm: floors(a, arm) for arm in ARMS}
 
     def times(self):
+        need(self.invalid is None, f"INVALID, its times are not read: {self.invalid}")
         ns = self.data["stage_ns"]
         need(ns.dtype == np.int64 and ns.shape == (ROUNDS, 3), f"stage_ns is {ns.dtype} {ns.shape}: a round or an arm is missing")
         need((ns > 0).all(), "stage_ns has a time that is not positive")
@@ -212,8 +222,8 @@ class Session:
 
     def show(self, name, ratio=True):
         print(f"{name}: meta.json SHA-256 {self.sha['meta.json']}, cost.npz SHA-256 {self.sha['cost.npz']}")
-        print(f"  CPU {self.meta['pinned_cpus'][0]} of {self.meta['cpus']}, 1-minute load {self.data['load'][0, 0]!r} at the first round, largest {self.data['load'][:, 0].max()!r}")
-        print(f"  median closure off, copy 1: {float(self.off_1)!r} ns; copy 2: {float(self.off_2)!r} ns; difference {float(self.copies)!r} of the smaller (proposed)")
+        print(f"  CPU {self.meta['pinned_cpus'][0]} of {self.meta['cpus']}, 1-minute load {float(self.load[0, 0])!r} at the start, largest {float(self.load[:, 0].max())!r}")
+        print(f"  median closure off, copy 1: {float(self.off_1)!r} ns; copy 2: {float(self.off_2)!r} ns; difference {float(self.copies)!r} of the smaller")
         if ratio:
             print(f"  median closure on: {float(self.on)!r} ns; median closure off, both copies: {float(self.off)!r} ns")
             print(f"  closure on over closure off: {float(self.extra)!r} above 1, exactly {self.extra}")
@@ -249,26 +259,37 @@ def same_set_up(a, b):
         need(a.data[key].tobytes() == b.data[key].tobytes(), f"the two sessions differ in {key}: not the same saved state")
 
 
-def score(first, repeat):
-    """R line 37. Returns the exit code."""
-    one = open_session("session 1", first, "c7.yaml")
-    two = open_session("session 2", repeat, "c7.yaml") if repeat else None
+def score(paths):
+    """R line 37 for the sessions in the order run. Returns the exit code."""
+    valid = []
+    for i, path in enumerate(paths, 1):
+        s = open_session(f"session {i}", path, "c7.yaml")
+        if s.invalid:
+            print(f"session {i} INVALID, its times are not read and it does not count as the repeat (proposed): {s.invalid}")
+            print(f"  cost.npz SHA-256 {s.sha['cost.npz']}; floors that would mark it: {s.marked() or 'none'}")
+        else:
+            valid.append((f"session {i}", s))
+    if not valid:
+        print("C7 NOT SCORED: no valid session. Run it again when the machine is quiet")
+        return INVALID
+    need(len(valid) < 3, "more than one repeat: R line 37 allows one")
+    (name, one), two = valid[0], valid[1][1] if len(valid) > 1 else None
     if two:
         same_set_up(one, two)
-    read_times("session 1", one)
+    read_times(name, one)
     again = one.copies > COPIES
-    need(again or not two, "the copies of session 1 agree within 2 %, so R line 37 allows no repeat")
+    need(again or not two, f"the copies of {name} agree within 2 %, so R line 37 allows no repeat")
     if two:
-        read_times("session 2", two)
+        read_times(valid[1][0], two)
     marked = one.marked() or (two.marked() if two else {})
-    one.show("session 1", ratio=bool(two) or not again or bool(marked))
+    one.show(name, ratio=bool(two) or not again or bool(marked))
     if two:
-        two.show("session 2, the repeat, decides")
+        two.show(f"{valid[1][0]}, the repeat, decides")
     if marked:
         print(f"C7 MARKED, not a pass (F2): {marked}")
         return MARKED
     if again and not two:
-        print("C7 NOT SCORED YET: the closure-off copies differ by more than 2 %. Repeat the session once (--repeat)")
+        print("C7 NOT SCORED YET: the closure-off copies differ by more than 2 %. Repeat the session once")
         return REPEAT
     last = two or one
     if last.copies > COPIES:
@@ -290,12 +311,11 @@ def report_slab(path):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("session")
-    p.add_argument("--repeat")
+    p.add_argument("session", nargs="+")
     p.add_argument("--slab")
     args = p.parse_args(argv)
     try:
-        code = score(args.session, args.repeat)
+        code = score(args.session)
     except Refused as e:
         print(f"REFUSED, nothing scored: {e}")
         code = REFUSED

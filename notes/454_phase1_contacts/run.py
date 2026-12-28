@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROTOTYPE = "f3ced0af4fbdfe593174af89bb7ae1f2b8123c47"
 RULES = {"D": "donor", "P": "flux-recon", "B": "recon", "off": "off"}
 RULE_ROUNDS, RULE_WARM = 20, 10  # C7: R line 37, DR line 202
+START_LOAD = 2.0  # C7: a session starts only below this 1-minute load; agreed by Sihe, Xinyue and Jiheng
 NG, DZ, T0, P0 = 3, 500.0, 348.0, 1.0e5
 # as in the C1 deck's starting state, tests/test_consistent_temperature.py:57-59
 RU = 8.314462618
@@ -262,8 +263,17 @@ def march(args):
     return meta
 
 
+def start_load(args):
+    """C7: the machine's load before anything is built. A session of the rule's
+    length does not start at START_LOAD or above; a short trial does."""
+    load = os.getloadavg()
+    if args.rounds >= RULE_ROUNDS and not load[0] < START_LOAD:
+        sys.exit(f"C7 not started: the 1-minute load, {load[0]}, is not below {START_LOAD}")
+    return load
+
+
 @torch.no_grad()
-def cost(args):
+def cost(args, load_start):
     """C7: raw times of one stage; no median, no ratio."""
     cols, decks = {}, {}
     for name, closure in (("on", "on"), ("off_1", "off"), ("off_2", "off")):
@@ -300,6 +310,7 @@ def cost(args):
         for i in range(3):
             k = (r + i) % 3
             ns[r, k], redo[r, k] = step(cols[names[k]], args.warm + 1, saved)
+    load_end = os.getloadavg()
     out = dict(stage_ns=ns, redo=redo, load=np.array(load), saved_u=saved["hydro_u"].numpy(), saved_w=saved["hydro_w"].numpy())
     for name, c in cols.items():
         out.update({f"floor_{k}_{name}": c.buf["floor_" + k].numpy().copy() for k in TOTALS})
@@ -308,7 +319,8 @@ def cost(args):
     full = args.rounds >= RULE_ROUNDS and args.warm == RULE_WARM
     length = f"{args.rounds} rounds after {args.warm} warm-up steps"
     meta.update(status=status(full, length, "", ""), ended="all rounds taken", columns=names, label="TEST ONLY for off_1 and off_2", pinned_cpus=affinity,
-                arm=f"rule {args.rule}, closure on against closure off", cpus=os.cpu_count())
+                arm=f"rule {args.rule}, closure on against closure off", cpus=os.cpu_count(),
+                load_start=load_start, load_end=load_end)
     if affinity and len(affinity) > 1:
         print("WARNING: the process is not pinned to one CPU (R line 37); start it with taskset -c N")
     return meta
@@ -381,9 +393,10 @@ def main():
         p.error("give --steps N for a trial, or --full")
     args.time = c["time"]
     args.deck = os.path.abspath(args.deck or os.path.join(HERE, "decks", c["deck"]))
+    load = (start_load(args),) if args.case == "C7" else ()
     os.makedirs(args.out)  # never into an existing directory
     torch.set_num_threads(1)
-    meta = (cost if args.case == "C7" else march)(args)
+    meta = (cost if args.case == "C7" else march)(args, *load)
     with open(os.path.join(args.out, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1)
     print(f"{args.case} {meta['arm']} {meta['label']}: {meta['ended']}; saved. {meta['status']}")

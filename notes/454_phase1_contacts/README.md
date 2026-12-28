@@ -50,7 +50,7 @@ All arms use this one build. kintera 2.7.8.
 | C2 | `python run.py --case C2 --rule D --closure on --wind=-4 --dt 27.5 --full --out OUT/NAME` | wind -4 and -40, dt 27.5 and 110 s: 4 in each of 7 arms, 28 |
 | C3 | `python run.py --case C3 --rule D --closure on --lower 0.8 --g=-10 --seed 1 --full --out OUT/NAME` | lower 0.8 and 0.9, g -1e-6 and -10, seeds 1 to 3: 12 in each of 7 arms, 84 |
 | C4 | `python run.py --case C4 --rule D --closure on --dt 110 --full --out OUT/NAME` | dt 27.5 and 110 s: 2 in each of 7 arms, 14 |
-| C7 | `taskset -c N python run.py --case C7 --rule D --rounds 20 --out OUT/C7` | one session; again with `--deck decks/c7_slab.yaml` for the slab |
+| C7 | `taskset -c N python run.py --case C7 --rule D --rounds 20 --out OUT/C7` | one session; again with `--deck decks/c7_slab.yaml` for the slab. With 20 rounds or more it does not start at a 1-minute load of 2 or above |
 
 `run.py` refuses a contrast, gravity, wind, step or seed that is not in the rule.
 
@@ -112,7 +112,7 @@ The columns of the floor arrays are in `docs/user_guide/execution.rst` of the pr
 
 `meta.json`: `status` (a short run says SHORT and unscored; a full-length one says FULL and that the driver computed no score), arm, TEST ONLY label, prototype SHA, build options (text given by the user), package versions, SHA-256 of the libraries, deck, deck used and driver, filter state, every setting, and how the run ended.
 
-`cost.npz` (C7): `stage_ns` [rounds, 3] and `redo` [rounds, 3] for closure on, closure off, closure off again; `load` [rounds, 3], the machine's load averages; `saved_u`, `saved_w`, the common state with ghost cells; the floor totals of each arm. Raw times only. The order of the three rotates each round, and each arm takes one untimed step first. The clock covers stage 1 of 3; writing the ends and restoring the state are outside it.
+`cost.npz` (C7): `stage_ns` [rounds, 3] and `redo` [rounds, 3] for closure on, closure off, closure off again; `load` [rounds, 3], the machine's load averages (1, 5 and 15 minutes) before each round; `load_start` and `load_end` in `meta.json`, the same before anything is built and after the last round; `saved_u`, `saved_w`, the common state with ghost cells; the floor totals of each arm. Raw times only. The order of the three rotates each round, and each arm takes one untimed step first. The clock covers stage 1 of 3; writing the ends and restoring the state are outside it.
 
 ## Questions Q1 to Q10, agreed
 

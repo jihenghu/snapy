@@ -2,15 +2,15 @@
 
 `score_c7.py` turns the raw stage times that `run.py --case C7` saves into C7's result. **It has been tested on made-up records only. No real C7 data has been scored, and no timing was taken for it.**
 
-R is `notes/454_net_flux_solve/rule-text-454.md` at cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`. The driver and the decks are those of jihenghu/snapy `b5e7f6d1bde874696659804cf96f7d3b82bd3413`.
+R is `notes/454_net_flux_solve/rule-text-454.md` at cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`. The decks are those of jihenghu/snapy `b5e7f6d1bde874696659804cf96f7d3b82bd3413`, unchanged; `run.py` is the one in this commit.
 
 ```
-python score_c7.py SESSION [--repeat SESSION2] [--slab SLAB]
+python score_c7.py SESSION [SESSION ...] [--slab SLAB]     # every session, in the order run
 python test_score_c7.py             # the tests
-python test_score_c7.py --broken    # breaks each guard in turn; about 80 s with 4 processes
+python test_score_c7.py --broken    # breaks each guard in turn
 ```
 
-Exit: 0 pass, 10 fail, 11 undecided (not passed), 12 marked (not a pass), 13 the repeat session is needed, 2 refused.
+Exit: 0 pass, 10 fail, 11 undecided (not passed), 12 marked (not a pass), 13 the repeat session is needed, 14 no valid session, 2 refused.
 
 ## What R says and what the script does
 
@@ -27,19 +27,33 @@ Exit: 0 pass, 10 fail, 11 undecided (not passed), 12 marked (not a pass), 13 the
 
 When a repeat is needed, the script does not print the closure-on median before the repeat is given. R does not ask for this; it keeps the first ratio out of the decision to repeat.
 
-## PROPOSED choices, not yet agreed by Sihe and Xinyue
+## Agreed choices that R does not make
 
-| | Choice, as coded | Where |
-|---|---|---|
-| a | The 2 % is the difference of the two closure-off medians divided by the smaller one. Exactly 2 % is not "more than 2 %" | `copies_difference()` |
-| b | The 1-minute load must be below 2 at the first round. A session with any recorded 1-minute load above 4 is invalid. Both are decided before the times are read. An invalid session is not R's repeat | `START_LOAD`, `MAX_LOAD`, `load_problem()` |
-| c | A floor in the untimed warm-up marks C7 like any other floor in an accepted step | `floors()` |
+Agreed by Sihe (1798501071), Xinyue (1798501069) and Jiheng.
 
-## What `run.py` does not record
+| Choice, as coded | Where |
+|---|---|
+| The 2 % is the difference of the two closure-off medians divided by the smaller one. Exactly 2 % is not "more than 2 %" | `copies_difference()` |
+| A session starts only when the 1-minute load is below 2; at exactly 2 it does not | `start_load()` in `run.py`, checked again in `load_problem()` |
+| A session is invalid if any recorded 1-minute load is above 4; exactly 4 is valid | `load_problem()` |
+| The load samples are saved with the session. A record without them is refused | `cost()` in `run.py`, `Session.arrays()` |
+| A floor in the untimed warm-up marks C7 like any other floor in an accepted step | `floors()` |
 
-- **Load before the start.** The first value is read at round 1, after the warm-up, so (b) can refuse a session afterwards but cannot stop it from starting. Nothing is read after the last round.
+## PROPOSED, until Sihe answers
+
+Xinyue's clause (1798501432), to which Jiheng agrees: **a session's invalidity is decided before its times are read. An invalid session is run again and does not count as the one allowed repeat.**
+
+As coded: give every session in the order run. An invalid one is reported with its reason, its file hash and any floors, and passed over. The first valid session is session 1 of R; a second valid one is the repeat, allowed only if session 1 asked for it. A third is refused. Without a valid session the exit code is 14.
+
+## The other cost check (O11)
+
+The draft rule's O11 check (`rule-draft-454-v2.md`, line 244, at jihenghu/snapy `9a08bef3d3da0d1d30e7eb6effd1753f9e9a3c2b`) compares a full stage, closure included, with today's code. C7's closure-on figure can serve there as the new-code side only. Today's code is timed separately. Neither C7's closure-off arm nor its ratio stands for today's code, and this script does not judge O11.
+
+## What `run.py` records about load, and what it does not record
+
+- **Load samples.** `run.py` already saved one before each round. The first came after the warm-up, and none after the last round. It now also saves one before anything is built (`load_start`) and one after the last round (`load_end`). A session of 20 rounds or more does not start at a 1-minute load of 2 or above.
 - **Load during a short session.** The 1-minute value is an average over the past minute. If the 20 rounds take only seconds, which I expect for one 384-layer column but have not measured, the value hardly moves and says little about the session itself.
-- **Warm-up floors apart from the others.** The floor totals of each arm run over all its accepted steps. This supports (c). The opposite choice could not be scored from these files.
+- **Warm-up floors apart from the others.** The floor totals of each arm run over all its accepted steps. The agreed choice needs no more.
 - **The state each arm started from.** One saved state is stored. That every arm got it rests on the driver, whose SHA-256 is checked.
 - **Order of the arms.** Also only in the driver.
 - **Date and session number.** The files cannot show which session came first, or that no other session was run and left out.
@@ -48,10 +62,13 @@ When a repeat is needed, the script does not print the closure-on median before 
 
 ## Tests
 
-- 24 of 24 tests pass: pass, fail 1 ns above 15 %, both exact boundaries, repeat decides (pass and fail), repeat undecided, repeat not allowed, slab, every refusal, load limits, and floor marks with their round-off exemption.
-- 85 of 85 broken guards are caught: every check in the script made always true, every required setting removed, and 37 changed comparisons, constants or formulas.
-- The made-up records have the same array names, shapes and types and the same metadata fields as two short trials of `run.py` from its development, a column and a slab. Only names, shapes, types, metadata and decks were compared; no clock time was read. The made-up set leaves out two floor arrays per arm that the script does not use.
+All on made-up records. The driver is tested with a stand-in for snapy, a made-up clock and made-up loads: no stage is computed or timed.
+
+- **RED:** at `c784879fdcefd124dd56aaf511be2395b932818c` the new tests give 18 of 30. Of the 12 that fail, 7 stop because the old script takes one session, not a list; the other five fail on the load samples, the limits and the driver.
+- **GREEN:** 30 of 30. They cover a valid session, invalid then valid, invalid then a genuine repeat, missing load samples, loads of exactly 2 and exactly 4, and a floor in a warm-up step.
+- **Broken guards:** 101 of 101 are caught, 8 of them in `run.py`: every check always true, every required setting removed, and changed comparisons, constants or formulas.
+- The layout of the made-up records was compared at `c784879f` with two short trials of `run.py`, by names, shapes, types, metadata and decks. No clock time was read.
 
 ## Before a score
 
-If the final deck commit changes a deck or `run.py`, their SHA-256 in `score_c7.py` must follow. Sihe and Xinyue have to confirm C7's texts (R 74) and settle a, b and c first.
+Sihe's answer on the proposed clause, R line 37 with its new text confirmed by all three (R 74), the final deck commit posted (R 16), and a quiet machine. The script expects the decks of `b5e7f6d1bde874696659804cf96f7d3b82bd3413` and the `run.py` of its own commit, both by SHA-256.

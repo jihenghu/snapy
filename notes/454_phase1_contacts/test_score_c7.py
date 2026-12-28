@@ -17,23 +17,26 @@ import tempfile
 import types
 
 import numpy as np
+import torch
 import yaml
 
+yaml.safe_load = lambda f: yaml.load(f, getattr(yaml, "CSafeLoader", yaml.SafeLoader))  # the same loader, faster
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "score_c7.py")
-with open(SOURCE) as f:
-    TEXT = f.read()
+SOURCE, DRIVER = os.path.join(HERE, "score_c7.py"), os.path.join(HERE, "run.py")
+with open(SOURCE) as f, open(DRIVER) as g:
+    TEXT, DRIVER_TEXT = f.read(), g.read()
 
 
-def load(text):
-    m = types.ModuleType("score_c7")
-    m.__file__ = SOURCE
-    exec(compile(text, SOURCE, "exec"), m.__dict__)
+def load(text, source=SOURCE):
+    m = types.ModuleType(os.path.basename(source)[:-3])
+    m.__file__ = source
+    exec(compile(text, source, "exec"), m.__dict__)
     return m
 
 
 ORIGINAL = load(TEXT)
-S = ORIGINAL
+S, D = ORIGINAL, load(DRIVER_TEXT, DRIVER)
 ARMS = ("on", "off_1", "off_2")
 NAMES = ORIGINAL.COLUMNS
 TEXTS = {}  # the unedited decks of each arm, as run.py writes them
@@ -63,7 +66,7 @@ def record(tmp, on=1_100_000, off_1=1_000_000, off_2=1_000_000, slab=False, meta
              prototype=ORIGINAL.PROTOTYPE, build_options=ORIGINAL.BUILD, deck=name, deck_sha256=ORIGINAL.DECKS[name], driver_sha256=ORIGINAL.DRIVER,
              package=dict(snapy="3.2.18.dev18+gf3ced0a", kintera="2.7.8", torch="made up", numpy="", python="", libraries_sha256={"made-up.so": "0"}),
              deck_used={f"deck-used-{a}.yaml": ORIGINAL.sha256(os.path.join(path, f"deck-used-{a}.yaml")) for a in ARMS},
-             acoustic_filter="absent", threads=1, pinned_cpus=[3], cpus=32, columns=list(ARMS), settings=dict(ORIGINAL.SETTINGS, rounds=20))
+             acoustic_filter="absent", threads=1, pinned_cpus=[3], cpus=32, load_start=[0.5] * 3, load_end=[0.5] * 3, columns=list(ARMS), settings=dict(ORIGINAL.SETTINGS, rounds=20))
     # an even spread about each median, so that the medians are exact
     spread = np.array([k * s for k in range(1, 11) for s in (-1, 1)])
     a = dict(stage_ns=np.stack([v + spread for v in (on, off_1, off_2)], 1).astype(np.int64), redo=np.zeros((20, 3), np.int64), load=np.full((20, 3), 0.5))
@@ -157,30 +160,30 @@ def test_two_percent(t):
 
 def test_repeat_decides(t):
     noisy = record(t, on=1_500_000, off_2=1_100_000)
-    out = expect(0, "C7 PASS", noisy, "--repeat", record(t))
+    out = expect(0, "C7 PASS", noisy, record(t))
     assert "session 1:" in out and "session 2, the repeat, decides" in out and out.count("median closure on:") == 2, out
-    expect(10, "C7 FAIL", record(t, off_2=1_100_000), "--repeat", record(t, on=1_200_000))
+    expect(10, "C7 FAIL", record(t, off_2=1_100_000), record(t, on=1_200_000))
 
 
 def test_repeat_undecided(t):
     noisy = record(t, off_2=1_100_000)
-    expect(11, "UNDECIDED, NOT PASSED", noisy, "--repeat", record(t, off_2=1_020_001))
+    expect(11, "UNDECIDED, NOT PASSED", noisy, record(t, off_2=1_020_001))
 
 
 def test_repeat_not_allowed(t):
     bad = record(t, data=put("stage_ns", np.zeros((20, 3), np.int64)))  # its times must not be reached
-    expect(2, "allows no repeat", record(t), "--repeat", bad)
+    expect(2, "allows no repeat", record(t), bad)
 
 
 def test_repeat_must_match(t):
     noisy = record(t, off_2=1_100_000)
-    expect(2, "the first session again", noisy, "--repeat", noisy)
-    expect(2, "differ in saved_u", noisy, "--repeat", record(t, data=at("saved_u", (0, 0, 0, 9), 2.0)))
-    expect(2, "differ in saved_w", noisy, "--repeat", record(t, data=at("saved_w", (0, 0, 0, 9), 2.0)))
-    expect(2, "differ in package", noisy, "--repeat", record(t, meta=lambda m: m["package"].update(libraries_sha256={"made-up.so": "1"})))
-    expect(2, "differ in cpus", noisy, "--repeat", record(t, meta=put("cpus", 8)))
-    expect(2, "session 2: 19 rounds", noisy, "--repeat", record(t, meta=lambda m: m["settings"].update(rounds=19)))
-    expect(2, "session 2: stage_ns has", noisy, "--repeat", record(t, data=at("stage_ns", (0, 0), 0)))
+    expect(2, "the first session again", noisy, noisy)
+    expect(2, "differ in saved_u", noisy, record(t, data=at("saved_u", (0, 0, 0, 9), 2.0)))
+    expect(2, "differ in saved_w", noisy, record(t, data=at("saved_w", (0, 0, 0, 9), 2.0)))
+    expect(2, "differ in package", noisy, record(t, meta=lambda m: m["package"].update(libraries_sha256={"made-up.so": "1"})))
+    expect(2, "differ in cpus", noisy, record(t, meta=put("cpus", 8)))
+    expect(2, "session 2: 19 rounds", noisy, record(t, meta=lambda m: m["settings"].update(rounds=19)))
+    expect(2, "session 2: stage_ns has", noisy, record(t, data=at("stage_ns", (0, 0), 0)))
 
 
 # ------------------------------------------------------------------ slab
@@ -292,22 +295,151 @@ def test_floor_record_is_there(t):
     refuse("is not a floor record of the prototype", t, data=put("floor_totals_on", np.zeros((2, 4, 13), np.int64)))
 
 
-# ------------------------------------------------------------------ load (proposed)
-def test_load(t):
-    refuse("the load record is missing", t, data=lambda a: a.pop("load"))
-    refuse("the load record is not complete", t, data=lambda a: a.update(load=a["load"][:19]))
-    refuse("the load record is not complete", t, data=at("load", (3, 0), np.nan))
-    refuse("the load record is not complete", t, data=at("load", (3, 0), -1.0))
-    refuse("is not below 2.0", t, data=at("load", (0, 0), 2.0))
-    expect(0, "C7 PASS", record(t, data=at("load", (0, 0), np.nextafter(2.0, 0))))
-    expect(0, "C7 PASS", record(t, data=at("load", (19, 0), 4.0)))
-    refuse("is above 4.0", t, data=at("load", (19, 0), np.nextafter(4.0, 5)))
-    expect(0, "C7 PASS", record(t, data=at("load", (slice(None), slice(1, 3)), 50.0)))  # the 1-minute value only
+# ------------------------------------------------------------------ load
+UNREAD = np.zeros((20, 3), np.int64)  # times the script refuses as soon as it reads them
 
 
-def test_load_comes_before_the_times(t):
-    out = expect(2, "INVALID session, its times were not read", record(t, data=both(at("load", (7, 0), 9.0), at("stage_ns", (0, 0), 0))))
-    assert "stage_ns" not in out and " ns" not in out, out
+def busy(t, where="load_end", value=9.0, **times):
+    """An invalid session. Its times must not be reached unless given."""
+    data = None if times else put("stage_ns", UNREAD)
+    return record(t, meta=put(where, [value, 0.5, 0.5]), data=data, **times)
+
+
+def test_load_samples_are_needed(t):
+    refuse("load samples are missing", t, data=lambda a: a.pop("load"))
+    for key in ("load_start", "load_end"):
+        refuse("load samples are missing", t, meta=lambda m: m.pop(key))
+        refuse("the load samples are not complete", t, meta=put(key, [0.5]))
+        refuse("the load samples are not complete", t, meta=put(key, None))
+        refuse("a load sample is not a load", t, meta=put(key, [-1.0, 0.5, 0.5]))
+    refuse("the load samples are not complete", t, data=lambda a: a.update(load=a["load"][:19]))
+    refuse("a load sample is not a load", t, data=at("load", (3, 0), np.nan))
+
+
+def test_load_limits(t):
+    invalid = lambda text, **k: expect(14, text, record(t, **k))
+    invalid("2.0, is not below 2.0", meta=put("load_start", [2.0, 0.5, 0.5]))  # exactly 2
+    expect(0, "C7 PASS", record(t, meta=put("load_start", [float(np.nextafter(2.0, 0)), 0.5, 0.5])))
+    expect(0, "C7 PASS", record(t, data=at("load", (0, 0), 3.0)))  # 2 is for the start only
+    high = float(np.nextafter(4.0, 5))
+    for i in (0, 10, 19):
+        expect(0, "C7 PASS", record(t, data=at("load", (i, 0), 4.0)))  # exactly 4
+        invalid("is above 4.0", data=at("load", (i, 0), high))
+    expect(0, "C7 PASS", record(t, meta=put("load_end", [4.0, 0.5, 0.5])))
+    invalid("is above 4.0", meta=put("load_end", [high, 0.5, 0.5]))
+    expect(0, "C7 PASS", record(t, data=at("load", (slice(None), slice(1, 3)), 50.0), meta=put("load_start", [0.5, 50.0, 50.0])))  # the 1-minute value only
+
+
+def test_invalid_is_decided_before_the_times(t):
+    for where in ("load_start", "load_end"):
+        out = expect(14, "session 1 INVALID", busy(t, where))
+        assert "stage_ns" not in out and " ns" not in out and "no valid session" in out, out
+    out = expect(14, "no valid session", busy(t), busy(t))
+    assert "session 2 INVALID" in out, out
+    out = expect(0, "slab: INVALID, its times are not read", record(t), "--slab", record(t, slab=True, meta=put("load_end", [9.0] * 3), data=put("stage_ns", UNREAD)))
+
+
+def test_invalid_then_valid(t):
+    """The rerun is scored as the first session, not as a repeat."""
+    out = expect(0, "C7 PASS", busy(t), record(t))
+    assert "session 1 INVALID" in out and "session 2:" in out and "the repeat, decides" not in out, out
+    expect(10, "C7 FAIL", busy(t), record(t, on=1_200_000))
+    expect(0, "C7 PASS", record(t), busy(t))
+    expect(2, "session 1: load samples are missing", record(t, meta=lambda m: m.pop("load_end")), record(t))
+    expect(12, "C7 MARKED", busy(t), record(t, data=floor("dry_clamp")))
+
+
+def test_invalid_does_not_use_up_the_repeat(t):
+    noisy = record(t, on=1_500_000, off_2=1_100_000)
+    out = expect(0, "C7 PASS", busy(t), noisy, record(t))
+    assert "session 3, the repeat, decides" in out, out
+    out = expect(13, "NOT SCORED YET", busy(t), noisy)
+    assert "median closure on" not in out, out
+    expect(13, "NOT SCORED YET", noisy, busy(t))
+    expect(0, "C7 PASS", noisy, busy(t), record(t))
+    expect(11, "UNDECIDED", noisy, busy(t), record(t, off_2=1_100_000))
+    expect(2, "more than one repeat", noisy, record(t, off_2=1_100_000), record(t))
+    expect(2, "allows no repeat", busy(t), record(t), record(t, data=put("stage_ns", UNREAD)))
+
+
+# ------------------------------------------------------------------ the driver, with a stand-in for snapy
+class Stub:
+    """Stands in for run.py's Column: no snapy, no stage."""
+    warm_up_floor = False
+
+    def __init__(self, cfg, path, test_only, w, args):
+        with open(path, "w") as f:
+            yaml.safe_dump(cfg, f, sort_keys=False)
+        self.arm, self.steps, self.mesh = os.path.basename(path)[10:-5], 0, self
+        self.state = [{k: w.clone() for k in ("hydro_u", "hydro_w")}]
+        self.buf = {f"floor_{k}": torch.from_numpy(np.zeros(s, np.int64 if k in ("totals", "attempts") else float)) for k, s in ORIGINAL.FLOORS.items()}
+        self.buf.update({f"floor_{k}": torch.zeros(1) for k in ("size_totals", "cell_totals")})
+
+    set_cycle = fill = stage = lambda self, *a: None
+
+    def forward(self, state, dt, stage):
+        Stub.clock += 1_100_000 if self.arm == "on" else 1_000_000
+
+    def check_redo(self, state):
+        self.buf["floor_attempts"][0] += 1
+        if Stub.warm_up_floor and self.arm == "on" and self.buf["floor_attempts"][0] == 5:  # the 5th of 10 warm-up steps
+            self.buf["floor_totals"][0, 1, NAMES.index("dry_clamp")] += 1
+        return 0
+
+
+def drive(t, loads, rounds="20"):
+    """run.py --case C7 with made-up loads, clock and package. Returns its directory."""
+    record.n += 1
+    path, loads, Stub.clock = os.path.join(t, f"d{record.n}"), iter(loads), 0
+    old = os.getloadavg, os.sched_getaffinity, sys.argv
+    D.Column, D.time = Stub, types.SimpleNamespace(perf_counter_ns=lambda: Stub.clock)
+    D.start = lambda cfg, args: torch.ones(7, 1, 1, 390, dtype=torch.float64)
+    D.package = lambda: dict(snapy="3.2.18.dev18+gf3ced0a", kintera="2.7.8", libraries_sha256={"made-up.so": "0"})
+    os.getloadavg, os.sched_getaffinity = lambda: (next(loads), 0.5, 0.5), lambda pid: {3}
+    sys.argv = ["run.py", "--case", "C7", "--rule", "D", "--rounds", rounds, "--out", path]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            D.main()
+    finally:
+        os.getloadavg, os.sched_getaffinity, sys.argv = old
+    return path
+
+
+def test_driver_saves_the_load(t):
+    """At the start, before each of the 20 rounds and after the last one."""
+    path = drive(t, [1.5] + [1.0 + 0.01 * k for k in range(20)] + [3.0])
+    with open(os.path.join(path, "meta.json")) as f:
+        m = json.load(f)
+    assert (m["load_start"], m["load_end"]) == ([1.5, 0.5, 0.5], [3.0, 0.5, 0.5]), m
+    with np.load(os.path.join(path, "cost.npz")) as a:
+        assert a["load"].tolist() == [[1.0 + 0.01 * k, 0.5, 0.5] for k in range(20)]
+    out = expect(0, "C7 PASS", path)  # the script reads what the driver writes
+    assert "1-minute load 1.5 at the start, largest 3.0" in out, out
+    expect(14, "is above 4.0", drive(t, [1.5] + [1.0] * 20 + [4.5]))
+
+
+def test_warm_up_floor_marks(t):
+    Stub.warm_up_floor = True
+    try:
+        path = drive(t, [0.5] * 22)
+    finally:
+        Stub.warm_up_floor = False
+    out = expect(12, "C7 MARKED, not a pass", path)
+    assert "{'on': {'dry_clamp': 1}}" in out, out
+
+
+def test_driver_does_not_start_at_load_2(t):
+    for load in (2.0, 50.0):
+        n = record.n + 1
+        try:
+            drive(t, [load] * 22)
+        except SystemExit as e:
+            assert "C7 not started" in str(e), e
+        else:
+            raise AssertionError("started")
+        assert not os.path.exists(os.path.join(t, f"d{n}")), "a directory was made"
+    drive(t, [float(np.nextafter(2.0, 0))] * 22)
+    drive(t, [50.0] * 4, rounds="2")  # a short trial may run on a busy machine
 
 
 # ------------------------------------------------------------------ floors
@@ -328,7 +460,7 @@ def test_floor_marks(t):
         marks(t, floor("dry_clamp", arm))
     expect(12, "C7 MARKED", record(t, on=1_500_000, data=floor("nan")))
     expect(12, "C7 MARKED", record(t, off_2=1_100_000, data=floor("nan")))  # no repeat can remove a mark
-    expect(12, "C7 MARKED", record(t, off_2=1_100_000), "--repeat", record(t, data=floor("nan")))
+    expect(12, "C7 MARKED", record(t, off_2=1_100_000), record(t, data=floor("nan")))
     expect(0, "C7 PASS", record(t, data=floor("nan", kept=1)))  # a rejected attempt does not mark
 
 
@@ -376,7 +508,7 @@ def failures(first_only=False):
         for test in TESTS:
             try:
                 test(t)
-            except Exception as e:
+            except (Exception, SystemExit) as e:
                 out.append((test.__name__, f"{type(e).__name__}: {str(e)[:300]}"))
                 if first_only:
                     break
@@ -389,19 +521,31 @@ SWAPS = [
     ("LIMIT = Fraction(15, 100)", "LIMIT = Fraction(16, 100)"), ("COPIES = Fraction(2, 100)", "COPIES = Fraction(3, 100)"),
     ("again = one.copies > COPIES", "again = one.copies >= COPIES"), ("again = one.copies > COPIES", "again = False"),
     ("if last.copies > COPIES", "if False"), ("if again and not two", "if False"), ("/ min(a, b)", "/ max(a, b)"),
-    ("abs(a - b)", "(b - a)"), ("last = two or one", "last = one"), ("median(ns[:, 1:].ravel())", "median(ns[:, 1])"),
+    ("abs(a - b)", "(b - a)"), ("last = two or one", "last = one"), ("        if s.invalid:", "        if False:"), ("if not valid:", "if len(valid) < len(paths):"), ("median(ns[:, 1:].ravel())", "median(ns[:, 1])"),
     ("median(ns[:, 1:].ravel())", "(self.off_1 + self.off_2) / 2"), ("ratio=bool(two) or not again or bool(marked)", "ratio=True"),
     ("if marked:", "if False:"), ("one.marked() or (two.marked() if two else {})", "one.marked()"),
     ("one.marked() or (two.marked() if two else {})", "two.marked() if two else {}"),
     ("if not load[0, 0] < START_LOAD", "if not load[0, 0] <= START_LOAD"), ("if not load[0, 0] < START_LOAD", "if False"),
     ("if load[:, 0].max() > MAX_LOAD", "if load[:, 0].max() >= MAX_LOAD"), ("if load[:, 0].max() > MAX_LOAD", "if False"),
-    ("if load[:, 0].max() > MAX_LOAD", "if load.max() > MAX_LOAD"), ('get("totals")[0].sum(0)', 'get("totals").sum((0, 1))'),
+    ("if load[:, 0].max() > MAX_LOAD", "if load.max() > MAX_LOAD"),
+    ("np.vstack([m[\"load_start\"], a[\"load\"], m[\"load_end\"]])", "np.vstack([a[\"load\"], m[\"load_end\"]])"),
+    ("np.vstack([m[\"load_start\"], a[\"load\"], m[\"load_end\"]])", "np.vstack([m[\"load_start\"], a[\"load\"]])"),
+    ("floors(a, arm) for arm in ARMS}", "floors(a, arm) for arm in ARMS[1:]}"),  # the warm-up is run with arm "on"
+    ("self.invalid = load_problem(self.load)", "self.invalid = load_problem(self.load); a[\"stage_ns\"].min() > 0 or need(False, \"stage_ns read early\")"), ('get("totals")[0].sum(0)', 'get("totals").sum((0, 1))'),
     ("ROUND_OFF = 1e-13", "ROUND_OFF = 1e-12"), ("0 <= x <= bound", "0 <= x < bound"), ("ROUND_OFF * steps", "ROUND_OFF"),
     ("return small(partial[1])", "return True"), ("and partial[2] == 0", ""), ("small(step[i, 1]) and step[i, 3] == 0", "small(step[i, 1])"),
     ("small(step[i, 1]) and", "small(step[i, 2]) and"), ("small(step[i, 2]) and step[i, 4] == 0", "small(step[i, 2])"),
     ("small(step[i, 2]) and", "small(step[i, 1]) and"), ("work if name", "mass if name"),
     ("sum(amount[COLUMNS.index(k)] for k in PARTIAL)", "amount[i]"), ("bool(scale > 0) and", ""),
     ("return False  # nan", "return True  # nan"), ('name.startswith("face") or', ""),
+]
+
+
+DRIVER_SWAPS = [
+    ("if args.rounds >= RULE_ROUNDS and not load[0] < START_LOAD:", "if False:"), ("not load[0] < START_LOAD", "not load[0] <= START_LOAD"),
+    ("if args.rounds >= RULE_ROUNDS and not", "if not"), ("START_LOAD = 2.0", "START_LOAD = 4.0"),
+    ("load_start=load_start, ", ""), (", load_end=load_end", ""), ("load_end = os.getloadavg()", "load_end = load[-1]"),
+    ("        load.append(os.getloadavg())", "        load.append(load_start)"),
 ]
 
 
@@ -419,12 +563,16 @@ def broken():
         yield f"setting {key}", TEXT.replace("\nARMS = [", f"\ndel SETTINGS[{key!r}]\nARMS = [", 1)
     for old, new in SWAPS:
         assert TEXT.count(old) == 1, old
-        yield f"{old}  ->  {new or '(removed)'}", TEXT.replace(old, new)
+        yield f"{old.strip()}  ->  {new.strip() or '(removed)'}", TEXT.replace(old, new)
+    for old, new in DRIVER_SWAPS:
+        assert DRIVER_TEXT.count(old) == 1, old
+        yield f"run.py: {old.strip()}  ->  {new.strip() or '(removed)'}", DRIVER_TEXT.replace(old, new)
 
 
 def caught(text):
-    global S
-    S = load(text)
+    global S, D
+    driver = "def march(" in text
+    S, D = (ORIGINAL, load(text, DRIVER)) if driver else (load(text), D)
     return failures(first_only=True)
 
 
@@ -437,10 +585,10 @@ def main():
         return bool(bad)
     guards, missed = list(broken()), 0
     total = len(guards)
-    with multiprocessing.Pool(4) as pool:
+    with multiprocessing.get_context("spawn").Pool(6) as pool:
         for (name, _), hit in zip(guards, pool.imap(caught, [text for _, text in guards])):
             missed += not hit
-            print(f"{'caught by ' + hit[0][0] if hit else 'NOT CAUGHT'} | {name}")
+            print(f"{'caught by ' + hit[0][0] if hit else 'NOT CAUGHT'} | {name}", flush=True)
     print(f"{total - missed} of {total} broken guards are caught")
     return bool(missed)
 
