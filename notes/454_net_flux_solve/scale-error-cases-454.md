@@ -18,6 +18,7 @@ Case lists behind the scale-error sentence in [prototype-plan-454-v2.md](prototy
 | rule P, limit 2 | the same | 4 contacts | 4, two of them different | yes |
 | rule B, limit 2 | the same | 8 contacts | 8, the same | yes |
 | S2, smooth profiles | order at gate 0 at most 0.5 below the order without the closure | 11 misses, 1 not resolved | 9 misses, 2 not resolved; **still not passed** | yes |
+| S1, smooth profiles | order at gate 0 at least 1.8 | 0 misses, 3 not resolved | 0 misses, 6 not resolved | yes |
 
 "Recounted" means counted again from the record of each case, not taken from an earlier summary. **No test changed its result as a whole:** each limit above that was missed is still missed, and none is newly missed. Limits 1, 4 and 5 keep their results in the published tables (`rule_k/tables_p.py` on both sets of records); they were not recounted case by case.
 
@@ -141,6 +142,5 @@ Names are `mv:below:above:g:wind:dt:steps`, with the water mass fraction below a
 
 ## Other single changes, not in the sentence
 
-- **S1:** 6 pairs not resolved instead of 3, as above.
 - **Lasting wind, closure off, 44 s, seed 13:** the runs of B and P at 0.1 and 0.02 m/s, and of the withdrawn rule K at 0.1 m/s, are now valid and were not before. All still fail, with peaks near 247 K. Records: `rule_k/records_pb/wind.jsonl` at both commits.
 - **D without the limit on the net flux,** dry gas above, 8 columns, 110 s, seed 2 (`110:2:5`): one run now has short cells at the end of a step. With the limit there are none.
