@@ -1,0 +1,53 @@
+L4: LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN
+agreed: Sihe 1798496273 and 1798496377, Xinyue 1798496380 and 1798496398
+-- limit on (N): scored
+L3-dt110-s1, N: pass (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 29, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 26, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 1, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 9, limit 1e-12: within
+  E + P: largest relative difference 5.879633e-16 at step 13, limit 1e-12: within
+L3-dt110-s2, N: pass (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 23, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 27, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 1, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 33, limit 1e-12: within
+  E + P: largest relative difference 1.959877e-16 at step 3, limit 1e-12: within
+L3-dt250-s1, N: pass (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 33, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 15, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 1, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 3, limit 1e-12: within
+  E + P: largest relative difference 3.919755e-16 at step 3, limit 1e-12: within
+L3-dt250-s2, N: pass (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 33, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 31, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 4, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 1, limit 1e-12: within
+  E + P: largest relative difference 1.959877e-16 at step 1, limit 1e-12: within
+-- limit off (T, TEST ONLY): for information, not scored
+L3-dt110-s1, T: within the limit (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 27, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 38, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 1, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 27, limit 1e-12: within
+  E + P: largest relative difference 3.919755e-16 at step 2, limit 1e-12: within
+L3-dt110-s2, T: within the limit (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 19, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 17, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 1, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 11, limit 1e-12: within
+  E + P: largest relative difference 3.919754e-16 at step 11, limit 1e-12: within
+L3-dt250-s1, T: within the limit (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 32, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 34, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 2, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 26, limit 1e-12: within
+  E + P: largest relative difference 5.879633e-16 at step 9, limit 1e-12: within
+L3-dt250-s2, T: within the limit (all steps taken)
+  total mass: largest relative difference 2.693826e-16 at step 22, limit 1e-12: within
+  H2: largest relative difference 3.814576e-16 at step 30, limit 1e-12: within
+  He: largest relative difference 1.814558e-16 at step 7, limit 1e-12: within
+  H2O: largest relative difference 2.096714e-16 at step 1, limit 1e-12: within
+  E + P: largest relative difference 3.919754e-16 at step 8, limit 1e-12: within
+L4: PASSED; 4 of 4 scored runs pass
