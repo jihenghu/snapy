@@ -22,7 +22,7 @@ int main(int c,char**v){ FILE*f=fopen(v[1],"rb"),*o=fopen(v[2],"wb"); int nc,n; 
  for(int k=0;k<nc;++k){ D rho(n),y(3*n),T(n),u(n),L(7*n),F(7*(n+1)),Fn(3*(n-1)),Fx(n-1),Gn(n-1),W1(n-1,0.),th(3*n,1.); int nlim=0; for(D*q:{&rho,&y,&T,&u,&L,&F,&Fn,&Fx,&Gn}) fread(q->data(),8,q->size(),f);
 '''+body+'''
   for(D*q:{&Fn,&Fx,&Gn,&W1}) fwrite(q->data(),8,q->size(),o); double z=nlim; fwrite(&z,8,1,o); } fclose(o); }'''
-tmp=tempfile.TemporaryDirectory(); exe=os.path.join(tmp.name,'k'); cc=os.path.join(tmp.name,'k.cpp'); open(cc,'w').write(frame); subprocess.run(['g++','-O2','-w','-o',exe,cc],check=True)
+tmp=tempfile.TemporaryDirectory(); exe=os.path.join(tmp.name,'k'); cc=os.path.join(tmp.name,'k.cpp'); open(cc,'w').write(frame); subprocess.run(['g++','-O2','-ffp-contract=off','-w','-o',exe,cc],check=True)  # no fused multiply-add: K2 (case b1) is an exact-zero check, and contraction breaks it
 # --- the lines of the prototype
 PC='f3ced0af4fbdfe593174af89bb7ae1f2b8123c47'; PF='src/implicit/vic_net_flux_impl.h'; ph=os.environ.get('NETFLUX_H')
 psrc=open(ph).read() if ph else subprocess.run(['git','-C',H,'show',PC+':'+PF],check=True,capture_output=True,text=True).stdout
@@ -39,7 +39,7 @@ int main(int c,char**v){ FILE*f=fopen(v[1],"rb"),*o=fopen(v[2],"wb"); int nc,n; 
   In q{rho.data(),vel.data(),Lr.data(),Ar.data(),cv.data(),R.data()}; Out out; out.Fr=Fr.data(); out.Ft=Ft.data(); out.Ge=Ge.data(); out.dm=dm.data(); double*T=T_.data(),*ke=ke_.data(),*F=F_.data(),*own=own_.data();
 '''+prise+plim+'''
   for(D*q:{&Fr,&F_,&Ge}) fwrite(q->data(),8,q->size(),o); fwrite(dm.data(),8,n,o); double z[2]={double(out.limited),double(out.short_cells)}; fwrite(z,8,2,o); } fclose(o); }'''
-pexe=os.path.join(tmp.name,'p'); pcc=os.path.join(tmp.name,'p.cpp'); open(pcc,'w').write(pframe); subprocess.run(['g++','-O2','-w','-o',pexe,pcc],check=True)
+pexe=os.path.join(tmp.name,'p'); pcc=os.path.join(tmp.name,'p.cpp'); open(pcc,'w').write(pframe); subprocess.run(['g++','-O2','-ffp-contract=off','-w','-o',pexe,pcc],check=True)  # no fused multiply-add: K2 (case b1) is an exact-zero check, and contraction breaks it
 # --- one call for all: contents c (3,nc,n), explicit transfers a, transfers Fn, total F, heat G, T, v. Returns Fn',F',G',withheld momentum, counters
 dv=lambda q:np.concatenate((q,0*q[...,:1]),-1)/DZ-np.concatenate((0*q[...,:1],q),-1)/DZ
 def call(k,c,a,Fn,F,G,T,v,dg=True):
