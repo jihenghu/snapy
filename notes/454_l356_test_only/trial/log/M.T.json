@@ -16,7 +16,7 @@
   "dt": 2000.0,
   "steps_asked": 3,
   "ended": "all steps taken",
-  "seconds": 0.1,
+  "seconds": 0.0,
   "rows": [
    [
     1.0,
@@ -70,6 +70,7 @@
    "d69ae6c7e88261eee3c11aa6f48c5b1dcc53f362c9a6833938187bd9b26ce65a",
    "c0ac89c760d95fc5bb0b5ce45b310c5c4477f389ffd210b77e42ceb4fec8a501"
   ],
+  "floor_log": [],
   "cuts_total": 0.0,
   "short_total": 0.0,
   "attempts": 3,

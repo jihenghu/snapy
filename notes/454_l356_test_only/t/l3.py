@@ -1,5 +1,5 @@
 """L3 (PART2.md line 760 at 3ab83656): 0.80 over dry gas, +-5 m/s noise, 8 columns with the filter and the second solve,
-40 steps of 110 and 250 s, seeds 1-2. TEST ONLY, REPORTED, NEVER SCORED.
+40 steps of 110 and 250 s, seeds 1-2. Limit-off arm TEST ONLY, never a scored arm of its own.
 usage: PYTHONPATH=<build> python l3.py --build N|T [--run --diff-read M --plan SHA:M --gaps M --out DIR]    python l3.py --judge DIR_N DIR_T"""
 import numpy as np
 
@@ -26,20 +26,22 @@ def run_one(name, spec, load_only=False):
 
 def judge(got):
     if missing(CASES, got):
-        return
-    ok, fails = True, 0
+        return 4
+    ok, fails, marked = True, 0, []
     for c in CASES:
         for b in "NT":
             r = got[b][c]
-            low, full = (min(col(r, "low_state").min(), col(r, "low_solve").min()) if r["rows"] else float("nan")), r["ended"] == "all steps taken"
+            low, full = (np.minimum(col(r, "low_state").min(), col(r, "low_solve").min()) if r["rows"] else float("nan")), r["ended"] == "all steps taken"
             good = low >= LIMIT and full
+            marked += [c] if b == "N" and r["floor_log"] else []
             ok, fails = ok and (good or b == "T"), fails + (b == "T" and low < LIMIT)
             print(f"{c} limit {'on ' if b == 'N' else 'off'}: lowest gas/density, state or solve {low:.2e};"
-                  + (f" net-flux cuts {r['cuts_total']:.0f} in {r['attempts']} attempts ({r['attempts_rejected']} rejected);" if b == "N" else "") + f" {r['ended']}: {'within' if good else 'NOT within'} the limit")
-    print(f"L3, limit on: {'MET' if ok else 'MISSED'} (no gas below {LIMIT:g} of the density after any stage, all 40 steps taken)")
+                  + (f" net-flux cuts {r['cuts_total']:.0f} in {r['attempts']} attempts ({r['attempts_rejected']} rejected);" if b == "N" else "") + f" floors in {len(r['floor_log'])} accepted steps; {r['ended']}: {'within' if good else 'NOT within'} the limit")
+    print(f"L3, limit on: {'MISSED' if not ok else 'MARKED, not passed: ' + ', '.join(marked) if marked else 'MET'} (no gas below {LIMIT:g} of the density after any stage, all 40 steps taken)")
     if not sum(got["N"][c]["cuts_total"] for c in CASES):
         print("L3, limit on: THE LIMIT NEVER ACTED in any attempt")
     print(f"L3, limit off: {fails} of {len(CASES)} runs go below; " + ("the test sees the limit" if fails else "THE TEST DOES NOT SHOW THAT THE LIMIT IS NEEDED"))
+    return 0 if ok and not marked else 1
 
 
 if __name__ == "__main__":

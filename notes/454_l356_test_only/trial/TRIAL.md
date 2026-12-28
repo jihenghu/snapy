@@ -1,5 +1,7 @@
 # Short trial of the step path on real snapy: set-up and pass check
 
+> Added 2026-12-28: this text names the folders `out1` and `out2` of the first pass. They are not on this branch. The logs that are here, in `log`, are the final repeat; see the notes at the end.
+
 **TEST ONLY, UNSCORED.** Written before the first step of this trial. It says nothing about L3, L5 or L6 passing or failing.
 
 **Builds:** N `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` (limit on) and T `035400903936f79ec3ab66840d4259c2657db6f6` (limit off), checked by `ltest.check_build`. CPU, FP64, one thread per run.
@@ -36,3 +38,28 @@ Same 32-layer column, with 1e-6 vapour in layers 10, 14, 18 and 22, and an upwar
 ## Addition: `march()` at a rejected attempt (written after the second ladder, before its first step)
 
 The second ladder (`out2`) passed every check and gave rejected attempts with cuts, but only through `Block.step`. Run M never met a rejection. Runs `K-true` and `K-false`: `march()` on the J = 3000 m/s column, 3 steps of 0.5 s asked. From `out2` the first attempt is known to be rejected with 172 (true) and 57 (false) cuts in N and 0 in T. Expected: `march()` stops after one attempt and reports those totals and one rejected attempt.
+
+## Notes added after the trial, 2026-12-28
+
+**Which files are here**
+
+- The first-pass folders `out1`, `out2` and `out3` are not published. `log` holds the last repeat of all 14 runs in each build, made on 2026-12-28 with the scripts on this branch (see "Last repeat"). Its 28 logs are byte-identical to those of the first pass and of the repeat before it.
+- `ltest.py` and `l6.py` changed after the first pass: labels of early ends, exceptions with their type, a check of every stage for values that are not finite, short windows, floors and the exit codes of `--judge`. The last repeat uses these versions. `trial.py` and `total.py` did not change.
+
+**Last repeat, 2026-12-28, with the final `ltest.py` and `l6.py`**
+
+| build | runs | attempts | rejected | cuts, `CutSum` | cuts, log | short cells |
+|---|---:|---:|---:|---:|---:|---:|
+| N | 14 | 60 | 15 | 2331 | 2331 | 0 |
+| T | 14 | 60 | 16 | 0 | 0 | 1 |
+
+- All checks pass (`log/check.txt`). The totals and all 28 logs equal those of the earlier repeat.
+- One label changed. In K-false on T, step 1 was recorded as "rejected". The state is not finite, and the record now reads "non-finite value at step 1, also rejected by snapy". Its lowest gas values are now saved as NaN and not dropped.
+- Commands, for each run and build, then once: `PYTHONPATH=<build> python trial/trial.py N|T RUN OUTDIR` and `python trial/total.py OUTDIR A-true A-false M B W G J300-true J300-false J1000-true J1000-false J3000-true J3000-false K-true K-false`.
+- **Not exercised on real snapy:** a floor in an accepted step of `march()` or `transient()`, a value that is not finite in stage 1 or 2 only, an exception inside a step, and a window cut short. These are checked on made-up results only (`../chk/points.py`, `early.py`, `fake.py`).
+
+**Running this elsewhere**
+
+- `check_build` in `../t/ltest.py` accepts a build only if the SHA-256 of both of its binaries, `lib/libsnap_release.so` and the Python module, equals the entry in `LIBS`. The entries are those of the two builds used here.
+- A rebuild of the same commit elsewhere can give different hashes, and is then refused. The cause is still being checked.
+- To run elsewhere: build both full commits in `BUILDS` from clean checkouts, compute the SHA-256 of the two files in each build, and enter them in `LIBS`. Keep `BUILDS` as it is. The checks of the commit in the version string and of the limit-off mark still apply. The changed `ltest.py` then has a new SHA-256, which is saved with the results, so post both. The N and T results that are judged together must come from the same scripts.

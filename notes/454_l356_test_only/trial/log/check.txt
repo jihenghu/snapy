@@ -120,7 +120,7 @@ K-false N CutSum {'cuts_total': 57.0, 'short_total': 0.0, 'attempts': 1, 'attemp
           {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
 K-false T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
           log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
-          cuts per stage [[0.0, 0.0, 0.0]] redo [1] ended: rejected at step 1
+          cuts per stage [[0.0, 0.0, 0.0]] redo [1] ended: non-finite value at step 1, also rejected by snapy
           {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
 K-false 5 first stage with a cut 0, first stage in which N and T differ 0: equal
 ALL CHECKS PASS

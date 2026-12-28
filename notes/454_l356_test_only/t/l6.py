@@ -1,5 +1,5 @@
 """L6 (PART2.md line 763 at 3ab83656): L3, and the same contact in one column (384 layers, 110 and 27.5 s, 2200 s): contact error and
-transient at most 1 % larger than with the limit off. TEST ONLY, REPORTED, NEVER SCORED.
+transient at most 1 % larger than with the limit off. Limit-off arm TEST ONLY, never a scored arm of its own.
 The runs on 8 columns are L3's own: pass l3.py's two directories to --judge as well.
 usage: PYTHONPATH=<build> python l6.py --build N|T [--run --diff-read M --plan SHA:M --gaps M --out DIR]    python l6.py --judge L6_N L6_T L3_N L3_T"""
 import time
@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 import l3
-from ltest import GAS, T0, Block, col, column, cons, config, effective, lowest, main, march, missing, prim
+from ltest import GAS, T0, Block, col, column, cons, config, effective, failure, finite, lowest, main, march, missing, prim, stop
 
 CASES = {f"L6-one-dt{dt:g}-s{s}": dict(kind="one", dt=dt, seed=s) for dt in (110.0, 27.5) for s in (1, 2, 3)}
 CASES.update({f"L6-transient8-dt{dt:g}-start{i}": dict(kind="transient", nc=8, n=48, dt=dt, i=i) for dt in (110.0, 250.0) for i in range(12)})
@@ -16,6 +16,7 @@ CASES.update({f"L6-transient1-dt{dt:g}-start{i}": dict(kind="transient", nc=1, n
 STARTS = ["random 100", "random 101", "random 102", "random 103", "equal 200", "equal 201", "T", "T alternating", "p", "p alternating", "v", "v alternating"]
 SAME = {7: 6, 9: 8, 11: 10}  # in one column an alternating kick is the plain one: 9 of 12 starts are distinct
 EPS, ITER = 1.0e-4, 50
+CUT_SHORT = "window cut short"
 
 
 def norm(u, base):
@@ -61,42 +62,49 @@ def transient(name, cfg, w, dt, i):
     of the factors in the first 50 steps."""
     t = time.time()
     b, base = Block(cfg, w), cons(w)
-    low, ended = 1.0, "all steps taken"
+    low, ended, log, error = 1.0, "all steps taken", [], {}
 
     def phi(u):
         nonlocal low
         b.load(prim(u)[0])
-        start, us, _, _, redo, _ = b.step(dt)
-        low = min(low, *lowest(start, us))
-        return us[-1], redo
+        start, us, _, _, redo, floors = b.step(dt)
+        if floors["counts"].sum() and not redo:
+            log.append(dict(attempt=b.count.attempts, **{q: v.tolist() for q, v in floors.items()}))
+        low = float(np.min([low, *lowest(start, us)]))  # np.min keeps a NaN
+        bad = not finite(us)
+        b.count.rejected += bad and not redo
+        return us[-1], redo, bad
 
     d, h = kick(base, i), []
     try:
-        P, redo0 = phi(base)
-    except RuntimeError as e:
-        P, redo0, ended = base, 1, f"stopped by an error in the first step: {str(e).splitlines()[0][:200]}"
+        P, redo0, bad0 = phi(base)
+    except Exception as e:
+        P, redo0, bad0, (ended, error) = base, 1, False, failure("the undisturbed step", e)
     d *= EPS / norm(base + d, base)
     for k in range(ITER):
-        if redo0:
-            ended = ended if "error" in ended else "the undisturbed step is rejected"
+        if redo0 or bad0:
+            ended = ended if ended.startswith("error") else stop("the undisturbed step", redo0, bad0)
             break
         try:
-            x, redo = phi(base + d)
-        except RuntimeError as e:
-            ended = f"stopped by an error in step {k + 1}: {str(e).splitlines()[0][:200]}"
+            x, redo, bad = phi(base + d)
+            x = x - P
+            e = norm(base + x, base)
+        except Exception as err:
+            ended, error = failure(f"step {k + 1}", err)
             break
-        x = x - P
-        e = norm(base + x, base)
-        if redo or not np.isfinite(e):
-            ended = f"rejected or not finite at step {k + 1}"
+        if redo or bad or not np.isfinite(e):
+            b.count.rejected += not (redo or bad)  # finite states whose size is not
+            ended = stop(f"step {k + 1}", redo, bad or not np.isfinite(e))
             break
         h.append(e / EPS)
         if e < 1e-8 * EPS or abs(np.prod(h)) < 1e-9:
+            ended = f"ended early after {len(h)} of {ITER} factors: the disturbance died out" if len(h) < ITER else ended
             break
         d = x * EPS / e
-        if abs(d[GAS] / prim(base)[0][0]).max() > 0.02:
+        if k + 1 < ITER and abs(d[GAS] / prim(base)[0][0]).max() > 0.02:
+            ended = f"{CUT_SHORT} at step {k + 1}: a gas departs by more than 2 % of the density"
             break
-    return dict(case=name, dt=dt, ended=ended, seconds=round(time.time() - t, 1), factors=h, transient=float(np.cumprod(h).max()) if h else None, low=low, **b.count.report())
+    return dict(case=name, dt=dt, ended=ended, seconds=round(time.time() - t, 1), factors=h, transient=float(np.cumprod(h).max()) if h else None, low=low, floor_log=log, **b.count.report(), **error)
 
 
 def run_one(name, spec, load_only=False):
@@ -113,46 +121,54 @@ def run_one(name, spec, load_only=False):
     return march(name, cfg, w, spec["dt"], round(2200 / spec["dt"]))
 
 
+def full(run):
+    """All steps taken, or a transient that ended early because its disturbance died out (point 12 of CRITERIA.md)."""
+    return run["ended"] == "all steps taken" or run["ended"].startswith("ended early")
+
+
 def pair(n, t):
-    """Draft rule line 206 at f0816a77: limit-on stops where limit-off finishes: miss; limit-off stops, or both: undecided."""
-    full = "all steps taken"
-    return "undecided" if t["ended"] != full else "miss" if n["ended"] != full else None
+    """Draft rule line 206 at f0816a77: limit-on stops where limit-off finishes: miss; limit-off stops, or both: undecided.
+    A window cut short in either arm: undecided (point 12)."""
+    return "undecided" if not full(t) or n["ended"].startswith(CUT_SHORT) else "miss" if not full(n) else None
 
 
 def judge(got):
     if missing([*CASES, *l3.CASES], got):
-        return
+        return 4
     verdict, above = {"contact error": [], "transient": []}, []
 
-    def put(kind, text, on, off, stop):
-        v = stop or ("pass" if on <= 1.01 * off else "miss")
+    def put(kind, text, on, off, stop, mark):
+        v = stop or ("miss" if not on <= 1.01 * off else "marked" if mark else "pass")
         verdict[kind].append(v)
         print(f"{text}: on {on:.6g}, off {off:.6g}, difference {on - off:+.2e}" + (f" ({100 * (on / off - 1):+.3f} %)" if off else "") + f": {v}")
 
     for c in [*l3.CASES, *(k for k, q in CASES.items() if q["kind"] == "one")]:
         n, t = got["N"][c], got["T"][c]
-        stop = pair(n, t)
+        stop, mark = pair(n, t), bool(n["floor_log"] or t["floor_log"])
         print(f"{c}: net-flux cuts {n['cuts_total']:.0f} in {n['attempts']} attempts ({n['attempts_rejected']} rejected)" + (f"; on: {n['ended']}, off: {t['ended']}" if stop else ""))
         if not (n["rows"] and t["rows"]):
             verdict["contact error"].append(stop)
             print(f"  no step to compare: {stop}")
             continue
-        put("contact error", "  peak, K", col(n, "peak32").max(), col(t, "peak32").max(), stop)
-        put("contact error", "  last, K", col(n, "peak32")[-1], col(t, "peak32")[-1], stop)
+        put("contact error", "  peak, K", col(n, "peak32").max(), col(t, "peak32").max(), stop, mark)
+        put("contact error", "  last, K", col(n, "peak32")[-1], col(t, "peak32")[-1], stop, mark)
     for nc, dt in ((8, 110.0), (8, 250.0), (1, 110.0), (1, 27.5)):
         keys = [k for k, q in CASES.items() if q["kind"] == "transient" and (q["nc"], q["dt"]) == (nc, dt)]
         on, off = ([got[b][k] for k in keys] for b in "NT")
         for k, n, t in zip(keys, on, off):
             i, r = CASES[k]["i"], n["transient"] / t["transient"] if n["transient"] and t["transient"] else float("nan")
             above += [k] if r > 1.01 else []
+            fn, ft = len(n["factors"]), len(t["factors"])
             print(f"{k} ({STARTS[i]}" + (f"; the same start as {SAME[i]}" if nc == 1 and i in SAME else "") + f"): on {n['transient']}, off {t['transient']}, on/off {r:.6f}; cuts {n['cuts_total']:.0f}"
-                  + (f"; {pair(n, t)}: on {n['ended']}, off {t['ended']}" if pair(n, t) else ""))
+                  + (f"; {pair(n, t)}" if pair(n, t) else "")
+                  + (f"; factors on {fn}, off {ft}, of {ITER}; on: {n['ended']}, off: {t['ended']}" if pair(n, t) or min(fn, ft) < ITER else ""))
         stops = [pair(n, t) for n, t in zip(on, off)]
         top = [max((r["transient"] for r in x if r["transient"] is not None), default=float("nan")) for x in (on, off)]
-        put("transient", f"{nc} column{'s' * (nc > 1)}, {dt:g} s, largest of 12 starts" + (" (9 distinct)" if nc == 1 else ""), *top, "miss" if "miss" in stops else "undecided" if "undecided" in stops else None)
+        put("transient", f"{nc} column{'s' * (nc > 1)}, {dt:g} s, largest of 12 starts" + (" (9 distinct)" if nc == 1 else ""), *top, "miss" if "miss" in stops else "undecided" if "undecided" in stops else None, any(r["floor_log"] for r in on + off))
     print("single starts above 1.01: " + (", ".join(above) or "none") + "; one such start does not fail the test by itself")
     for kind, v in verdict.items():
-        print(f"L6, {kind}: " + ("missed" if "miss" in v else "undecided" if "undecided" in v else "passed") + "; " + ", ".join(f"{x} {v.count(x)}" for x in ("pass", "miss", "undecided")))
+        print(f"L6, {kind}: " + ("missed" if "miss" in v else "undecided" if "undecided" in v else "marked" if "marked" in v else "passed") + "; " + ", ".join(f"{x} {v.count(x)}" for x in ("pass", "miss", "undecided", "marked")))
+    return 0 if all(x == "pass" for v in verdict.values() for x in v) else 1
 
 
 if __name__ == "__main__":

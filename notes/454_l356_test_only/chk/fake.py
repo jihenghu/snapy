@@ -17,6 +17,7 @@ class Mesh:
         c=s.plan[s.k][0][stage]
         if c is None: raise RuntimeError('fake failure in the last stage')
         b[2]+=c; b[3]+=10*c
+        if len(s.plan[s.k])>2 and stage==2: state[0]['hydro_u'][4,...,5]=float('nan')
     def check_redo(s,state): return s.plan[s.k][1]
 REAL=t.Block
 def block(plan):
@@ -37,13 +38,26 @@ r=b.count.report(); print('     fake attempts (cuts per stage, redo answer):',PL
 ok('total 12+3+0+7+4 = 26, short 260, 5 attempts, 3 rejected or broken off',r==dict(cuts_total=26.,short_total=260.,attempts=5,attempts_rejected=3))
 ok('the left-over 99 of the buffer is not counted; the last value alone (4) would be wrong',float(b.buf['hydro.icorr.net_flux_stats'][2])==4)
 ok('time and cycle move only with accepted attempts',(b.cycle,b.time)==(2,2.))
-for plan,want,end in (([((1,1,1),0)]*3,9,'all steps taken'),([((1,1,1),0),((5,0,0),1)],8,'rejected at step 2'),([((1,0,0),0),((2,None,0),0)],3,'stopped by an error in step 2')):
+for plan,want,end in (([((1,1,1),0)]*3,9,'all steps taken'),([((1,1,1),0),((5,0,0),1)],8,'rejected at step 2'),([((1,0,0),0),((2,None,0),0)],3,'error at step 2: RuntimeError: fake failure'),([((1,1,1),0),((2,0,0),0,1)],5,'non-finite value at step 2'),([((1,1,1),0),((2,0,0),1,1)],5,'non-finite value at step 2, also rejected by snapy')):
     t.Block=lambda cfg,w0,wind=None:block(plan); q=t.march('x',None,None,1.,3 if want==9 else 2)
-    ok(f'march(): total {want}, "{end}"',q['cuts_total']==want and q['ended'].startswith(end))
+    ok(f'march(): total {want}, "{end}"',q['cuts_total']==want and q['ended'].startswith(end) and ('reject' in end)==('reject' in q['ended']))
 t.Block=REAL
+class Flat:   # stands in for Block in l6.transient(): each call returns the state halved towards the base, or fails as told
+    def __init__(s,cfg,w): s.base=t.cons(w); s.k=0; s.count=t.CutSum()
+    def load(s,w): s.w=w
+    def step(s,dt):
+        s.k+=1; how=HOW.get(s.k); u=t.cons(s.w); s.count.add([0]*4,how not in(None,'nan'))
+        if how=='throw': raise RuntimeError('fake failure')
+        if how and 'nan' in how: u=u*np.nan
+        return s.base,[u]*3,[],None,int(how in('redo','nan redo')),dict(counts=np.zeros((3,5)))
+l6.Block=Flat; W=np.ones((7,1,40)); W[1:4]=0; W[4]=1e5; W[5],W[6]=.2,.3
+for HOW,end in (({},'all steps taken'),({1:'throw'},'error at the undisturbed step: RuntimeError: fake failure'),({1:'redo'},'rejected at the undisturbed step'),({1:'nan'},'non-finite value at the undisturbed step'),({3:'throw'},'error at step 2: RuntimeError: fake failure'),({3:'redo'},'rejected at step 2'),({3:'nan'},'non-finite value at step 2'),({3:'nan redo'},'non-finite value at step 2, also rejected by snapy')):
+    q=l6.transient('x',None,W,1.,0); ok(f'transient(): "{end}"',q['ended']==end)
+l6.Block=REAL
+for e in('error at step 3: x','non-finite value at step 3'): ok(f'L6: "{e}" counts as a rejected step',l6.pair(dict(ended=e),dict(ended='all steps taken'))=='miss' and l6.pair(dict(ended=e),dict(ended=e))=='undecided')
 # ---- 2. --judge on made-up results
 def row(k,**v): return [dict(dict(step=k,redo=0,peak32=.3,peak_all=1.,low_state=0.,low_solve=0.,cuts=0,short=0,unsettled=0,floors_all=0),**v)[x] for x in t.ROW]
-def run(c,steps=40,cuts=0,ended='all steps taken',marks='abcdefgh',**v): return dict(case=c,ended=ended,rows=[row(k+1,**v) for k in range(steps)],marks=list(marks),cuts_total=cuts,short_total=0,attempts=steps,attempts_rejected=0)
+def run(c,steps=40,cuts=0,ended='all steps taken',marks='abcdefgh',**v): return dict(case=c,ended=ended,rows=[row(k+1,**v) for k in range(steps)],marks=list(marks),floor_log=[],cuts_total=cuts,short_total=0,attempts=steps,attempts_rejected=0)
 def save(d,test,b,runs,scr=None,libs=None):
     os.makedirs(d); json.dump(dict(mark=t.MARK,test=test,build=b,commit=t.BUILDS[b],script_sha256={'l':str(scr)},libraries_sha256=libs or t.LIBS[b]),open(d+'/meta.json','w'))
     open(d+'/runs.jsonl','w').write(''.join(json.dumps(r)+'\n' for r in runs)); return d
@@ -73,10 +87,14 @@ with tempfile.TemporaryDirectory() as D:
     o,_=judge(l5,'L5',*pair('L5',one(marks=z),T)); ok('L5: one digest differs without a cut: miss','L5: missed' in o and 'step 1, its end' in o)
     o,_=judge(l5,'L5',*pair('L5',one(ended='rejected at step 2'),T)); ok('L5: only one arm rejects, no cut: miss','L5: missed' in o and 'miss 1' in o)
     o,_=judge(l5,'L5',*pair('L5',one(ended='rejected at step 2'),one(ended='rejected at step 2'))); ok('L5: both reject alike, no cut: undecided','T1: undecided' in o and 'L5: undecided' in o)
+    for e in('error at step 2: x','non-finite value at step 2'):
+        o,_=judge(l5,'L5',*pair('L5',one(ended=e),one(ended=e))); ok(f'L5: "{e}" in both, no cut: undecided','T1: undecided' in o)
+        o,_=judge(l5,'L5',*pair('L5',one(ended=e),T)); ok(f'L5: "{e}" in one arm, no cut: miss','miss 1' in o)
+        o,_=judge(l3,'L3',*pair('L3',[run(c,ended=e) if c==list(l3.CASES)[0] else run(c) for c in l3.CASES],[run(c) for c in l3.CASES])); ok(f'L3: "{e}" with the limit on: missed','limit on: MISSED' in o)
     N=[run(c,3,cuts=1 if c.startswith('T3') else 0) for c in C]
     o,_=judge(l5,'L5',*pair('L5',N,T)); ok('L5: a test without a covered pair is not covered, not passed','T3: not covered; planned pairs 3' in o and 'L5: not covered' in o)
     o,c=judge(l5,'L5',*pair('L5',T,T,1,2)); ok('results made with different scripts are refused',c==3)
-    def tr(c,v): return dict(case=c,ended='all steps taken',transient=v,cuts_total=0)
+    def tr(c,v): return dict(case=c,ended='all steps taken',transient=v,factors=[1.0]*50,floor_log=[],cuts_total=0)
     six=lambda p,v:[run(c,20,peak32=p) if q['kind']=='one' else tr(c,v) for c,q in l6.CASES.items()]
     K=list(l6.CASES); base=six(.3,1.); at=lambda c,**v:[dict(r,**v) if r['case']==c else r for r in base]
     def L6(N,T): return judge(l6,'L6',*pair('L6',N,T),*good)[0]

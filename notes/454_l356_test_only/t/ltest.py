@@ -1,10 +1,10 @@
-"""TEST ONLY, REPORTED, NEVER SCORED. Shared part of l3.py, l5.py and l6.py (#454 study, design A, limit on against limit off).
+"""Limit-off arm TEST ONLY, never a scored arm of its own. Shared part of l3.py, l5.py and l6.py (#454 study, design A, limit on against limit off).
 
 Without --run a script only loads: it checks the build, builds one mesh per deck and stops; Block.step then refuses to work.
 CRITERIA.md has the definitions and limits.
 N = prototype f3ced0af (limit on), T = canoe246-limit-off-test 03540090 (limit off).
 """
-import argparse, functools, hashlib, importlib.metadata, json, math, os, re, sys, tempfile, time
+import argparse, functools, hashlib, importlib.metadata, json, math, os, re, sys, tempfile, time, traceback
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 
@@ -12,9 +12,10 @@ import numpy as np
 import torch
 import yaml
 
-MARK = "TEST ONLY, REPORTED, NEVER SCORED"
+MARK = "LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN"
 BUILDS = {"N": "f3ced0af4fbdfe593174af89bb7ae1f2b8123c47", "T": "035400903936f79ec3ab66840d4259c2657db6f6"}
-LIBS = {  # SHA-256 of the two builds, each from a clean checkout of the commit above
+LIBS = {  # SHA-256 of the two builds, each from a clean checkout of the commit above. check_build ties a run to these two hashes. A
+    # rebuild elsewhere can give different hashes (cause still being checked): rebuild and enter your own (trial/TRIAL.md, "Running this elsewhere")
     "N": {"lib/libsnap_release.so": "d3860032c96c0e03317cbeec8c922426cf2ec063e0239bf9120ca0f5ad7a8918",
           "snapy.cpython-311-x86_64-linux-gnu.so": "ae24576380185233e327806a5bf82cfbdc150a1f5f4b07cdf148bc81fb34df99"},
     "T": {"lib/libsnap_release.so": "fbccc2b65e5aa131fc6fd23c4f488373c9837349c4770ab4c3ddbef3537f8c51",
@@ -194,22 +195,22 @@ class Block:
             raise RuntimeError("no step may be taken: --run was not given")
         start, us, marks = self.u(), [], []
         self.mesh.set_cycle(self.cycle + 1)
-        for s in range(3):
-            try:
+        try:
+            for s in range(3):
                 self.mesh.forward(self.state, dt, s)
-            except Exception:
-                self.count.add(self.cuts(), True)  # an attempt that broke off counts too
-                raise
-            us.append(self.u())
-            marks.append(digest(us[-1], self.state[0]["hydro_w"][self.sl].numpy(), self.buf["hydro.F1"][self.fl].numpy()))
-            if self.wind:  # ends for the end time of the stage: 1, 1/2, 1 step
-                w = self.ghosts(prim(us[-1])[0], self.time + (1.0, 0.5, 1.0)[s] * dt)
-                full = torch.from_numpy(np.pad(w, ((0, 0), (NG, NG), (0, 0)), mode="wrap"))[:, None].clone()
-                for key, q in (("hydro_w", full), ("hydro_u", self.eos.compute("W->U", (full.clone(),)))):
-                    for e in (slice(0, NG), slice(-NG, None)):
-                        self.state[0][key][..., e] = q[..., e]
-        stats = self.cuts()  # the whole attempt's count, read before the accept-or-reject answer
-        redo = int(self.mesh.check_redo(self.state))
+                us.append(self.u())
+                marks.append(digest(us[-1], self.state[0]["hydro_w"][self.sl].numpy(), self.buf["hydro.F1"][self.fl].numpy()))
+                if self.wind:  # ends for the end time of the stage: 1, 1/2, 1 step
+                    w = self.ghosts(prim(us[-1])[0], self.time + (1.0, 0.5, 1.0)[s] * dt)
+                    full = torch.from_numpy(np.pad(w, ((0, 0), (NG, NG), (0, 0)), mode="wrap"))[:, None].clone()
+                    for key, q in (("hydro_w", full), ("hydro_u", self.eos.compute("W->U", (full.clone(),)))):
+                        for e in (slice(0, NG), slice(-NG, None)):
+                            self.state[0][key][..., e] = q[..., e]
+            stats = self.cuts()  # the whole attempt's count, read before the accept-or-reject answer
+            redo = int(self.mesh.check_redo(self.state))
+        except Exception:  # an attempt that broke off anywhere counts too, once
+            self.count.add(self.cuts(), True)
+            raise
         self.count.add(stats, redo)
         floors = {k: self.buf["floor_" + k].numpy().copy() for k in ("counts", "sizes", "amounts", "cells", "steps", "partial")}
         marks.append(digest(self.u(), *floors.values()))
@@ -225,33 +226,58 @@ def lowest(start, us):
     b, state, solve = start, 1.0, 1.0
     for (w0, w1, w2), u in zip(RK3, us):
         x = (b + (u - w0 * start - w1 * b) / w2)[GAS]
-        solve = min(solve, float((x / x.sum(0)).min()))
-        state = min(state, float((u[GAS] / u[GAS].sum(0)).min()))
+        solve = float(np.minimum(solve, (x / x.sum(0)).min()))  # np.minimum keeps a NaN, min() drops it
+        state = float(np.minimum(state, (u[GAS] / u[GAS].sum(0)).min()))
         b = u
     return state, solve
+
+
+def finite(us):
+    """Every value of the state after every stage is finite."""
+    return all(np.isfinite(q).all() for q in us)
+
+
+def stop(where, redo, bad):
+    """How a run ended. The rule counts all of these as a rejected step (point 10 of CRITERIA.md); the record names each one."""
+    if bad:
+        return f"non-finite value at {where}" + (", also rejected by snapy" if redo else "")
+    return f"rejected at {where}"
+
+
+def failure(where, e):
+    """The record of an exception: its type and first line in `ended`, without folder names, because L5 compares `ended` between the
+    arms; the traceback in its own field, with file names only."""
+    text = re.sub(r"(?<![\w.])/(?:[^\s/:]+/)+", "", (str(e).splitlines() or ["no message"])[0])[:200]
+    trace = [f"{os.path.basename(q.filename)}:{q.lineno} in {q.name}: {q.line}" for q in traceback.extract_tb(e.__traceback__)]
+    return f"error at {where}: {type(e).__name__}: {text}", dict(error_type=type(e).__name__, error_message=str(e)[:2000], traceback=trace)
 
 
 def march(case, cfg, w0, dt, steps, wind=None):
     t = time.time()
     b = Block(cfg, w0, wind)
     m = slice(b.n // 2 - 16, b.n // 2 + 16)
-    rows, marks, ended = [], [digest(b.u())], "all steps taken"
+    rows, marks, ended, log = [], [digest(b.u())], "all steps taken", []
+    error = {}
     for k in range(steps):
         try:
             start, us, mark, stats, redo, floors = b.step(dt)
-        except RuntimeError as e:
-            ended = f"stopped by an error in step {k + 1}: {str(e).splitlines()[0][:200]}"
+            u = us[-1]
+            T = prim(u)[1] - T0
+            low, sol = lowest(start, us)
+            c = floors["counts"].sum(0)
+            rows.append([k + 1, redo, abs(T[:, m]).max(), abs(T).max(), low, sol, stats[CUT], stats[SHORT], stats[1], c.sum()])
+            marks += mark
+            if c.sum() and not redo:  # R section 2b, F2; everything F3 needs is kept
+                log.append(dict(step=k + 1, **{q: v.tolist() for q, v in floors.items()}))
+            bad = not finite((*us, T))
+            if redo or bad:
+                b.count.rejected += not redo
+                ended = stop(f"step {k + 1}", redo, bad)
+                break
+        except Exception as e:
+            ended, error = failure(f"step {k + 1}", e)
             break
-        u = us[-1]
-        T = prim(u)[1] - T0
-        low, sol = lowest(start, us)
-        c = floors["counts"].sum(0)
-        rows.append([k + 1, redo, abs(T[:, m]).max(), abs(T).max(), low, sol, stats[CUT], stats[SHORT], stats[1], c.sum()])
-        marks += mark
-        if redo or not np.isfinite(T).all():
-            ended = f"rejected at step {k + 1}" if redo else f"not finite at step {k + 1}"
-            break
-    return dict(case=case, dt=dt, steps_asked=steps, ended=ended, seconds=round(time.time() - t, 1), rows=np.array(rows, float).tolist(), marks=marks, **b.count.report())
+    return dict(case=case, dt=dt, steps_asked=steps, ended=ended, seconds=round(time.time() - t, 1), rows=np.array(rows, float).tolist(), marks=marks, floor_log=log, **b.count.report(), **error)
 
 
 ROW = ["step", "redo", "peak32", "peak_all", "low_state", "low_solve", "cuts", "short", "unsettled", "floors_all"]
@@ -302,6 +328,25 @@ def check_build(want):
 
 
 #### ---- the command line ---- ####
+def safely(run_one, name, spec):
+    """One case of --run. An exception outside the steps, for example while the deck is built, ends this case and not the others."""
+    t = time.time()
+    try:
+        return run_one(name, spec)
+    except Exception as e:
+        ended, error = failure("the set-up or the evaluation", e)
+        return dict(case=name, dt=spec["dt"], ended=ended, seconds=round(time.time() - t, 1), rows=[], marks=[], factors=[], transient=None, floor_log=[], **CutSum().report(), **error)
+
+
+def checked(r):
+    """A saved record as the judges use it: one that ends normally but holds a value that is not finite is treated like a run that
+    stopped at such a value (point 10 of CRITERIA.md)."""
+    values = [x for q in r.get("rows", ()) for x in q] + list(r.get("factors", ())) + [r[k] for k in ("transient", "low", "cuts_total", "short_total") if r.get(k) is not None]
+    if np.isfinite(np.array(values, float)).all() or r["ended"].startswith(("error", "non-finite", "rejected")):
+        return r
+    return dict(r, ended=f"non-finite value in the saved record, which reads: {r['ended']}")
+
+
 def init(step=False):
     global MAY_STEP
     MAY_STEP = step
@@ -339,7 +384,7 @@ def main(test, cases, run_one, judge, doc):
     p.add_argument("--run", action="store_true", help="take the steps; without it no step is possible")
     p.add_argument("--diff-read", metavar="MESSAGE", help="with --run: the message in which Xinyue says the diff at 03540090 has been read")
     p.add_argument("--plan", metavar="SHA:MESSAGES", help="with --run: full SHA of the plan commit and the messages in which Sihe and Xinyue confirm it")
-    p.add_argument("--gaps", metavar="MESSAGE", help="with --run: the message that settles the values marked proposed in CRITERIA.md")
+    p.add_argument("--gaps", metavar="MESSAGE", help="with --run: the message that settles points 8 to 14 in CRITERIA.md")
     p.add_argument("--settings", metavar="FILE", help="without --run: write the effective settings of every deck, to compare N with T")
     p.add_argument("--out", help="new directory for the results")
     p.add_argument("--jobs", type=int, default=4)
@@ -356,7 +401,10 @@ def main(test, cases, run_one, judge, doc):
         for d in a.judge:
             meta = json.load(open(os.path.join(d, "meta.json")))
             assert meta["mark"] == MARK and meta["commit"] == BUILDS[meta["build"]], d
-            got.setdefault(meta["build"], {}).update({json.loads(x)["case"]: json.loads(x) for x in open(os.path.join(d, "runs.jsonl"))})
+            for r in map(json.loads, open(os.path.join(d, "runs.jsonl"))):
+                if r["case"] in got.setdefault(meta["build"], {}):
+                    refuse(f"{r['case']} is in two result sets of build {meta['build']}")
+                got[meta["build"]][r["case"]] = checked(r)
             assert meta["libraries_sha256"] == LIBS[meta["build"]], d
             sets.setdefault(meta["test"], []).append(meta["script_sha256"])
         for t, q in sets.items():
@@ -364,9 +412,9 @@ def main(test, cases, run_one, judge, doc):
                 refuse(f"the {t} directories were made with different scripts")
         if any(r["cuts_total"] for r in got.get("T", {}).values()):
             refuse("a run of the limit-off build counts cuts")
-        judge(got)
+        code = judge(got)  # 0 passed; 1 missed, undecided, not covered or marked; 4 incomplete (3: refused)
         print(f"{test}: {MARK}")
-        return
+        sys.exit(code)
     if not a.build:
         p.error("--build N or --build T is needed")
     if a.run:
@@ -390,7 +438,7 @@ def main(test, cases, run_one, judge, doc):
     json.dump(dict(mark=MARK, test=test, diff_read=a.diff_read, plan=a.plan, gaps=a.gaps, row=ROW, script_sha256={f: hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest()
               for f in ("ltest.py", "l3.py", "l5.py", "l6.py", "CRITERIA.md")}, **info), open(os.path.join(a.out, "meta.json"), "w"), indent=1)
     with ProcessPoolExecutor(a.jobs, mp_context=get_context("spawn"), initializer=init, initargs=(True,)) as ex, open(os.path.join(a.out, "runs.jsonl"), "w") as f:
-        for r in ex.map(run_one, cases, cases.values()):
+        for r in ex.map(functools.partial(safely, run_one), cases, cases.values()):
             f.write(json.dumps(dict(mark=MARK, **r)) + "\n")
             f.flush()
             print("done", r["case"], r["ended"], f"{r['seconds']} s", flush=True)

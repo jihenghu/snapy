@@ -17,6 +17,7 @@
   "ended": "all steps taken",
   "seconds": 0.1,
   "low": 0.0013743378177492837,
+  "floor_log": [],
   "cuts_total": 0.0,
   "short_total": 0.0,
   "attempts": 5,

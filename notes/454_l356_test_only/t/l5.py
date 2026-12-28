@@ -1,5 +1,5 @@
 """L5 (PART2.md line 762 at 3ab83656): T1 to T5 (lines 703-707), where nothing runs short: bitwise equal with the limit on and off.
-TEST ONLY, REPORTED, NEVER SCORED.
+Limit-off arm TEST ONLY, never a scored arm of its own.
 dynamics/equation-of-state/limiter is true in both arms (agreed; plan line 179 at f0816a77).
 usage: PYTHONPATH=<build> python l5.py --build N|T [--run --diff-read M --plan SHA:M --gaps M --out DIR]    python l5.py --judge DIR_N DIR_T"""
 import math
@@ -54,7 +54,7 @@ def run_one(name, spec, load_only=False):
     return march(name, cfg, w, spec["dt"], spec["steps"], wind)
 
 
-KINDS = ("pass", "miss", "undecided", "not covered")
+KINDS = ("pass", "miss", "undecided", "not covered", "marked")
 
 
 def verdict(n, t):
@@ -64,12 +64,14 @@ def verdict(n, t):
         return "not covered"
     if n["marks"] != t["marks"] or n["ended"] != t["ended"]:
         return "miss"
-    return "pass" if n["ended"] == "all steps taken" else "undecided"
+    if n["ended"] != "all steps taken":
+        return "undecided"
+    return "marked" if n["floor_log"] or t["floor_log"] else "pass"
 
 
 def judge(got):
     if missing(CASES, got):
-        return
+        return 4
     count = {k: dict.fromkeys(KINDS, 0) for k in ("T1", "T2", "T3", "T4", "T5")}
     for c in CASES:
         n, t = got["N"][c], got["T"][c]
@@ -82,11 +84,12 @@ def judge(got):
     result = {}
     for k, q in count.items():
         planned = sum(q.values())
-        result[k] = "missed" if q["miss"] else "not covered" if q["not covered"] == planned else "undecided" if q["undecided"] else "passed"
+        result[k] = "missed" if q["miss"] else "not covered" if q["not covered"] == planned else "undecided" if q["undecided"] else "marked" if q["marked"] else "passed"
         print(f"{k}: {result[k]}; planned pairs {planned}: " + ", ".join(f"{v} {q[v]}" for v in KINDS))
-    worst = next(v for v in ("missed", "undecided", "not covered", "passed") if v in result.values())
+    worst = next(v for v in ("missed", "undecided", "marked", "not covered", "passed") if v in result.values())
     print(f"L5: {worst}; planned pairs {len(CASES)}: " + ", ".join(f"{v} {sum(q[v] for q in count.values())}" for v in KINDS)
           + " (compared: state, primitives, x1 flux after every stage, and the floor record of every attempt)")
+    return 0 if worst == "passed" else 1
 
 
 if __name__ == "__main__":
