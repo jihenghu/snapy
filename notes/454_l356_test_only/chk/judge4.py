@@ -1,7 +1,7 @@
 """Checks of l4.py on made-up results only; no model step and no real result. usage: python judge4.py DIR [--part1]   (DIR holds l4.py)
 Part 1: each made-up set against the wanted exit code and text. Part 2: each guard is broken in a copy of the script held in memory, and
 the check that belongs to it must then fail. Cases named "point N: ..." belong to the six agreed changes after 31592e7a."""
-import contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile, types
+import contextlib, copy, hashlib, io, json, os, shutil, subprocess, sys, tempfile, types
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
@@ -394,6 +394,14 @@ bad += not good
 print(f"{'ok  ' if good else 'FAIL'} CRITERIA.md beside the script is not the pinned one: exit {ok[0]}")
 P = [("point 6: ltest.py beside it is broken", {"ltest.py": "import nothing_of_this_name\n"}, ["--judge", "x", "--agreed", "made up"], 3, "could not finish: ModuleNotFoundError at ltest.py:1"),
      ("point 6: no such results directory", {}, ["--judge", "x", "--agreed", "made up"], 3, "could not finish: FileNotFoundError")]
+# CRITERIA.md as it was at afc479f9d9c53c9883cbec0d181b0727db47c156, made from the present one by undoing the two changes in its L4 part
+now = open(os.path.join(os.path.dirname(l4.__file__), "CRITERIA.md")).read()
+head, rest = now.split("It uses L3's limit-on runs (DR:204); ", 1)
+before = head + "It uses L3's limit-on runs (DR:204). There is no script that judges it yet.\n" + rest.split("\n", 1)[1]
+before = "".join(x for x in before.splitlines(True) if not x.startswith("- An L3 run where a floor acted"))
+if hashlib.sha256(before.encode()).hexdigest() != "9294e4e43c54acb4067458109551daf0673bae38b8aebfa2ef5bfd16f923b0e7":
+    sys.exit("FAIL the earlier CRITERIA.md could not be rebuilt")
+P.append(("the earlier CRITERIA.md (afc479f9) beside the script", {"CRITERIA.md": before}, ["--judge", "x", "--agreed", "made up"], 3, "is not the agreed text it follows"))
 for q in P:
     bad += not process(*q)
 print("== records written by ltest.py's own march() on a stand-in for the block, no model step")

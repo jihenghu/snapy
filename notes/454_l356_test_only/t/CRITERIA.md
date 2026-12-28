@@ -48,12 +48,13 @@ Also agreed: L3 and L6 have the limiter `false` in both arms (DR:205, DR:206, PL
 
 **Exit codes of `--judge`:** 0 passed; 1 missed, undecided, not covered or marked; 3 refused; 4 incomplete. L5 can return 0 with some pairs "not covered", as long as every one of its five tests has a covered pair and all covered pairs pass; the counts are printed and are quoted with the result.
 
-**L4.** P2:761 "L3 | mass, each gas and energy conserved to 1e-12 relative". It uses L3's limit-on runs (DR:204). There is no script that judges it yet.
+**L4.** P2:761 "L3 | mass, each gas and energy conserved to 1e-12 relative". It uses L3's limit-on runs (DR:204); limit-off runs are printed for information only. The rule is line 185 of `prototype-plan-454-v2.md` in `notes/454_net_flux_solve/` at jihenghu/snapy `7626cf7354f93faadc00edc82724c9d5cb879e57`. The judge is `t/l4.py`.
 
 - For each L3 run, the total mass, each gas and E + P are compared with the start state after every accepted step. Limit: |X(step n) - X(start)| <= 1e-12 X(start).
 - E is the total energy `u[4]` (internal and kinetic), summed over the interior cells. P is that of K1, slope term included (R:43): `P = sum V [rho |g| z - g1 (h^2/12) d rho/dz]`, `g1 = -|g|`, z from the lower wall. The column model's recorded energy has the same two parts (`two.py:203`).
 - The difference is divided by the start value of the same quantity: total mass, that gas's mass, or E + P. Every L3 case starts with all three gases.
 - An L3 run that stops before its planned end does not pass L4; its accepted steps are still compared with the start state and printed.
+- An L3 run where a floor acted in an accepted step is marked and does not pass L4; its values are still printed. A round-off repair is excepted only once a reviewer has checked its recorded sizes against F3 and posted the result as a comment on PR #454, naming the run and the full SHA of the results commit. Until then the run is marked and does not pass. The L4 script does not make this check, so it never passes such a run on its own.
 - Momenta are recorded only.
 - **What is saved:** `totals` in each run's record, with the column names in `totals_row` of `meta.json`. Its first entry is step 0, the start; then one entry per accepted step, with its step number. A rejected attempt adds none. The sums leave out ghost cells and are multiplied by the layer thickness: kg/m2 for the gases and the mass, kg/(m s) for the momenta, J/m2 for the energy and the two parts of P, each added over the columns. L5's runs and L6's one-column runs save the same field; T5's ends are open, so its sums are not conserved.
 

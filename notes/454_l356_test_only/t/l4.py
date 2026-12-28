@@ -1,7 +1,7 @@
 """L4 (PART2.md line 761 at 3ab83656): total mass, each gas and the energy E + P of L3's runs, conserved to 1e-12 relative.
 It takes no step and reads only what was saved with L3's runs.
 Rule: prototype-plan-454-v2.md line 185 at 7626cf7354f93faadc00edc82724c9d5cb879e57 and the
-part "L4." of CRITERIA.md at afc479f9d9c53c9883cbec0d181b0727db47c156.
+part "L4." of the CRITERIA.md beside this script (its hash is CRITERIA_NOW below).
 usage: python l4.py --judge L3_N L3_T --agreed MESSAGES
 exit: 0 passed; 1 missed, stopped early or marked; 2 wrong command line; 3 refused, or the judge could not finish; 4 a run is missing.
 Every run is checked before any result is printed. 2, 3 and 4 say nothing about conservation: they are not an L4 miss."""
@@ -65,9 +65,9 @@ RESULTS = {  # SHA256SUMS of that commit
     "T": {"meta.json": "e0fba0672adf0c303f71b448c3572a102c6f3f8894bd5e3ae8e82caa6b5750b0",
           "runs.jsonl": "eb015a0d7643a4371fbef506d45af9d6e9863fe5c2f2255a1ec286f7fbb39b80"},
 }
-# The runs carry CRITERIA.md of b6e9e686, whose L4 text was not yet agreed. The agreed text came later, in a text-only commit. So the
+# The runs carry CRITERIA.md of b6e9e686, whose L4 text was not yet agreed. The agreed text came later, without a new run. So the
 # runs must carry the old hash (SCRIPTS), and the file beside this script must be the agreed text that this script follows:
-CRITERIA_NOW = "9294e4e43c54acb4067458109551daf0673bae38b8aebfa2ef5bfd16f923b0e7"  # at afc479f9d9c53c9883cbec0d181b0727db47c156
+CRITERIA_NOW = "080751d2c9b1a7befe354a273b9aac8e7de00f0575d7337cb1274f821703e65c"  # its L4 part follows the plan line cited at the top
 FLOORS = ["nan", "density", "temperature", "species", "species_roundoff", "w_density", "w_pressure", "w_species", "forcing", "dry_clamp",
           "face_density", "face_pressure", "face_species", "species_clamp"]  # src/eos/ef_status.hpp, floor_name() at f3ced0af
 
