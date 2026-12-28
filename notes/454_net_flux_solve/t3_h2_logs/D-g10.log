@@ -1,0 +1,10 @@
+T3 of H2, donor (D), g -10, filter on: full T3 run with the filter: decides T3 of H2
+  step 1.25 s set by this driver, configured cfl 1.2, x2 width 1500.0 m, noise 5e-05, seed 900
+  actual acoustic CFL in x2: 1305.3 x 1.25 / 1500 = 1.0878
+  snapy 0.0.1.dev869+gf3ced0af4, kintera 2.7.8, prototype f3ced0af4fbdfe593174af89bb7ae1f2b8123c47
+  all steps taken: 20 accepted, 0 rejected
+  floors in accepted steps: none
+  peak 0.17168582157671608 K, last 0.08478431956456234 K, limit 0.3 K: pass
+[HydroOptions] forcing:
+  const-gravity:
+    grav1: -10.0
