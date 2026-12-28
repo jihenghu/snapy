@@ -737,21 +737,21 @@ The guard is in `HydroImpl::reset` on Sihe's branch ([`hydro.cpp:49-76`](https:/
 
 **The limit itself is tested on its kernel (K1 to K7); L3 to L9 are the runs around it.** The kernel tests replace the former L1 and L2, which passed under the old rule without the limit (lowest -1.1e-18 and 9.5e-9) and so did not test it.
 
-**Kernel tests: all scored cases pass.** Script [limit_kernel.py](rule_k/limit_kernel.py), [output](rule_k/records_kernel/limit_kernel.txt), [criteria](rule_k/criteria_kernel.md) saved before the first run (SHA-256 `f84b5b6717bd3f367b883105d54ee8f10c0ef509fde994124366d0c8c0349897`). They call the limit of `two.py` and `netflux.py` directly, and the source lines of the limit in `bench.cpp`, copied out unchanged and compiled in a small frame. The transfers are prescribed, so the face rule plays no part. [computed]
+**Kernel tests: all scored cases pass.** Script [limit_kernel.py](rule_k/limit_kernel.py), [output](rule_k/records_kernel/limit_kernel.txt), [criteria](rule_k/criteria_kernel.md) saved before the first run (SHA-256 `f84b5b6717bd3f367b883105d54ee8f10c0ef509fde994124366d0c8c0349897`). They call the limit of `two.py` and `netflux.py` directly, and the source lines of the limit in `bench.cpp` and in the snapy prototype (`src/implicit/vic_net_flux_impl.h:308-335` at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`), copied out unchanged and each compiled in a small frame. The prototype was added on 2026-12-28 with the same limits; the script's header says how its counters are scored. The transfers are prescribed, so the face rule plays no part. [computed]
 
-| | case | expected | measured, worst of the three programs |
+| | case | expected | measured, worst of the four programs |
 |---|---|---|---|
 | K1, limit off | closed column of three layers; the middle one holds 0.5 of a gas, 0.3 leaves through each face | middle -0.1, outer +0.3 each, total unchanged | the same, to 1.1e-16 |
 | K1, limit on | the same | middle 0, theta 5/6, outer +0.25 each, total unchanged | the same, to 1.1e-16 |
-| K2 | middle already short (-0.01), 0.3 asked through each face | nothing leaves; the cell is flagged | both transfers 0, middle -0.01; flagged by all three |
-| K3 | 500 closed columns of 40 layers, three gases, random transfers | heat and momentum of the withheld share are the donor cell's, and the column keeps both, to 1e-13 | 2.0e-16 and 1.0e-16 |
+| K2 | middle already short (-0.01), 0.3 asked through each face | nothing leaves; the cell is flagged | both transfers 0, middle -0.01; flagged by all four |
+| K3 | 500 closed columns of 40 layers, three gases, random transfers | heat and momentum of the withheld share are the donor cell's, and the column keeps both, to 1e-13 | 3.0e-16 and 1.0e-16 |
 | K4 | the same columns | `sum_n F_n' = F'` to 1e-13 | 1.6e-16 |
-| K5 | the same columns | nothing that began at or above 0 ends short (-1e-14); each gas conserved; the three programs agree | lowest -1.7e-16 (-1 without the limit); 7.7e-17; 3.9e-16 |
+| K5 | the same columns | nothing that began at or above 0 ends short (-1e-14); each gas conserved; the four programs agree | lowest -2.2e-16 (-1 without the limit); 7.7e-17; 3.9e-16 |
 | K6 | the same, face heat made from the donor cell's state | no heat left by the limit, to 1e-13 | 1.8e-16 |
 | K7, control | the same, with a mass transfer 5 % larger than the sum of the gases | the mismatch comes out as it went in, to 1e-13 | 3.0e-16 |
 
-- **Counting short cells.** Only `two.py` can flag a short cell from which nothing leaves (`lim_negQ`, the largest shortage, not a number of cells), and only when its recorder is on. `netflux.py` and `bench.cpp` count the solves in which the limit acted, so they miss such a cell. The snapy prototype counts cells that are short before the vertical transfer; L7 still has to test that counter.
-- **Not covered:** the update of the cells is done by the script, with the formulas of the solve and zero gravity. No whole run is part of these tests.
+- **Counting short cells.** Of the three column-model programs, only `two.py` can flag a short cell from which nothing leaves (`lim_negQ`, the largest shortage, not a number of cells), and only when its recorder is on. `netflux.py` and `bench.cpp` count the solves in which the limit acted, so they miss such a cell. The snapy prototype counts cells that are short before the vertical transfer, and it counts this cell in the kernel test (case b2); L7 still has to test that counter in a whole run.
+- **Not covered:** the update of the cells is done by the script, with the formulas of the solve and zero gravity. The prototype's lines for tangential momentum run with zero tangential velocity, so they are not tested. No whole run is part of these tests.
 
 **Runs around the limit.** The limits of L3 to L9 are proposed. L9 is in the test order (below) and stays labelled proposed. Each case runs with the limit off and on; "before" is A with the old rule and the limit off.
 

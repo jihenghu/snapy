@@ -3,18 +3,22 @@ fa19420694644f407a665581ba89731d3e0bcc395188146f648972d018bc2b78 ../two.py
 df7b3f7793f25b405c5ec528c79aa09a9497bb6778321c8cde2f9fb3e9c827ce ../bench.cpp
 f84b5b6717bd3f367b883105d54ee8f10c0ef509fde994124366d0c8c0349897 criteria_kernel.md
 bench.cpp: lines 68 to 71 used
+prototype: src/implicit/vic_net_flux_impl.h:118-120 and 308-335 at f3ced0af4fbdfe593174af89bb7ae1f2b8123c47 used, SHA-256 of 308-335 1db236c0e9e15a4796c23cc3b7d311381bc4c22889d73d65cb411677cd936e5a
 
 case     | kernel    | expected                                      | measured                                                                  | result
 a, off   | none      | middle -0.1, outer +0.3, theta 1.000000, total 0| middle -0.1, outer +0.3 +0.3, theta 1.000000, total 1.1e-16; worst 1.1e-16| pass
 a, on    | two.py    | middle 0, outer +0.25, theta 0.833333, total 0| middle 0, outer +0.25 +0.25, theta 0.833333, total 0.0e+00; worst 0.0e+00 | pass
 a, on    | netflux.py| middle 0, outer +0.25, theta 0.833333, total 0| middle 5.55e-17, outer +0.25 +0.25, theta 0.833333, total 5.6e-17; worst 1.1e-16| pass
 a, on    | bench.cpp | middle 0, outer +0.25, theta 0.833333, total 0| middle 5.55e-17, outer +0.25 +0.25, theta 0.833333, total 5.6e-17; worst 1.1e-16| pass
+a, on    | prototype | middle 0, outer +0.25, theta 0.833333, total 0| middle 0, outer +0.25 +0.25, theta 0.833333, total 0.0e+00; worst 0.0e+00 | pass
 b1       | two.py    | transfers 0, middle -0.01, flagged            | transfers 0 0, middle -0.01, lim_negQ 0.00502513 (0.01/rho 0.00502513), lim_cells 1| pass
 b2       | two.py    | transfers unchanged, flagged                  | unchanged True, lim_negQ 0.00502513, lim_solves 0                         | pass
 b1       | netflux.py| transfers 0, middle -0.01, flagged            | transfers 0 0, middle -0.01, nlim 1                                       | pass
 b2       | netflux.py| transfers unchanged; no counter for this      | unchanged True, nlim 0                                                    | reported
 b1       | bench.cpp | transfers 0, middle -0.01, flagged            | transfers 0 0, middle -0.01, nlim 1                                       | pass
 b2       | bench.cpp | transfers unchanged; no counter for this      | unchanged True, nlim 0                                                    | reported
+b1       | prototype | transfers 0, middle -0.01, flagged            | transfers 0 0, middle -0.01, nlim 1, short_cells 1                        | pass
+b2       | prototype | transfers unchanged, flagged                  | unchanged True, short_cells 1, limited 0                                  | pass
 two.py without a recorder (dg None): same transfers True, nothing is counted
 c1       | two.py    | donor heat and momentum, 1e-13                | energy 2.0e-16, momentum 3.5e-17; limit acts in 500 of 500 columns        | pass
 c2       | two.py    | column energy and momentum, 1e-13             | energy 5.2e-17, momentum 1.0e-16                                          | pass
@@ -34,5 +38,11 @@ c3       | bench.cpp | donor-cell face state: 0 left, 1e-13          | 1.8e-16  
 d1       | bench.cpp | sum of F_n' = F', 1e-13                       | 1.5e-16                                                                   | pass
 d2       | bench.cpp | 5 % mismatch comes out unchanged, 1e-13       | 3.0e-16; largest mismatch 0.05 of the largest F                           | pass
 e        | bench.cpp | lowest >= -1e-14, totals and agreement 1e-13  | lowest -1.7e-16 (limit off -1), totals 7.7e-17, against two.py 3.9e-16    | pass
+c1       | prototype | donor heat and momentum, 1e-13                | energy 2.0e-16, momentum 3.0e-16; limit acts in 500 of 500 columns        | pass
+c2       | prototype | column energy and momentum, 1e-13             | energy 6.2e-17, momentum 1.0e-16                                          | pass
+c3       | prototype | donor-cell face state: 0 left, 1e-13          | 1.8e-16                                                                   | pass
+d1       | prototype | sum of F_n' = F', 1e-13                       | 1.5e-16                                                                   | pass
+d2       | prototype | 5 % mismatch comes out unchanged, 1e-13       | 3.0e-16; largest mismatch 0.05 of the largest F                           | pass
+e        | prototype | lowest >= -1e-14, totals and agreement 1e-13  | lowest -2.2e-16 (limit off -1), totals 7.1e-17, against two.py 3.9e-16    | pass
 
 RESULT: ALL SCORED CASES PASS
