@@ -43,8 +43,9 @@ The second ladder (`out2`) passed every check and gave rejected attempts with cu
 
 **Which files are here**
 
-- The first-pass folders `out1`, `out2` and `out3` are not published. `log` holds the last repeat of all 14 runs in each build, made on 2026-12-28 with the scripts on this branch (see "Last repeat"). Its 28 logs are byte-identical to those of the first pass and of the repeat before it.
-- `ltest.py` and `l6.py` changed after the first pass: labels of early ends, exceptions with their type, a check of every stage for values that are not finite, short windows, floors and the exit codes of `--judge`. The last repeat uses these versions. Later commits changed only comments and what `--judge` prints in `l5.py` and `l6.py`, not the step path, so the trial was not repeated for them. `trial.py` and `total.py` did not change.
+- The first-pass folders `out1`, `out2` and `out3` are not published. `log` holds the last repeat of all 14 runs in each build, made on 2026-12-28 with the scripts on this branch (see "Last repeat"). Its 28 logs are byte-identical to those of the first pass and of the repeats before it.
+- `ltest.py` and `l6.py` changed after the first pass: labels of early ends, exceptions with their type, a check of every stage for values that are not finite, short windows, floors and the exit codes of `--judge`. Then `ltest.py` got the `totals` field and the removal of folders from saved messages, and `l6.py` one more print of `--judge`; the step path did not change. `trial.py` and `total.py` did not change since the first pass.
+- The last repeat used the files at jihenghu/snapy `774cc2a931b7e4faa919b710772fdf6541b3155c`. SHA-256: `ltest.py` `522714e7deab701ca1773929948a58336d7cf1818bb8e2cb891f75e58863e84b`, `l6.py` `35e314cbb3b11e3c28227a6ce98871d9f0f5a327888c9c4383b1c119ea8ad69c`, `trial.py` `29e34a3509801e29ce5eea1c171550d14332ff0bb17b5c3971b16c8155285bc1`. The saved JSON files do not hold these hashes.
 
 **Last repeat, 2026-12-28, with the final `ltest.py` and `l6.py`**
 
@@ -53,7 +54,8 @@ The second ladder (`out2`) passed every check and gave rejected attempts with cu
 | N | 14 | 60 | 15 | 2331 | 2331 | 0 |
 | T | 14 | 60 | 16 | 0 | 0 | 1 |
 
-- All checks pass (`log/check.txt`). The totals and all 28 logs equal those of the earlier repeat.
+- All checks pass (`log/check.txt`). The cut totals, all 28 logs and `check.txt` equal those of the repeat before it. The 28 JSON files are equal too, apart from the run time and the new `totals` field.
+- **`totals` in the closed runs.** Largest relative change against the start over all accepted steps, both builds: total mass 3.9e-16, one gas 5.6e-16, E + P 6.5e-16. Without the slope term of P it is 7.0e-9 (B, 4 steps, 4 columns) and 5.4e-10 (M, 3 steps, one column). W has open ends and is not conserved. K is rejected at its first step and holds the start only.
 - One label changed. In K-false on T, step 1 was recorded as "rejected". The state is not finite, and the record now reads "non-finite value at step 1, also rejected by snapy". Its lowest gas values are now saved as NaN and not dropped.
 - Commands, for each run and build, then once: `PYTHONPATH=<build> python trial/trial.py N|T RUN OUTDIR` and `python trial/total.py OUTDIR A-true A-false M B W G J300-true J300-false J1000-true J1000-false J3000-true J3000-false K-true K-false`.
 - **Not exercised on real snapy:** a floor in an accepted step of `march()` or `transient()`, a value that is not finite in stage 1 or 2 only, an exception inside a step, and a window cut short. These are checked on made-up results only (`../chk/points.py`, `early.py`, `fake.py`).
