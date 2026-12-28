@@ -1,0 +1,49 @@
+{
+ "mark": "LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN",
+ "test": "L3",
+ "diff_read": "1798338198 (diff at 03540090); 1798484560.011119 and 1798484299.577889 (scripts at b6e9e686)",
+ "plan": "15c78f89052a78c84d90d3f2ad780c40e9d89b96:1798484037.326089,1798484299.577889",
+ "gaps": "1798481191.967439 (points 8 to 14); 1798483433 (F2 and uncovered pairs)",
+ "row": [
+  "step",
+  "redo",
+  "peak32",
+  "peak_all",
+  "low_state",
+  "low_solve",
+  "cuts",
+  "short",
+  "unsettled",
+  "floors_all"
+ ],
+ "totals_row": [
+  "step",
+  "H2",
+  "He",
+  "H2O",
+  "mass",
+  "m1",
+  "m2",
+  "m3",
+  "energy",
+  "P_potential",
+  "P_slope"
+ ],
+ "script_sha256": {
+  "ltest.py": "522714e7deab701ca1773929948a58336d7cf1818bb8e2cb891f75e58863e84b",
+  "l3.py": "4808d788e97900eba5c7990ef925de4ed28711f213e4ff448d29ef217b2a3b08",
+  "l5.py": "10af602c5d5d06061dfed58616202929aa40322fb6cba2214bbb4f1bf7befd09",
+  "l6.py": "35e314cbb3b11e3c28227a6ce98871d9f0f5a327888c9c4383b1c119ea8ad69c",
+  "CRITERIA.md": "d579c481cab0d3617de6df6b448e665624d591816b42d395bdb160d904382988"
+ },
+ "build": "N",
+ "commit": "f3ced0af4fbdfe593174af89bb7ae1f2b8123c47",
+ "snapy": "3.2.18.dev18+gf3ced0a",
+ "kintera": "2.7.8",
+ "torch": "2.10.0+cu128",
+ "numpy": "2.4.6",
+ "libraries_sha256": {
+  "snapy.cpython-311-x86_64-linux-gnu.so": "ae24576380185233e327806a5bf82cfbdc150a1f5f4b07cdf148bc81fb34df99",
+  "lib/libsnap_release.so": "d3860032c96c0e03317cbeec8c922426cf2ec063e0239bf9120ca0f5ad7a8918"
+ }
+}
