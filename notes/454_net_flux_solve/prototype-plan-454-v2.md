@@ -176,9 +176,9 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | Setting | Decks that need it | S |
 |---|---|---|
 | `limiter: false` | straka, straka_single; L3 and L6 of the draft rule, section 6 (agreed: Sihe 1798460334, Xinyue 1798460187, and me) | allowed |
-| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
+| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
 | `scale: false`, `shock: false` in weno5 | straka, straka_single | allowed |
-| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck | allowed |
+| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck, T3 (H2) of the draft rule, section 6 | allowed |
 | reflecting x2 and x3 ends | straka, straka_single | allowed |
 | periodic x2 and x3 ends | all others | allowed |
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
