@@ -1,0 +1,236 @@
+"""Checks of l4.py on made-up results only; no model step and no real result. usage: python judge4.py DIR   (DIR holds l4.py)
+Part 1: each made-up set against the wanted exit code and text. Part 2: each guard is broken in a copy of the script held in memory, and
+the check that belongs to it must then fail."""
+import contextlib, copy, io, json, os, sys, tempfile, types
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import l4
+from ltest import BUILDS, LIBS, MARK, ROW, TOTALS
+
+SOURCE = open(l4.__file__).read()
+START = [0, 3.0, 2.0, 5.0, 10.0, 0.0, 0.1, -0.1, 7.0e6, 9.0e5, -3.0e3]  # made up, in the order of TOTALS
+CASE = list(l4.CASES)[1]
+nan = float("nan")
+
+
+def results():
+    """A clean made-up set: every total stays at its start within 1e-15, both builds."""
+    out = {}
+    for b in BUILDS:
+        meta = dict(mark=MARK, test="L3", build=b, commit=BUILDS[b], plan=l4.PLAN + ":made up", row=ROW, totals_row=TOTALS, script_sha256=dict(l4.SCRIPTS), libraries_sha256=LIBS[b])
+        runs = [dict(mark=MARK, case=c, dt=q["dt"], steps_asked=40, ended="all steps taken", floor_log=[], rows=[[k, 0, 0.1, 0.1, 0.0, 0.0, 0, 0, 0, 0] for k in range(1, 41)],
+                     totals=[[k] + [x * (1 + 1e-15 * (k % 3)) for x in START[1:]] for k in range(41)]) for c, q in l4.CASES.items()]
+        out[b] = dict(meta=meta, runs=runs)
+    return out
+
+
+def run(change, code=SOURCE, pins=True, agreed=True, only="NT", twice=False):
+    """Writes the changed set, judges it with the script text `code`; returns exit code and output."""
+    s = results()
+    change(s)
+    m = types.ModuleType("l4_copy")
+    m.__file__ = l4.__file__
+    exec(compile(code, "l4_copy", "exec"), m.__dict__)
+    with tempfile.TemporaryDirectory() as D:
+        dirs = []
+        for b in only:
+            d = os.path.join(D, b)
+            os.mkdir(d)
+            dirs.append(d)
+            with open(d + "/meta.json", "w") as f:
+                json.dump(s[b]["meta"], f)
+            with open(d + "/runs.jsonl", "w") as f:
+                f.writelines(json.dumps(r) + "\n" for r in s[b]["runs"])
+            if pins:  # the made-up files take the place of the published ones
+                m.RESULTS[b] = {n: m.sha(f"{d}/{n}") for n in ("meta.json", "runs.jsonl")}
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            try:
+                m.main(["--judge", *dirs, *(dirs[:1] if twice else [])] + (["--agreed", "made up"] if agreed else []))
+            except SystemExit as e:
+                got = e.code
+            except Exception as e:
+                got = f"{type(e).__name__}: {e}"
+        return got, text.getvalue().replace(D, "DIR")
+
+
+def rec(s, b="N"):
+    return next(r for r in s[b]["runs"] if r["case"] == CASE)
+
+
+def scale(name, k, by, b="N", steps=None):
+    """Change of the set: total `name` of step k (or steps) is its start value times 1 + by."""
+    def f(s):
+        i, t = TOTALS.index(name), rec(s, b)["totals"]
+        for j in steps or [k]:
+            t[j][i] = t[0][i] * (1 + by)
+    return f
+
+
+def energy(by, k=17):  # E + P leaves its start by the share `by`, through the internal energy
+    def f(s):
+        t = rec(s)["totals"]
+        t[k][8:11] = [START[8] + by * sum(START[8:11]), *START[9:11]]
+    return f
+
+
+def end(text, n, redo=1, b="N"):
+    """The run ends after n accepted steps."""
+    def f(s):
+        r = rec(s, b)
+        r.update(ended=text, rows=r["rows"][:n + 1], totals=r["totals"][:n + 1])
+        r["rows"][n][1] = redo
+    return f
+
+
+def floor(*names, b="N", k=5, log=True, redo=0):
+    def f(s):
+        r = rec(s, b)
+        r["rows"][k - 1][9] = len(names)
+        r["rows"][k - 1][1] = redo
+        if log:
+            r["floor_log"].append(dict(step=k, counts=[[0] * 14, [int(q in names) for q in l4.FLOORS], [0] * 14, [0] * 14]))
+    return f
+
+
+def total(k, i, x):
+    return lambda s: rec(s)["totals"][k].__setitem__(i, x)
+
+
+def both(*fs):
+    return lambda s: [f(s) for f in fs]
+
+
+def meta(b="N", **v):
+    return lambda s: s[b]["meta"].update(v)
+
+
+def script(name, x="0" * 64):
+    return lambda s: s["N"]["meta"]["script_sha256"].__setitem__(name, x)
+
+
+none = lambda s: None
+JUST = 1.001e-12  # just over the limit of 1e-12
+C = {  # name: (change, wanted exit code, wanted text, options)
+    "clean pass": (none, 0, "L4: PASSED; 4 of 4 scored runs pass"),
+    "just under the limit": (scale("H2", 17, 0.999e-12), 0, "L4: PASSED"),
+    "over: total mass": (scale("mass", 17, JUST), 1, f"{CASE}, N: missed: total mass (all"),
+    "over: H2": (scale("H2", 17, JUST), 1, f"{CASE}, N: missed: H2 (all"),
+    "over: He": (scale("He", 17, JUST), 1, f"{CASE}, N: missed: He (all"),
+    "over: H2O": (scale("H2O", 17, JUST), 1, f"{CASE}, N: missed: H2O (all"),
+    "over: E + P": (energy(JUST), 1, f"{CASE}, N: missed: E + P (all"),
+    "over, falling": (scale("H2O", 17, -JUST), 1, f"{CASE}, N: missed: H2O (all"),
+    "E and P trade, E + P stays": (both(total(17, 8, START[8] + 1000.0), total(17, 9, START[9] - 900.0), total(17, 10, START[10] - 100.0)), 0, "L4: PASSED"),
+    "only the slope part moves": (total(17, 10, START[10] * 1.01), 1, f"{CASE}, N: missed: E + P (all"),
+    "gone by the last step": (scale("mass", 0, 5e-12, steps=[11, 12, 13]), 1, "total mass: largest relative difference 5.0"),
+    "slow drift, small in each step": (lambda s: [scale("mass", k, k * 1e-13)(s) for k in range(1, 41)], 1, "at step 40, limit 1e-12: OVER"),
+    "momenta move": (scale("m2", 17, 5.0), 0, "L4: PASSED"),
+    "early stop, drift within": (end("rejected at step 21", 20), 1, f"{CASE}, N: stopped early after 20 of 40 steps (rejected at step 21)"),
+    "early stop, values printed": (both(end("rejected at step 21", 20), scale("He", 20, 3e-13)), 1, "He: largest relative difference 2.9998"),
+    "early stop and over": (both(end("non-finite value at step 21", 20, 0), scale("He", 20, JUST)), 1, f"{CASE}, N: missed: He; stopped early after 20 of 40"),
+    "stop at the first step": (end("error at step 1: RuntimeError: made up", 0), 1, "no accepted step to compare"),
+    "floor mark": (floor("species"), 1, f"{CASE}, N: marked [PROPOSED 1] (all"),
+    "floor mark, values printed": (both(floor("w_pressure"), scale("He", 9, 3e-13)), 1, "He: largest relative difference 2.9998"),
+    "round-off repair alone": (floor("species_roundoff"), 0, "species_roundoff 1: round-off repairs only, not marked"),
+    "round-off repair and another floor": (floor("species_roundoff", "species"), 1, f"{CASE}, N: marked"),
+    "limit-off run over": (scale("H2", 17, 1e-6, b="T"), 0, f"{CASE}, T: missed: H2 (all"),
+    "limit-off run stopped and marked": (both(floor("species", b="T"), end("rejected at step 21", 20, b="T")), 0, f"{CASE}, T: stopped early after 20 of 40 steps; marked"),
+    "value missing (null)": (total(17, 4, None), 3, "a saved total is missing or not finite"),
+    "value missing (short entry)": (lambda s: rec(s)["totals"][17].pop(), 3, "a saved total is missing or not finite"),
+    "NaN": (total(17, 5, nan), 3, "a saved total is missing or not finite"),
+    "infinite": (total(17, 8, float("inf")), 3, "a saved total is missing or not finite"),
+    "NaN at the start": (total(0, 1, nan), 3, "a saved total is missing or not finite"),
+    "gas starts at zero": (lambda s: [q.__setitem__(3, 0.0) for q in rec(s)["totals"]], 3, "H2O starts at zero"),
+    "a step is missing": (lambda s: rec(s)["totals"].pop(17), 3, "the saved steps are not 0 to 40"),
+    "last step missing": (lambda s: rec(s)["totals"].pop(), 3, "the saved steps are not 0 to 40"),
+    "start missing": (lambda s: rec(s)["totals"].pop(0), 3, "the saved steps are not 0 to 40"),
+    "a rejected step has an entry": (both(end("rejected at step 21", 20), lambda s: rec(s)["totals"].append([21, *START[1:]])), 3, "the saved steps are not 0 to 20"),
+    "no totals at all": (lambda s: rec(s).pop("totals"), 3, "cannot be read: KeyError"),
+    "unknown end": (lambda s: rec(s).update(ended="stopped by hand"), 3, "unknown end"),
+    "other number of steps planned": (lambda s: rec(s).update(steps_asked=20), 3, "not the planned run"),
+    "floor record incomplete": (floor("species", log=False), 3, "the floor record and the table of steps disagree"),
+    "a script hash differs": (script("ltest.py"), 3, "another CRITERIA.md: ltest.py"),
+    "the runs carry the later CRITERIA.md": (script("CRITERIA.md", l4.CRITERIA_NOW), 3, "another CRITERIA.md: CRITERIA.md"),
+    "an extra script hash": (script("other.py"), 3, "another CRITERIA.md: other.py"),
+    "another plan": (meta(plan="0" * 40 + ":made up"), 3, "made with plan 0000"),
+    "another build": (meta(commit="0" * 40), 3, "not a result of L3 with a known build"),
+    "another library": (meta(libraries_sha256={}), 3, "not a result of L3 with a known build"),
+    "results of another test": (meta(test="L5"), 3, "not a result of L3 with a known build"),
+    "other columns": (meta(totals_row=TOTALS[::-1]), 3, "other columns"),
+    "not the published files": (none, 3, "not the published file", dict(pins=False)),
+    "a run is missing": (lambda s: s["N"]["runs"].pop(), 4, "INCOMPLETE: 1 runs missing"),
+    "a limit-off run is missing": (lambda s: s["T"]["runs"].pop(), 4, "INCOMPLETE: 1 runs missing"),
+    "limit-on directory missing": (none, 4, "INCOMPLETE: 4 runs missing", dict(only="T")),
+    "a run is there twice": (lambda s: s["N"]["runs"].append(copy.deepcopy(s["N"]["runs"][0])), 3, "is there twice"),
+    "a directory is given twice": (none, 3, "two result directories of build N", dict(twice=True)),
+    "no --agreed": (none, 3, "--agreed is needed", dict(agreed=False)),
+}
+BREAK = [  # (guard, text in l4.py, broken text, the checks that must then fail)
+    ("limit", "LIMIT = 1.0e-12", "LIMIT = 1.0e-11", ["over: total mass", "over: H2", "over: He", "over: H2O", "over: E + P"]),
+    *((f"quantity {k}", f'"{k}": ["{p}"' + ("" if k == "E + P" else "], "), "" if k != "E + P" else f'"x": ["mass"], "{k}": ["mass"]}} or {{"{k}": ["{p}"', [f"over: {k}"]) for k, p in (("total mass", "mass"), ("H2", "H2"), ("He", "He"), ("E + P", "energy"))),
+    ("quantity H2O", '"H2O": ["H2O"], ', "", ["over: H2O"]),
+    ("slope part of P", ', "P_slope"]}', "]}", ["only the slope part moves", "E and P trade, E + P stays"]),
+    ("both signs", "(abs(value(q, parts) - start) / abs(start), q[0])", "((value(q, parts) - start) / abs(start), q[0])", ["over, falling"]),
+    ("every accepted step", 'for q in r["totals"][1:])', 'for q in r["totals"][-1:])', ["gone by the last step", "over: H2"]),
+    ("comparison with the start, not the step before", "(abs(value(q, parts) - start) / abs(start), q[0]) for q in", '(abs(value(q, parts) - value(r["totals"][q[0] - 1], parts)) / abs(start), q[0]) for q in', ["slow drift, small in each step"]),
+    ("early stop", "not over and n == STEPS and", "not over and", ["early stop, drift within", "stop at the first step"]),
+    ("floor mark", " and not (marked and MARKED_FAILS)", "", ["floor mark", "round-off repair and another floor"]),
+    ("round-off exemption", 'ROUND_OFF = {"species_roundoff"}', "ROUND_OFF = set()", ["round-off repair alone"]),
+    ("round-off alone, not with others", "marked = bool(set(acted) - ROUND_OFF)", "marked = bool(acted) and not set(acted) & ROUND_OFF", ["round-off repair and another floor"]),
+    ("only limit-on is scored", 'SCORED = "N"', 'SCORED = "NT"', ["limit-off run over", "limit-off run stopped and marked"]),
+    ("finite values", "type(x) in (int, float) and math.isfinite(x)", "True", ["NaN", "infinite", "NaN at the start", "value missing (null)"]),
+    ("all columns there", "len(q) != len(TOTALS) or ", "", ["value missing (short entry)"]),
+    ("zero start", "        if start == 0:\n", "        if False:\n", ["gas starts at zero"]),
+    ("all steps there", 'if [q[0] for q in r["totals"]] != list(range(n + 1)):', "if False:", ["a step is missing", "last step missing", "start missing", "a rejected step has an entry"]),
+    ("known end", 'else refuse(f"{name}: unknown end: {r[\'ended\']}")', "else STEPS", ["unknown end"]),
+    ("planned run", 'r["steps_asked"] != STEPS or ', "", ["other number of steps planned"]),
+    ("floor record complete", 'if [q["step"] for q in r["floor_log"]] !=', 'if False and [q["step"] for q in r["floor_log"]] !=', ["floor record incomplete"]),
+    ("script hashes", 'if meta["script_sha256"] != SCRIPTS:', "if False:", ["a script hash differs", "the runs carry the later CRITERIA.md", "an extra script hash"]),
+    ("plan", 'if meta["plan"].partition(":")[0] != PLAN:', "if False:", ["another plan"]),
+    ("test, build and libraries", 'if meta["test"] != "L3" or', 'if False and meta["test"] != "L3" or False and', ["results of another test"]),
+    ("build commit", ' or meta["commit"] != BUILDS[b]', "", ["another build"]),
+    ("libraries", ' or meta["libraries_sha256"] != LIBS[b]', "", ["another library"]),
+    ("columns", 'if meta["totals_row"] != TOTALS or', "if False and", ["other columns"]),
+    ("published files", "if sha(os.path.join(d, name)) != want:", "if False:", ["not the published files"]),
+    ("complete set", "    if gap:\n", "    if False:\n", ["a run is missing", "a limit-off run is missing", "limit-on directory missing"]),
+    ("no run twice", 'r["case"] in runs or ', "", ["a run is there twice"]),
+    ("no build twice", "if b in got:", "if False:", ["a directory is given twice"]),
+    ("--agreed", "    if not a.agreed:\n", "    if False:\n", ["no --agreed"]),
+    ("unreadable results", "except (KeyError, ", "except (", ["no totals at all"]),
+]
+
+
+def check(name, code=SOURCE):
+    change, want, text, *opt = C[name]
+    got, out = run(change, code, **(opt[0] if opt else {}))
+    return got == want and text in out, got, out
+
+
+bad = 0
+print("== made-up results, l4.py as it is")
+for name in C:
+    ok, got, out = check(name)
+    bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {name}: exit {got}" + ("" if ok else f", wanted {C[name][1]}: {C[name][2]!r}\n{out}"))
+# the agreed text beside the script
+ok = run(none, SOURCE.replace(l4.CRITERIA_NOW, l4.SCRIPTS["CRITERIA.md"]))
+good = ok[0] == 3 and "is not the agreed text" in ok[1]
+bad += not good
+print(f"{'ok  ' if good else 'FAIL'} CRITERIA.md beside the script is not the pinned one: exit {ok[0]}")
+print("== each guard broken in turn: the named checks must fail")
+for guard, old, new, names in BREAK:
+    if SOURCE.count(old) != 1:
+        bad += 1
+        print(f"FAIL {guard}: its text is there {SOURCE.count(old)} times")
+        continue
+    code = SOURCE.replace(old, new)
+    left = [(name, check(name, code)) for name in names]
+    missed = [name for name, r in left if r[0]]
+    bad += bool(missed)
+    print(f"{'ok  ' if not missed else 'FAIL'} without '{guard}': " + "; ".join(f"{name}: exit {r[1]}, check {'still passes' if r[0] else 'fails'}" for name, r in left))
+print("== printed for one marked run that also stops early and is over the limit")
+got, out = run(both(end("rejected at step 21", 20), scale("He", 13, 2.5e-12), floor("species", "species_roundoff")))
+print(out + f"exit {got}")
+print(f"{len(C) + 1} checks and {len(BREAK)} broken guards, {bad} not as wanted; made-up results only, no model step")
+sys.exit(bool(bad))

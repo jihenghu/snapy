@@ -1,0 +1,146 @@
+== made-up results, l4.py as it is
+ok   clean pass: exit 0
+ok   just under the limit: exit 0
+ok   over: total mass: exit 1
+ok   over: H2: exit 1
+ok   over: He: exit 1
+ok   over: H2O: exit 1
+ok   over: E + P: exit 1
+ok   over, falling: exit 1
+ok   E and P trade, E + P stays: exit 0
+ok   only the slope part moves: exit 1
+ok   gone by the last step: exit 1
+ok   slow drift, small in each step: exit 1
+ok   momenta move: exit 0
+ok   early stop, drift within: exit 1
+ok   early stop, values printed: exit 1
+ok   early stop and over: exit 1
+ok   stop at the first step: exit 1
+ok   floor mark: exit 1
+ok   floor mark, values printed: exit 1
+ok   round-off repair alone: exit 0
+ok   round-off repair and another floor: exit 1
+ok   limit-off run over: exit 0
+ok   limit-off run stopped and marked: exit 0
+ok   value missing (null): exit 3
+ok   value missing (short entry): exit 3
+ok   NaN: exit 3
+ok   infinite: exit 3
+ok   NaN at the start: exit 3
+ok   gas starts at zero: exit 3
+ok   a step is missing: exit 3
+ok   last step missing: exit 3
+ok   start missing: exit 3
+ok   a rejected step has an entry: exit 3
+ok   no totals at all: exit 3
+ok   unknown end: exit 3
+ok   other number of steps planned: exit 3
+ok   floor record incomplete: exit 3
+ok   a script hash differs: exit 3
+ok   the runs carry the later CRITERIA.md: exit 3
+ok   an extra script hash: exit 3
+ok   another plan: exit 3
+ok   another build: exit 3
+ok   another library: exit 3
+ok   results of another test: exit 3
+ok   other columns: exit 3
+ok   not the published files: exit 3
+ok   a run is missing: exit 4
+ok   a limit-off run is missing: exit 4
+ok   limit-on directory missing: exit 4
+ok   a run is there twice: exit 3
+ok   a directory is given twice: exit 3
+ok   no --agreed: exit 3
+ok   CRITERIA.md beside the script is not the pinned one: exit 3
+== each guard broken in turn: the named checks must fail
+ok   without 'limit': over: total mass: exit 0, check fails; over: H2: exit 0, check fails; over: He: exit 0, check fails; over: H2O: exit 0, check fails; over: E + P: exit 0, check fails
+ok   without 'quantity total mass': over: total mass: exit 0, check fails
+ok   without 'quantity H2': over: H2: exit 0, check fails
+ok   without 'quantity He': over: He: exit 0, check fails
+ok   without 'quantity E + P': over: E + P: exit 0, check fails
+ok   without 'quantity H2O': over: H2O: exit 0, check fails
+ok   without 'slope part of P': only the slope part moves: exit 0, check fails; E and P trade, E + P stays: exit 1, check fails
+ok   without 'both signs': over, falling: exit 0, check fails
+ok   without 'every accepted step': gone by the last step: exit 0, check fails; over: H2: exit 0, check fails
+ok   without 'comparison with the start, not the step before': slow drift, small in each step: exit 0, check fails
+ok   without 'early stop': early stop, drift within: exit 0, check fails; stop at the first step: exit 0, check fails
+ok   without 'floor mark': floor mark: exit 0, check fails; round-off repair and another floor: exit 0, check fails
+ok   without 'round-off exemption': round-off repair alone: exit 1, check fails
+ok   without 'round-off alone, not with others': round-off repair and another floor: exit 0, check fails
+ok   without 'only limit-on is scored': limit-off run over: exit 1, check fails; limit-off run stopped and marked: exit 1, check fails
+ok   without 'finite values': NaN: exit 0, check fails; infinite: exit 1, check fails; NaN at the start: exit 1, check fails; value missing (null): exit 3, check fails
+ok   without 'all columns there': value missing (short entry): exit 3, check fails
+ok   without 'zero start': gas starts at zero: exit ZeroDivisionError: float division by zero, check fails
+ok   without 'all steps there': a step is missing: exit 0, check fails; last step missing: exit 0, check fails; start missing: exit 0, check fails; a rejected step has an entry: exit 1, check fails
+ok   without 'known end': unknown end: exit 0, check fails
+ok   without 'planned run': other number of steps planned: exit 0, check fails
+ok   without 'floor record complete': floor record incomplete: exit 0, check fails
+ok   without 'script hashes': a script hash differs: exit 0, check fails; the runs carry the later CRITERIA.md: exit 0, check fails; an extra script hash: exit 0, check fails
+ok   without 'plan': another plan: exit 0, check fails
+ok   without 'test, build and libraries': results of another test: exit 0, check fails
+ok   without 'build commit': another build: exit 0, check fails
+ok   without 'libraries': another library: exit 0, check fails
+ok   without 'columns': other columns: exit 0, check fails
+ok   without 'published files': not the published files: exit 0, check fails
+ok   without 'complete set': a run is missing: exit 3, check fails; a limit-off run is missing: exit 3, check fails; limit-on directory missing: exit 3, check fails
+ok   without 'no run twice': a run is there twice: exit 0, check fails
+ok   without 'no build twice': a directory is given twice: exit 0, check fails
+ok   without '--agreed': no --agreed: exit 0, check fails
+ok   without 'unreadable results': no totals at all: exit KeyError: 'totals', check fails
+== printed for one marked run that also stops early and is over the limit
+L4, DRAFT: LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN
+agreed: made up
+-- limit on (N): scored [PROPOSED 2]
+L3-dt110-s1, N: pass (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L3-dt110-s2, N: missed: He; stopped early after 20 of 40 steps; marked [PROPOSED 1] (rejected at step 21)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 2.500000e-12 at step 13, limit 1e-12: OVER
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+  floors in accepted steps [PROPOSED 1]: species 1, species_roundoff 1
+L3-dt250-s1, N: pass (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L3-dt250-s2, N: pass (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+-- limit off (T, TEST ONLY): for information, not scored [PROPOSED 2]
+L3-dt110-s1, T: within the limit (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L3-dt110-s2, T: within the limit (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L3-dt250-s1, T: within the limit (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L3-dt250-s2, T: within the limit (all steps taken)
+  total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
+  He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
+  H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
+  E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
+L4: NOT PASSED: L3-dt110-s2; 3 of 4 scored runs pass
+exit 1
+53 checks and 34 broken guards, 0 not as wanted; made-up results only, no model step
