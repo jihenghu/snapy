@@ -7,7 +7,7 @@
 > - **Sihe and Xinyue:** O2. Both still have to confirm this commit.
 > - **Ruled by Cheng, no longer open** ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done): O5, O6, O7, O11 and O24 (section 2 of the plan)
 >
-> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. O31, O32, O33, O34, O35, O28, the C5 readings and Xinyue's two texts on an early end and on whose verdict counts are now agreed; the posts are in section 2 of the plan. Xinyue's texts 1 and 2 on K1's vertical momentum (1798334702.850659, copied in 1798337232.220939) are now in the draft rule, section 2, word for word, with the later O32 text as the rule for a "not determined" step. O5, O6, O7, O11 and O24 are ruled by Cheng ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done). K1's vertical-momentum row stays "not run" until Sihe, Xinyue and I all confirm it. Sihe confirmed the previous version, `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912). Xinyue has read it and asked for text changes only. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
+> **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. O31, O32, O33, O34, O35, O28, the C5 readings and Xinyue's two texts on an early end and on whose verdict counts are now agreed; the posts are in section 2 of the plan. Xinyue's texts 1 and 2 on K1's vertical momentum (1798334702.850659, copied in 1798337232.220939) are now in the draft rule, section 2, word for word, with the later O32 text as the rule for a "not determined" step. O5, O6, O7, O11 and O24 are ruled by Cheng ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done). K1's vertical-momentum row stays "not run" until Sihe, Xinyue and I all confirm it. Sihe confirmed the previous version, `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912). Xinyue has read it and asked for text changes only. **A line is scored only after its texts are confirmed by Sihe, Xinyue and me; the rule as a whole is still not agreed.** Sihe and Xinyue still have to confirm this commit.
 >
 > **Date of the #454 note (O7), ruled by Cheng** ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250); text of 1798334333.423599): three working days after the last phase 1 score is posted. So the note could come out before the phase 2 cloud and CUDA results (Cheng, 1798334531.316969).
 >
@@ -178,7 +178,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | `limiter: false` | straka, straka_single; L3 and L6 of the draft rule, section 6 (agreed: Sihe 1798460334, Xinyue 1798460187, and me) | allowed |
 | `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5, `true` in both arms, because L5 repeats each test as it was run and the recorded runs used `true` (`tests/test_vic_counterflow.py:33` at jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d`; agreed: Sihe 1798470213, Xinyue, and me); L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
 | `scale: false`, `shock: false` in weno5 | straka, straka_single | allowed |
-| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6 | allowed |
+| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5 | allowed |
 | reflecting x2 and x3 ends | straka, straka_single | allowed |
 | periodic x2 and x3 ends | all others | allowed |
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
@@ -480,7 +480,7 @@ The first table is ruled. The choice in the second is not agreed yet; "Proposal"
 
 | | Choice | Proposal |
 |---|---|---|
-| **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text, and then `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912); Xinyue has read both and asked for text changes only. **Both still have to confirm this commit** |
+| **O2** | The rule in this version 2 as a whole. T3 of H2 and C5 are already scored (line 3). R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text, and then `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912); Xinyue has read both and asked for text changes only. **Both still have to confirm this commit** |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 
@@ -509,7 +509,7 @@ Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, cou
 - C2 over its full 2200 s; C3; C4; C7; K1's vertical momentum. None has been run in snapy as the rule asks.
 - `straka.yaml` with the key on and the uniform counterflow column with `recon` or `flux-recon`, and at G; the runs so far used `donor` at `d330370d`.
 - The closure on straka as shipped (ideal-gas, LMARS), which C5 asks for with the key off.
-- T3, T4, T5, L3 to L9 and H8 in snapy.
+- T3 in one column, T4, T5, L3 to L9 and H8 in snapy. T3 of H2 (8 columns) is scored (line 3).
 - Anything else on CUDA.
 - Condensates with the closure or the solve.
 - The runs behind the reference value of #496. I read the issue and N, not the run records.
@@ -517,6 +517,6 @@ Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, cou
 - The floor record on CUDA, in graph capture and with several processes.
 - The v_t,f error with density or temperature contrasts, gravity, the filter or several columns, and C2 beyond 10 steps.
 - The prototype's own solve in the sheared-profile test at 1.0 and 1.333 cells per step.
-- Which floors act in the scored decks, and how large they are: no scored deck has been run.
+- Which floors act in the scored decks that have not run yet, and how large they are. Recorded so far: the species clamp acted in the two marked C5 runs on `fp32_chemistry` (line 3).
 - The floor sizes on CUDA: the per-cell sums exist on CPU only.
 - The private #454 and #455 builds on CUDA, and the full suite on the #455 build.
