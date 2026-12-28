@@ -6,7 +6,7 @@
 - **P2** = [`prototype-plan-454-v2.md`](https://github.com/jihenghu/snapy/blob/PLAN_SHA_TO_BE_FILLED/notes/454_net_flux_solve/prototype-plan-454-v2.md) and **DR** = [`rule-draft-454-v2.md`](https://github.com/jihenghu/snapy/blob/PLAN_SHA_TO_BE_FILLED/notes/454_net_flux_solve/rule-draft-454-v2.md), both at jihenghu/snapy `PLAN_SHA_TO_BE_FILLED`. Line numbers of P2 are those at 74d2ebd669284aee9336292ca73384d810b3fbae.
 - **Base:** jihenghu/snapy `60bed3261eb080b9b4762d4e997666da01e91250`, named in R 30. It is main `5c9370f02d5034fec7521b1c0c0f11aec6ca56de` plus the closure, and an ancestor of the prototype.
 - **Prototype:** jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`.
-- This branch adds this directory to `aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`, the contact cases, and corrects texts there: `README.md`, `wall.py` and line 1 of the decks.
+- This branch adds this directory to `aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`, the contact cases, and corrects texts there: `README.md`, `run.py`, `wall.py` and line 1 of the decks.
 
 ## Files
 
