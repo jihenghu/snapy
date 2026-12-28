@@ -1,6 +1,6 @@
 # Snapy prototype of design A: code plan, version 2
 
-> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **Scored so far:** T3 of H2 passes on rule D (driver at jihenghu/snapy `5a7ba4cac2034e7cd00c24aedca021a33e1c92b8`). C5, scored at jihenghu/snapy `04253071dc96c288b1d8708df6e1c89e68d34127`, is **not passed**: 31 of 31 scored comparisons are bitwise equal, 29 pass, and 2 are marked, both on `fp32_chemistry`, because the species clamp acted (Xinyue 1798468692, Cheng 1798468824). The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe, Xinyue and I have agreed to the whole of Sihe's rule file R, but not yet to the rule in this version 2. **No scored run starts before Sihe, Xinyue and I agree to the rule.** #454 stays on hold.
+> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **Scored so far:** T3 of H2 passes on rule D (driver at jihenghu/snapy `5a7ba4cac2034e7cd00c24aedca021a33e1c92b8`). C5, scored at jihenghu/snapy `04253071dc96c288b1d8708df6e1c89e68d34127`, is **not passed**: 31 of 31 scored comparisons are bitwise equal, 29 pass, and 2 are marked, both on `fp32_chemistry`, because the species clamp acted (Xinyue 1798468692, Cheng 1798468824). The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe, Xinyue and I have agreed to the whole of Sihe's rule file R, but not yet to the rule in this version 2. **A line is scored only after its texts are confirmed by Sihe, Xinyue and me; the rule as a whole is still not agreed.** #454 stays on hold.
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
@@ -176,7 +176,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | Setting | Decks that need it | S |
 |---|---|---|
 | `limiter: false` | straka, straka_single; L3 and L6 of the draft rule, section 6 (agreed: Sihe 1798460334, Xinyue 1798460187, and me) | allowed |
-| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
+| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5, `true` in both arms, because L5 repeats each test as it was run and the recorded runs used `true` (`tests/test_vic_counterflow.py:33` at jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d`; Xinyue and I agree, Sihe's confirmation is open); L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
 | `scale: false`, `shock: false` in weno5 | straka, straka_single | allowed |
 | `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6 | allowed |
 | reflecting x2 and x3 ends | straka, straka_single | allowed |
