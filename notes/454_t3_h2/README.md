@@ -1,6 +1,6 @@
 # T3 of H2 on the design A prototype: driver
 
-**PREPARATION. No scored or full-length run has been made.** H2 asks for T3 on 8 columns with the acoustic filter and the closure on.
+**The six scored runs were made once each on 2026-12-28, with the driver at jihenghu/snapy `5a7ba4cac2034e7cd00c24aedca021a33e1c92b8`** (`run_t3_h2.py`, SHA-256 `fb76bfbb104bff8e2f7aa70a2e32a6b484afb8964c6061f9730ca83a43ca1a19`). Later commits of this directory change text only: the README and the driver's header, which is its `--help` text. The results of the runs are not in this directory. H2 asks for T3 on 8 columns with the acoustic filter and the closure on.
 
 | File | What |
 |---|---|
@@ -11,17 +11,17 @@
 | `RELOAD-CRITERIA.md` | its criterion, written before its first run |
 
     python run_t3_h2.py --rule D --g=-10 --full --out DIR                  # the test: rules D, P, B; g -10, -0.001: 6 runs
-    python run_t3_h2.py --rule D --g=-10 --full --filter off --out DIR     # UNSCORED, only after a miss; same noise, all else the same
+    python run_t3_h2.py --rule D --g=-10 --full --filter off --out DIR     # UNSCORED repeat, see "Agreed readings"; same noise, all else the same
     python run_t3_h2.py --rule D --g=-10 --steps 3 --out DIR               # UNSCORED trial
 
-Exit code: 0 all steps taken and not marked (pass or miss is in the output), 2 refused, 3 a step was rejected or a value is not finite, 4 all steps taken but marked by a floor, not a pass. Another snapy build exits 1.
+Exit code: 0 all steps taken and not marked (pass or miss is in the output); 1 another snapy build, snapy holds other settings than asked, or any other error; 2 wrong options, including an `--out` that exists; 3 a step was rejected or a value is not finite, marked or not; 4 all steps taken but marked by a floor, not a pass.
 `meta.json` has every setting, what snapy itself holds after reading the deck, the package versions and hashes. `run.npz` has the state after every step, so later measures need no new run.
 
 ## The face rules D, P and B
 
 The deck key `integration/vic-net-flux` picks the source of the species and heat that the net flux carries through a face. One build has all three; nothing else changes between them.
 
-| Rule | Key value | Ordinary faces | Reversed and near-zero faces | Status (P2 103-105) |
+| Rule | Key value | Ordinary faces | Reversed and near-zero faces | Status (P2 102-104) |
 |---|---|---|---|---|
 | D | `donor` | the explicit flux's own | the donor cell's values | the working rule until the #454 note |
 | P | `flux-recon` | the explicit flux's own | the reconstructed face state | tested in the column model, not chosen |
@@ -36,15 +36,15 @@ The deck key `integration/vic-net-flux` picks the source of the species and heat
                   value == "recon",
 ~~~
 
-**Whose verdict counts.** DR 27: "The verdict of each line is D's while D is the working rule (O5); P and B are reported beside it." It does not name T3 or H2; that D decides here is point 6 below.
+**Whose verdict counts.** DR 26: "The verdict of each line is D's while D is the working rule (O5); P and B are reported beside it." It does not name T3 or H2; that D decides here is point 6 and the agreed readings below.
 
 ## Sources
 
 - N = `notes/454_net_flux_solve/` at jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d`
 - G = the prototype, jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`
-- P2, DR = `prototype-plan-454-v2.md`, `rule-draft-454-v2.md` at jihenghu/snapy `411f6cfd44ed91c699cd516882b444a9cf13d36f`
+- P2, DR = `prototype-plan-454-v2.md`, `rule-draft-454-v2.md` at jihenghu/snapy `bce276513c5b7e7e091d7e7ae89e55ce84e82fca`
 - R = `rule-text-454.md` at cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`
-- Thread = the agreement of Xinyue, Sihe and Jiheng on T3 of H2 (Sihe 1798462377.910629, Jiheng 1798462433.684029, Xinyue's texts at DR's successor `bce276513c5b7e7e091d7e7ae89e55ce84e82fca`, draft rule line 209)
+- Thread = the agreement of Xinyue, Sihe and Jiheng on T3 of H2 (Sihe 1798462377.910629, Jiheng 1798462433.684029, Xinyue's texts at DR 209)
 
 | Setting | Value | Source |
 |---|---|---|
@@ -59,7 +59,7 @@ The deck key `integration/vic-net-flux` picks the source of the species and heat
 | layers, closed ends | 384 of 500 m, reflecting | N rule_k/cases.py:7-8; tests/test_vic_counterflow.py:26-45 at N's commit |
 | start | 348 K, 1e5 Pa, balanced to 1e-13, 15 % He by mole of the dry gas | N clos.py:11-16 |
 | closure | vertical and horizontal, gate 0 | N clos.py:7-8, rule_k/fpart.py:7; gate N PART2.md:697 |
-| face rules | D `donor`, P `flux-recon`, B `recon`; one build | P2 103-105 |
+| face rules | D `donor`, P `flux-recon`, B `recon`; one build | P2 102-104 |
 | limit on the net flux | on; G has no switch for it | N PART2.md:697 |
 | rest of the deck | WENO5, HLLC, RK3, FP64, ideal-moist, species limiter on | tests/test_vic_counterflow.py:18-46 at N's commit |
 | floor record | `dynamics/face-event-counts: true` | R 64; the recorded T3 has none |
@@ -91,10 +91,12 @@ R 49-66 is the rule; `floor_marks` in the driver applies it to snapy's record of
   - `w_density`, `w_pressure`, `face_density` and `face_pressure` go against the own value before the floor, `face_species` against the face's total density.
   - `nan`, `temperature`, `forcing`, `dry_clamp` and `species_clamp` are never exempt.
 
-**Two points the texts leave open.** The driver decides neither.
+## Agreed readings
 
-- A marked run whose peak is above 0.3 K: does the agreed unscored repeat with the filter off follow? The draft rule at `bce276513c5b7e7e091d7e7ae89e55ce84e82fca`, line 209, says "if a run misses 0.3 K". Proposal: yes; it changes no result.
-- A marked P or B run: R 51 says "a line that needs that run does not pass", and DR 27 gives the verdict to D. Proposal: only D's two runs decide the line; a marked P or B run is reported as marked beside it.
+Agreed by Sihe, Xinyue and Jiheng. These texts enter the draft rule with the next plan commit; they are not in DR above. The driver applies neither: it starts no repeat and reads one run at a time.
+
+- **Repeat.** Any run whose peak misses 0.3 K, marked or not, gets the unscored repeat with the filter off. "A marked run whose peak is above 0.3 K gets the same repeat; it does not replace the run or remove the mark. Only rule D's two runs decide T3 of H2; P and B runs, marked or not, are reported beside them."
+- **Early stop.** "A run that stops before 20 steps with its peak still at or below 0.3 K gets the same unscored repeat; the stopped run keeps its own result and is not a pass. There is one repeat; if it stops early too, it is reported as it is."
 
 ## The x1 ends
 
@@ -113,4 +115,4 @@ All unscored, CPU. Trials are 3 steps and print no temperature error of a T3 cas
 - The error is bit for bit that of the recorded `prim` (N two.py:39) in the recorded window. A repeated run is bitwise the same.
 - The `--full` path, on gas of uniform composition: a 2-step run ends with a result, a rejected one with "not a pass".
 
-**Not checked:** 20 steps, any T3 error, more than one thread, CUDA, several blocks.
+**Not covered by these unscored checks:** 20 steps, any T3 error, more than one thread, CUDA, several blocks.

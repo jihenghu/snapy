@@ -18,14 +18,14 @@ limit on the net flux and the rest of the deck are the same. In rule_k/cases.py 
   P     flux-recon  the explicit flux's own    the reconstructed face state
   B     recon       the reconstructed state    the reconstructed face state
 
-Source: prototype-plan-454-v2.md:99-105 at jihenghu/snapy 411f6cfd44ed91c699cd516882b444a9cf13d36f; N PART2.md:112-114
-and :129-134. rule-draft-454-v2.md:27 at 411f6cfd: "The verdict of each line is D's while D is the working rule (O5);
+Source: prototype-plan-454-v2.md:98-104 at jihenghu/snapy bce276513c5b7e7e091d7e7ae89e55ce84e82fca; N PART2.md:112-114
+and :129-134. rule-draft-454-v2.md:26 at bce27651: "The verdict of each line is D's while D is the working rule (O5);
 P and B are reported beside it." So donor (D) decides T3 of H2; flux-recon (P) and recon (B) are reported beside it.
 
   python run_t3_h2.py --rule D --g=-10 --full --out DIR                the run of the test
-  python run_t3_h2.py --rule D --g=-10 --full --filter off --out DIR   UNSCORED repeat, only after a miss
+  python run_t3_h2.py --rule D --g=-10 --full --filter off --out DIR   UNSCORED repeat, when: README.md, "Agreed readings"
   python run_t3_h2.py --rule D --g=-10 --steps 3 --out DIR             UNSCORED trial
-exit: 0 all steps taken, not marked; 2 refused; 3 a step was rejected or a value is not finite; 4 all steps taken, marked
+exit: 0 all steps taken, not marked (pass or miss is in the output); 1 another snapy build, snapy holds other settings than asked, or any other error; 2 wrong options; 3 a step was rejected or a value is not finite, marked or not; 4 all steps taken, marked, not a pass
 """
 import argparse
 import hashlib
