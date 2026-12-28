@@ -1,5 +1,9 @@
 """Kernel tests of the one-pass limit on the net flux; criteria in criteria_kernel.md. INST and TESTS as in README.md, and g++. About 10 s.
-Calls Mesh2.limit (../two.py) and NCol.limit (../netflux.py), and the source lines of the limit in ../bench.cpp, copied out unchanged and compiled in a small frame."""
+Calls Mesh2.limit (../two.py) and NCol.limit (../netflux.py), and the source lines of the limit in ../bench.cpp, copied out unchanged and compiled in a small frame.
+Fourth kernel, 'prototype': the limit of the snapy prototype, src/implicit/vic_net_flux_impl.h:308-335 (and its helper `rise`, 118-120) at jihenghu/snapy
+f3ced0af4fbdfe593174af89bb7ae1f2b8123c47, taken from that commit and compiled the same way. In a clone that holds the commit it is read with git; otherwise set NETFLUX_H
+to that file. Same limits as the other kernels. b1: limited and short_cells go up by 1. b2: scored as for two.py, because short_cells must flag the cell.
+The frame sets the tangential velocities to zero, so the tangential lines (330-331) run but are not tested."""
 import os,sys,re,subprocess,tempfile,hashlib
 from types import SimpleNamespace as NS
 H=os.path.dirname(os.path.abspath(__file__)); UP=os.path.join(H,'..'); sys.path.insert(0,UP)
@@ -19,6 +23,23 @@ int main(int c,char**v){ FILE*f=fopen(v[1],"rb"),*o=fopen(v[2],"wb"); int nc,n; 
 '''+body+'''
   for(D*q:{&Fn,&Fx,&Gn,&W1}) fwrite(q->data(),8,q->size(),o); double z=nlim; fwrite(&z,8,1,o); } fclose(o); }'''
 tmp=tempfile.TemporaryDirectory(); exe=os.path.join(tmp.name,'k'); cc=os.path.join(tmp.name,'k.cpp'); open(cc,'w').write(frame); subprocess.run(['g++','-O2','-w','-o',exe,cc],check=True)
+# --- the lines of the prototype
+PC='f3ced0af4fbdfe593174af89bb7ae1f2b8123c47'; PF='src/implicit/vic_net_flux_impl.h'; ph=os.environ.get('NETFLUX_H')
+psrc=open(ph).read() if ph else subprocess.run(['git','-C',H,'show',PC+':'+PF],check=True,capture_output=True,text=True).stdout
+pl=psrc.splitlines(True); prise,plim=''.join(pl[117:120]),''.join(pl[307:335]); psha=[hashlib.sha256(q.encode()).hexdigest() for q in(prise,plim)]
+assert psha==['d662864a5f74091dbeb76ca712f87d1cb2eba5509b9c0da44fa0fd55f47d7f57','1db236c0e9e15a4796c23cc3b7d311381bc4c22889d73d65cb411677cd936e5a'],'not the lines of '+PC
+print('prototype: %s:118-120 and 308-335 at %s used, SHA-256 of 308-335 %s'%(PF,PC,psha[1]))
+pframe='''#include <vector>
+#include <cstdio>
+#include <algorithm>
+using D=std::vector<double>;
+struct In{ double *rho,*vel,*Lr,*Ar,*cv,*R; }; struct Out{ double *Fr,*Ft,*Ge,*dm; int limited=0,short_cells=0; };
+int main(int c,char**v){ FILE*f=fopen(v[1],"rb"),*o=fopen(v[2],"wb"); int nc,n; const int ng=3; double dz; D cv(ng),R(ng); fread(&nc,4,1,f); fread(&n,4,1,f); fread(&dz,8,1,f); fread(cv.data(),8,ng,f); fread(R.data(),8,ng,f); int nm=n+1;
+ for(int k=0;k<nc;++k){ D rho(ng*n),vel(3*n),T_(n),ke_(n),Lr(ng*n),Ar(ng*nm),Fr(ng*nm),F_(nm),Ge(nm),Ft(2*nm,0.),dm(3*n,0.),own_(nm); for(D*q:{&rho,&vel,&T_,&ke_,&Lr,&Ar,&Fr,&F_,&Ge}) fread(q->data(),8,q->size(),f);
+  In q{rho.data(),vel.data(),Lr.data(),Ar.data(),cv.data(),R.data()}; Out out; out.Fr=Fr.data(); out.Ft=Ft.data(); out.Ge=Ge.data(); out.dm=dm.data(); double*T=T_.data(),*ke=ke_.data(),*F=F_.data(),*own=own_.data();
+'''+prise+plim+'''
+  for(D*q:{&Fr,&F_,&Ge}) fwrite(q->data(),8,q->size(),o); fwrite(dm.data(),8,n,o); double z[2]={double(out.limited),double(out.short_cells)}; fwrite(z,8,2,o); } fclose(o); }'''
+pexe=os.path.join(tmp.name,'p'); pcc=os.path.join(tmp.name,'p.cpp'); open(pcc,'w').write(pframe); subprocess.run(['g++','-O2','-w','-o',pexe,pcc],check=True)
 # --- one call for all: contents c (3,nc,n), explicit transfers a, transfers Fn, total F, heat G, T, v. Returns Fn',F',G',withheld momentum, counters
 dv=lambda q:np.concatenate((q,0*q[...,:1]),-1)/DZ-np.concatenate((0*q[...,:1],q),-1)/DZ
 def call(k,c,a,Fn,F,G,T,v,dg=True):
@@ -29,6 +50,14 @@ def call(k,c,a,Fn,F,G,T,v,dg=True):
         for q in range(nc): s=NS(dz=DZ); R.append(netflux.NCol.limit(s,(u[S3]+L[S3]+dv(a))[:,q],Fn[:,q].copy(),F[q].copy(),G[q].copy(),T[q],v[q])); m+=s.nlim
         return np.stack([x[0] for x in R],1),*(np.stack([x[i] for x in R]) for i in(1,2,3)),{'nlim':m}
     fi,fo=os.path.join(tmp.name,'i'),os.path.join(tmp.name,'o')
+    if k=='prototype':      # faces 0 and n are the closed ends; the withheld momentum is the running sum of its change of the vertical momentum
+        pad=lambda q:np.pad(q,[(0,0)]*(q.ndim-1)+[(1,1)])
+        with open(fi,'wb') as f:
+            np.array([nc,n],np.int32).tofile(f); np.r_[DZ,two.CV,two.R].tofile(f); V=np.zeros((3,nc,n)); V[0]=v; A_,N_,F_,G_=(pad(q) for q in(a,Fn,F,G))
+            for q in range(nc):
+                for z in(c[:,q],V[:,q],T[q],.5*v[q]*v[q],L[S3][:,q],A_[:,q],N_[:,q],F_[q],G_[q]): np.ascontiguousarray(z).tofile(f)
+        subprocess.run([pexe,fi,fo],check=True); o=np.fromfile(fo).reshape(nc,-1); m=n+1; assert o.shape[1]==5*m+n+2
+        return np.moveaxis(o[:,:3*m].reshape(nc,3,m),1,0)[...,1:-1],o[:,3*m+1:4*m-1],o[:,4*m+1:5*m-1],np.cumsum(o[:,5*m:5*m+n],-1)[:,:-1]*DZ,{'nlim':int(o[:,-2].sum()),'short':int(o[:,-1].sum())}
     with open(fi,'wb') as f:
         np.array([nc,n],np.int32).tofile(f); np.r_[DZ,HS].tofile(f); X=np.zeros((7,nc,n+1)); X[S3,:,1:-1]=a
         for q in range(nc):
@@ -36,9 +65,9 @@ def call(k,c,a,Fn,F,G,T,v,dg=True):
     subprocess.run([exe,fi,fo],check=True); o=np.fromfile(fo).reshape(nc,-1); m=n-1; return np.moveaxis(o[:,:3*m].reshape(nc,3,m),1,0),o[:,3*m:4*m],o[:,4*m:5*m],o[:,5*m:6*m],{'nlim':int(o[:,-1].sum())}
 def say(case,k,exp,got,ok):
     print('%-9s| %-10s| %-46s| %-74s| %s'%(case,k,exp,got,'reported' if ok is None else 'pass' if ok else 'FAIL'))
-    if ok is False: bad.append((case,k))
+    if ok is not None and not ok: bad.append((case,k))
 print('\n%-9s| %-10s| %-46s| %-74s| %s'%('case','kernel','expected','measured','result'))
-KS=('two.py','netflux.py','bench.cpp')
+KS=('two.py','netflux.py','bench.cpp','prototype')
 def three(mid,lo,hi,gas,ex):
     c=np.ones((3,1,3)); c[gas,0,1]=mid; Fn=np.zeros((3,1,2)); Fn[gas,0]=lo*DZ,hi*DZ; T=np.array([[350.,348.,346.]]); v=np.array([[1.,-2.,3.]]); up=Fn<=0; h=HS[:,None,None]*T+.5*v*v
     a=np.zeros_like(Fn) if not ex else np.array([[[.11,-.07]],[[.02,.05]],[[-.03,.04]]])*DZ; return c,a,Fn,Fn.sum(0),(Fn*np.where(up,h[...,1:],h[...,:-1])).sum(0),T,v
@@ -53,10 +82,11 @@ def a_line(case,k,Fk,exp,th):       # worst of the six set-ups
 a_line('a, off','none',lambda p:p[2],(.3,-.1),1.)
 for k in KS: a_line('a, on',k,lambda p:call(k,*p)[0],(.25,0.),5/6)
 for k in KS:
-    p=three(-.01,-.3,.3,2,0); f,F,G,W,d=call(k,*p); w=(p[0]-dv(f))[2,0,1]; q=.01/p[0].sum(0)[0,1]; cnt=abs(d['lim_negQ']-q)<=EPS and d['lim_cells']==1 if k=='two.py' else d['nlim']==1
-    say('b1',k,'transfers 0, middle -0.01, flagged','transfers %g %g, middle %g, %s'%(*f[2,0],w,'lim_negQ %.6g (0.01/rho %.6g), lim_cells %d'%(d['lim_negQ'],q,d['lim_cells']) if k=='two.py' else 'nlim %d'%d['nlim']),bool((f==0).all() and (F==0).all() and (G==0).all() and w==-.01 and cnt))
+    p=three(-.01,-.3,.3,2,0); f,F,G,W,d=call(k,*p); w=(p[0]-dv(f))[2,0,1]; q=.01/p[0].sum(0)[0,1]; cnt=abs(d['lim_negQ']-q)<=EPS and d['lim_cells']==1 if k=='two.py' else d['nlim']==1 and d.get('short',1)==1
+    say('b1',k,'transfers 0, middle -0.01, flagged','transfers %g %g, middle %g, %s'%(*f[2,0],w,'lim_negQ %.6g (0.01/rho %.6g), lim_cells %d'%(d['lim_negQ'],q,d['lim_cells']) if k=='two.py' else 'nlim %d'%d['nlim']+(', short_cells %d'%d['short'] if 'short' in d else '')),bool((f==0).all() and (F==0).all() and (G==0).all() and w==-.01 and cnt))
     p=three(-.01,.005,0.,2,0); f,F,G,W,d=call(k,*p); same=bool((f==p[2]).all() and (F==p[3]).all() and (G==p[4]).all())
     if k=='two.py': say('b2',k,'transfers unchanged, flagged','unchanged %s, lim_negQ %.6g, lim_solves %d'%(same,d['lim_negQ'],d['lim_solves']),same and abs(d['lim_negQ']-q)<=EPS)
+    elif k=='prototype': say('b2',k,'transfers unchanged, flagged','unchanged %s, short_cells %d, limited %d'%(same,d['short'],d['nlim']),same and d['short']==1 and d['nlim']==0)
     else: say('b2',k,'transfers unchanged; no counter for this','unchanged %s, nlim %d'%(same,d['nlim']),same if not same else None)
 f=[call('two.py',*three(-.01,-.3,.3,2,0),dg=g) for g in(True,False)]; print('two.py without a recorder (dg None): same transfers %s, nothing is counted'%all((x==y).all() for x,y in zip(f[0][:4],f[1][:4])))
 # --- random columns
