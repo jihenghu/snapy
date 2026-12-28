@@ -127,7 +127,7 @@ def full(run):
 
 
 def pair(n, t):
-    """Draft rule line 206 at f0816a77: limit-on stops where limit-off finishes: miss; limit-off stops, or both: undecided.
+    """Draft rule line 206 at 15c78f89: limit-on stops where limit-off finishes: miss; limit-off stops, or both: undecided.
     A window cut short in either arm: undecided (point 12)."""
     return "undecided" if not full(t) or n["ended"].startswith(CUT_SHORT) else "miss" if not full(n) else None
 

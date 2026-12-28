@@ -1,6 +1,6 @@
 """L5 (PART2.md line 762 at 3ab83656): T1 to T5 (lines 703-707), where nothing runs short: bitwise equal with the limit on and off.
 Limit-off arm TEST ONLY, never a scored arm of its own.
-dynamics/equation-of-state/limiter is true in both arms (agreed; plan line 179 at f0816a77).
+dynamics/equation-of-state/limiter is true in both arms (agreed; plan line 179 at 15c78f89).
 usage: PYTHONPATH=<build> python l5.py --build N|T [--run --diff-read M --plan SHA:M --gaps M --out DIR]    python l5.py --judge DIR_N DIR_T"""
 import math
 
@@ -58,7 +58,7 @@ KINDS = ("pass", "miss", "undecided", "not covered", "marked")
 
 
 def verdict(n, t):
-    """Draft rule line 205 at f0816a77. A pair with a cut is not covered. Without a cut: arms that differ, in state or in accept or
+    """Draft rule line 205 at 15c78f89. A pair with a cut is not covered. Without a cut: arms that differ, in state or in accept or
     reject, are a miss; equal arms that did not take all steps are undecided."""
     if n["cuts_total"] > 0:
         return "not covered"
