@@ -3,9 +3,9 @@
 **Preparation only. No scored run has been made with these files, and nothing the rule scores was computed.** The rule is not yet agreed as a whole. A full run waits until it is fixed and its SHA is posted (R 74).
 
 - **R** = [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md) at cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. "R 23" is its line 23.
-- **P2** = [`prototype-plan-454-v2.md`](https://github.com/jihenghu/snapy/blob/73ad89c81e5656987d78091b051bc6818a88644f/notes/454_net_flux_solve/prototype-plan-454-v2.md) and **DR** = [`rule-draft-454-v2.md`](https://github.com/jihenghu/snapy/blob/73ad89c81e5656987d78091b051bc6818a88644f/notes/454_net_flux_solve/rule-draft-454-v2.md), both at jihenghu/snapy `73ad89c81e5656987d78091b051bc6818a88644f`.
+- **P2** = [`prototype-plan-454-v2.md`](https://github.com/jihenghu/snapy/blob/PLAN_SHA_TO_BE_FILLED/notes/454_net_flux_solve/prototype-plan-454-v2.md) and **DR** = [`rule-draft-454-v2.md`](https://github.com/jihenghu/snapy/blob/PLAN_SHA_TO_BE_FILLED/notes/454_net_flux_solve/rule-draft-454-v2.md), both at jihenghu/snapy `PLAN_SHA_TO_BE_FILLED`. Line numbers of P2 and DR are those at 73ad89c81e5656987d78091b051bc6818a88644f; some have moved since.
 - **S3** = [`454-part3-moving-contact.md`](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md) at cshsgy/snapy `a719fc803cc7f48bcbe1302a8661119093be1f35`: Sihe's published set-up of the same contacts. It is a precedent, not part of the rule.
-- **Prototype:** jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`, CPU, FP64. This branch adds only this directory to it.
+- **Prototype:** jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`, CPU, FP64. This branch adds only this directory to it. **Final contact decks:** those in the commit that contains this file. Branch `canoe246-phase1-decks` stays at `aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`, without these contact-deck fixes; this commit supersedes it for them.
 
 ## Files
 
@@ -102,7 +102,7 @@ The columns of the floor arrays are in `docs/user_guide/execution.rst` of the pr
 - A column whose solve fails is not counted (C 365-368, 381-384). The step is then rejected.
 - **Key off:** the buffer does not exist, so the array is NaN. It is not zero, which would read as "no cut". Main's own clamp is in the floor record.
 
-**`stage_f1_solve` and the one-transfer count.** DR section 4 (read at jihenghu/snapy `1da64a77f5219965374c21cd7130ef0aca1c5db1`, lines 93-107) counts faces with two opposing gas transfers. It does not say whether the contact runs are counted: line 93 points to test T6, and line 167 reports T1 to T6 apart from the phase 1 lines. **That question is open.** The files hold what the driver can read:
+**`stage_f1_solve` and the one-transfer count.** DR section 4 (read at jihenghu/snapy `1da64a77f5219965374c21cd7130ef0aca1c5db1`, lines 93-107) counts faces with two opposing gas transfers. It does not say whether the contact runs are counted: line 93 points to test T6, and line 167 reports T1 to T6 apart from the phase 1 lines. The contact runs report this count as a separate row, not scored. It reads "not computed" until the explicit He and H2O transfers and the solve's own net transfer are rebuilt from saved data and checked. Section 4 is scored in T6 only. The files hold what the driver can read:
 
 - F_n, the final transfer of each gas: rows 0, 5 and 6 of `stage_f1`, times dt.
 - The explicit transfer of H2: row 0 of `stage_f1` minus row 0 of `stage_f1_solve`. The explicit sum over the gases: rows 0 + 5 + 6 minus row 1. From the prototype's buffers `hydro.K_vic_mass_dry_1` and `hydro.K_vic_mass_total_1` (C 457, 466).
@@ -156,7 +156,7 @@ change of sum(m1 dz) = Q1/6 + Q2/6 + 2 Q3/3                            one step
 
 F = row 1 of `stage_f1` at the end faces, the explicit wall pressure included; g is negative. Wall rows: H 225-233; k, T, Z: H 98-99; pressure row: H 129-137 and 178-181.
 
-**Limitation.** The formula is wrong in a stage where the transfer limit cuts a transfer **into or out of** an end cell, that is, through the first or last inner face. The final increments then no longer give the solve's own dp there. Entry 2 of `stage_net_flux_stats` shows that a cut happened, not where. **PROPOSED, not agreed:** m1 of a step in which entry 2 rises reads "not determined". This also drops steps whose cut is far from the ends and harmless. To keep those, the solve itself would have to record W_b and W_t.
+**Limitation.** The formula can be wrong in a stage where the transfer limit cuts a transfer near an end: through the first or last inner face and, with gravity, also through the next two. The counts in `stage_net_flux_stats` show that a cut happened, not where. A step is "not determined" if entry 2 or entry 3 is above 0 after the third stage of the accepted attempt; the count restarts with each attempt. A step with a floor that is not exempt under F3 is also "not determined", even if the count is 0.
 
 **Tested** on a separate 32-layer column, never on the decks here:
 
