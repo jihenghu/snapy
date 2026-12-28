@@ -1,6 +1,6 @@
 # Draft pass/fail rule for the design A prototype, version 2
 
-> **DRAFT. NOT AGREED.** Sihe, Xinyue and I have agreed to the whole of R, but not yet to this draft, the rule in version 2 of the plan. **No scored run has been made, and none starts before Sihe, Xinyue and I agree to the rule.** The code, the allowed settings and the open choices (O-numbers) are in [`prototype-plan-454-v2.md`](prototype-plan-454-v2.md). The letters M, S, F, G, N, R, L and K are its sources.
+> **DRAFT. NOT AGREED.** Sihe, Xinyue and I have agreed to the whole of R, but not yet to this draft, the rule in version 2 of the plan. **Scored so far:** T3 of H2 passes on rule D (driver at jihenghu/snapy `5a7ba4cac2034e7cd00c24aedca021a33e1c92b8`). C5, scored at jihenghu/snapy `04253071dc96c288b1d8708df6e1c89e68d34127`, is **not passed**: 31 of 31 scored comparisons are bitwise equal, 29 pass, and 2 are marked, both on `fp32_chemistry`, because the species clamp acted (Xinyue 1798468692, Cheng 1798468824). **No scored run starts before Sihe, Xinyue and I agree to the rule.** The code, the allowed settings and the open choices (O-numbers) are in [`prototype-plan-454-v2.md`](prototype-plan-454-v2.md). The letters M, S, F, G, N, R, L and K are its sources.
 >
 > **Open choices, by who decides** (proposals in section 2 of the plan):
 >

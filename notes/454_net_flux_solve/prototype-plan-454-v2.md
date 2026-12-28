@@ -1,6 +1,6 @@
 # Snapy prototype of design A: code plan, version 2
 
-> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **No scored run has been made.** The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe, Xinyue and I have agreed to the whole of Sihe's rule file R, but not yet to the rule in this version 2. **No scored run starts before Sihe, Xinyue and I agree to the rule.** #454 stays on hold.
+> **DRAFT. NOT AGREED.** The solve exists, on CPU only. **Scored so far:** T3 of H2 passes on rule D (driver at jihenghu/snapy `5a7ba4cac2034e7cd00c24aedca021a33e1c92b8`). C5, scored at jihenghu/snapy `04253071dc96c288b1d8708df6e1c89e68d34127`, is **not passed**: 31 of 31 scored comparisons are bitwise equal, 29 pass, and 2 are marked, both on `fp32_chemistry`, because the species clamp acted (Xinyue 1798468692, Cheng 1798468824). The draft pass/fail rule is the file next to this one, [`rule-draft-454-v2.md`](rule-draft-454-v2.md). Sihe, Xinyue and I have agreed to the whole of Sihe's rule file R, but not yet to the rule in this version 2. **No scored run starts before Sihe, Xinyue and I agree to the rule.** #454 stays on hold.
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
