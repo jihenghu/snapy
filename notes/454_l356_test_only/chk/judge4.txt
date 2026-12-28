@@ -18,8 +18,10 @@ ok   early stop and over: exit 1
 ok   stop at the first step: exit 1
 ok   floor mark: exit 1
 ok   floor mark, values printed: exit 1
-ok   round-off repair alone: exit 0
-ok   round-off repair and another floor: exit 1
+ok   point 1: round-off repair alone: exit 1
+ok   point 1: its values are printed: exit 1
+ok   point 1: round-off repair and another floor: exit 1
+ok   point 1: in the limit-off run, not scored: exit 0
 ok   limit-off run over: exit 0
 ok   limit-off run stopped and marked: exit 0
 ok   value missing (null): exit 3
@@ -51,7 +53,71 @@ ok   limit-on directory missing: exit 4
 ok   a run is there twice: exit 3
 ok   a directory is given twice: exit 3
 ok   no --agreed: exit 3
+ok   point 2: missing run, not a miss: exit 4
+ok   point 2: last run broken, no result printed: exit 3
+ok   point 2: last run without a divisor, no result printed: exit 3
+ok   point 2: last run's floor record broken, no result printed: exit 3
+ok   point 4: floor only in the stopping step: exit 1
+ok   point 4: floors in an accepted and in the stopping step: exit 1
+ok   point 4: round-off repair only in the stopping step: exit 1
+ok   point 5, read: rejected, with a floor in the rejected attempt: exit 1
+ok   point 5, read: negative redo: exit 1
+ok   point 5, read: not finite and also rejected: exit 1
+ok   point 5, read: not finite, NaN in its row: exit 1
+ok   point 5, read: stop at the last step: exit 1
+ok   point 5, read: error inside the step, no row: exit 1
+ok   point 5, read: error after the row: exit 1
+ok   point 5, read: error after a rejected attempt's row: exit 1
+ok   point 5, read: error before the floor record: exit 1
+ok   point 5, read: error after the floor record: exit 1
+ok   point 5: all steps, but a row is missing: exit 3
+ok   point 5: all steps, but one was rejected: exit 3
+ok   point 5: all steps, no rows: exit 3
+ok   point 5: steps of the table out of order: exit 3
+ok   point 5: a step twice in the table: exit 3
+ok   point 5: a row is cut short: exit 3
+ok   point 5: no floor count in a row: exit 3
+ok   point 5: rejected, but its row was accepted: exit 3
+ok   point 5: rejected, but no row for it: exit 3
+ok   point 5: rejected, but rows go on: exit 3
+ok   point 5: an earlier step was rejected too: exit 3
+ok   point 5: not finite, row rejected, end does not say so: exit 3
+ok   point 5: not finite and also rejected, row accepted: exit 3
+ok   point 5: error, but a row too few: exit 3
+ok   point 5: stop after the planned end: exit 3
+ok   point 5: stop at step 0: exit 3
+ok   point 5: unknown words after the stop: exit 3
+ok   point 5: floor logged, table has none: exit 3
+ok   point 5: floor logged, other number of cells: exit 3
+ok   point 5: floor logged for a rejected attempt: exit 3
+ok   point 5: floor logged for a step without a row: exit 3
+ok   point 5: stopping step's floor not logged: exit 3
+ok   point 5: floors logged out of order: exit 3
+ok   point 5: floor logged twice: exit 3
+ok   point 5: negative floor count: exit 3
+ok   point 5: the run never started: exit 3
+ok   point 6: error no guard foresees: exit 3
+ok   point 6: a file is not there: exit 3
+ok   point 6: CRITERIA.md is not there: exit 3
+ok   point 6: refusals name no folder: exit 3
 ok   CRITERIA.md beside the script is not the pinned one: exit 3
+ok   point 6: ltest.py beside it is broken: exit 3
+ok   point 6: no such results directory: exit 3
+== records written by ltest.py's own march() on a stand-in for the block, no model step
+ok   3 records that end with 'rejected at step 1': read, exit 1
+ok   3 records that end with 'non-finite value at step 1': read, exit 1
+ok   3 records that end with 'non-finite value at step 1, also rejected by snapy': read, exit 1
+ok   12 records that end with 'error at step 1: RuntimeError: made up': read, exit 1
+ok   3 records that end with 'rejected at step 21': read, exit 1
+ok   3 records that end with 'non-finite value at step 21': read, exit 1
+ok   3 records that end with 'non-finite value at step 21, also rejected by snapy': read, exit 1
+ok   12 records that end with 'error at step 21: RuntimeError: made up': read, exit 1
+ok   3 records that end with 'rejected at step 40': read, exit 1
+ok   3 records that end with 'non-finite value at step 40': read, exit 1
+ok   3 records that end with 'non-finite value at step 40, also rejected by snapy': read, exit 1
+ok   12 records that end with 'error at step 40: RuntimeError: made up': read, exit 1
+ok   1 records that end with 'all steps taken': read, exit 0
+ok   1 records that end with 'all steps taken': read, exit 1
 == each guard broken in turn: the named checks must fail
 ok   without 'limit': over: total mass: exit 0, check fails; over: H2: exit 0, check fails; over: He: exit 0, check fails; over: H2O: exit 0, check fails; over: E + P: exit 0, check fails
 ok   without 'quantity total mass': over: total mass: exit 0, check fails
@@ -64,15 +130,31 @@ ok   without 'both signs': over, falling: exit 0, check fails
 ok   without 'every accepted step': gone by the last step: exit 0, check fails; over: H2: exit 0, check fails
 ok   without 'comparison with the start, not the step before': slow drift, small in each step: exit 0, check fails
 ok   without 'early stop': early stop, drift within: exit 0, check fails; stop at the first step: exit 0, check fails
-ok   without 'floor mark': floor mark: exit 0, check fails; round-off repair and another floor: exit 0, check fails
-ok   without 'round-off exemption': round-off repair alone: exit 1, check fails
-ok   without 'round-off alone, not with others': round-off repair and another floor: exit 0, check fails
+ok   without 'floor mark': floor mark: exit 0, check fails; point 1: round-off repair alone: exit 0, check fails; point 1: round-off repair and another floor: exit 0, check fails
+ok   without 'no exemption of round-off repairs': point 1: round-off repair alone: exit 0, check fails
+ok   without 'round-off message': point 1: round-off repair alone: exit 1, check fails; point 1: round-off repair and another floor: exit 1, check fails
+ok   without 'words of 3': point 2: last run broken, no result printed: exit 3, check fails
+ok   without 'words of 4': point 2: missing run, not a miss: exit 4, check fails
+ok   without 'accepted steps only': point 4: floor only in the stopping step: exit 1, check fails; point 4: floors in an accepted and in the stopping step: exit 1, check fails
+ok   without 'end against table': point 5: all steps, but a row is missing: exit 0, check fails; point 5: rejected, but its row was accepted: exit 1, check fails; point 5: not finite, row rejected, end does not say so: exit 1, check fails; point 5: error, but a row too few: exit 1, check fails
+ok   without 'no earlier rejection': point 5: all steps, but one was rejected: exit 0, check fails; point 5: an earlier step was rejected too: exit 1, check fails
+ok   without 'stop within the plan': point 5: stop at step 0: exit 3, check fails
+ok   without 'steps in order': point 5: steps of the table out of order: exit 0, check fails; point 5: a step twice in the table: exit 0, check fails
+ok   without 'whole rows': point 5: a row is cut short: exit 3, check fails
+ok   without 'floor count there': point 5: no floor count in a row: exit 0, check fails
+ok   without 'cells of the two floor records': point 5: floor logged, other number of cells: exit 1, check fails
+ok   without 'floor logged once': point 5: floor logged twice: exit 1, check fails
+ok   without 'floor counts not negative': point 5: negative floor count: exit 3, check fails
+ok   without 'error before the floor record': point 5, read: error before the floor record: exit 3, check fails
+ok   without 'run that never started': point 5: the run never started: exit 3, check fails
+ok   without 'directory without its path': point 6: refusals name no folder: exit 3, check fails
+ok   without 'any other error': point 6: error no guard foresees: exit ZeroDivisionError, check fails; point 6: a file is not there: exit FileNotFoundError, check fails; point 6: CRITERIA.md is not there: exit FileNotFoundError, check fails
 ok   without 'only limit-on is scored': limit-off run over: exit 1, check fails; limit-off run stopped and marked: exit 1, check fails
 ok   without 'finite values': NaN: exit 0, check fails; infinite: exit 1, check fails; NaN at the start: exit 1, check fails; value missing (null): exit 3, check fails
 ok   without 'all columns there': value missing (short entry): exit 3, check fails
-ok   without 'zero start': gas starts at zero: exit ZeroDivisionError: float division by zero, check fails
+ok   without 'zero start': gas starts at zero: exit 3, check fails
 ok   without 'all steps there': a step is missing: exit 0, check fails; last step missing: exit 0, check fails; start missing: exit 0, check fails; a rejected step has an entry: exit 1, check fails
-ok   without 'known end': unknown end: exit 0, check fails
+ok   without 'known end': unknown end: exit 0, check fails; point 5: unknown words after the stop: exit 0, check fails
 ok   without 'planned run': other number of steps planned: exit 0, check fails
 ok   without 'floor record complete': floor record incomplete: exit 0, check fails
 ok   without 'script hashes': a script hash differs: exit 0, check fails; the runs carry the later CRITERIA.md: exit 0, check fails; an extra script hash: exit 0, check fails
@@ -86,24 +168,24 @@ ok   without 'complete set': a run is missing: exit 3, check fails; a limit-off 
 ok   without 'no run twice': a run is there twice: exit 0, check fails
 ok   without 'no build twice': a directory is given twice: exit 0, check fails
 ok   without '--agreed': no --agreed: exit 0, check fails
-ok   without 'unreadable results': no totals at all: exit KeyError: 'totals', check fails
 == printed for one marked run that also stops early and is over the limit
-L4, DRAFT: LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN
+L4: LIMIT-OFF ARM IS TEST ONLY, NEVER A SCORED ARM OF ITS OWN
 agreed: made up
--- limit on (N): scored [PROPOSED 2]
+-- limit on (N): scored
 L3-dt110-s1, N: pass (all steps taken)
   total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
   He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
   H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
-L3-dt110-s2, N: missed: He; stopped early after 20 of 40 steps; marked [PROPOSED 1] (rejected at step 21)
+L3-dt110-s2, N: missed: He; stopped early after 20 of 40 steps; marked (rejected at step 21)
   total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
   He: largest relative difference 2.500000e-12 at step 13, limit 1e-12: OVER
   H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
-  floors in accepted steps [PROPOSED 1]: species 1, species_roundoff 1
+  floors in accepted steps: species 1, species_roundoff 1
+  marked: round-off repair, size not checked against F3 by this script; does not pass unless a reviewer's F3 check is posted on PR #454
 L3-dt250-s1, N: pass (all steps taken)
   total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
@@ -116,7 +198,7 @@ L3-dt250-s2, N: pass (all steps taken)
   He: largest relative difference 1.998401e-15 at step 2, limit 1e-12: within
   H2O: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
--- limit off (T, TEST ONLY): for information, not scored [PROPOSED 2]
+-- limit off (T, TEST ONLY): for information, not scored
 L3-dt110-s1, T: within the limit (all steps taken)
   total mass: largest relative difference 1.953993e-15 at step 2, limit 1e-12: within
   H2: largest relative difference 2.072416e-15 at step 2, limit 1e-12: within
@@ -143,4 +225,4 @@ L3-dt250-s2, T: within the limit (all steps taken)
   E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
 L4: NOT PASSED: L3-dt110-s2; 3 of 4 scored runs pass
 exit 1
-53 checks and 34 broken guards, 0 not as wanted; made-up results only, no model step
+169 checks and 49 broken guards, 0 not as wanted; made-up results only, no model step

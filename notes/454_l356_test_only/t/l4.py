@@ -1,10 +1,10 @@
 """L4 (PART2.md line 761 at 3ab83656): total mass, each gas and the energy E + P of L3's runs, conserved to 1e-12 relative.
-DRAFT. It takes no step and reads only the totals saved with L3's runs. Two points are PROPOSED (below).
-Rule: prototype-plan-454-v2.md line 185 at 39c05b7cd4747c194a9dac243560a18c051fac01
-(early stop: the same line at 5878d5f890c96599b7507dfb0ba9be622e97ca8a) and the
+It takes no step and reads only what was saved with L3's runs.
+Rule: prototype-plan-454-v2.md line 185 at 7626cf7354f93faadc00edc82724c9d5cb879e57 and the
 part "L4." of CRITERIA.md at afc479f9d9c53c9883cbec0d181b0727db47c156.
 usage: python l4.py --judge L3_N L3_T --agreed MESSAGES
-exit: 0 passed; 1 missed, stopped early or marked; 3 refused; 4 incomplete"""
+exit: 0 passed; 1 missed, stopped early or marked; 2 wrong command line; 3 refused, or the judge could not finish; 4 a run is missing.
+Every run is checked before any result is printed. 2, 3 and 4 say nothing about conservation: they are not an L4 miss."""
 import argparse
 import hashlib
 import json
@@ -13,20 +13,42 @@ import os
 import re
 import sys
 
-from l3 import CASES
-from ltest import BUILDS, LIBS, MARK, ROW, TOTALS, refuse
+NO_MISS = "nothing was judged, and this is not an L4 miss"
+
+
+def refuse(text):
+    print(f"REFUSED: {text}; {NO_MISS}", flush=True)
+    sys.exit(3)
+
+
+def unfinished(e):
+    """Any Python error ends with 3, never with Python's own 1. Its message can hold folder names, so only type and place are printed."""
+    t = e.__traceback__
+    while t and t.tb_next:
+        t = t.tb_next
+    where = f" at {os.path.basename(t.tb_frame.f_code.co_filename)}:{t.tb_lineno}" if t else ""
+    try:
+        refuse(f"the judge could not finish: {type(e).__name__}{where}")
+    except OSError:  # the output is closed
+        os._exit(3)
+
+
+try:
+    from l3 import CASES
+    from ltest import BUILDS, LIBS, MARK, ROW, TOTALS
+except Exception as e:
+    unfinished(e)
 
 # ---- the rule, from the agreed text
 LIMIT = 1.0e-12  # abs(Q_k - Q_0) / abs(Q_0) after every accepted step k; Q_0 is the start state of the same run
 QUANTITIES = {"total mass": ["mass"], "H2": ["H2"], "He": ["He"], "H2O": ["H2O"], "E + P": ["energy", "P_potential", "P_slope"]}
 STEPS = 40  # PART2.md line 760
 
-# ---- PROPOSED (1), not yet agreed: a run with a floor in an accepted step is marked and does not pass, except a run in which only
-# the floors named here acted. Set MARKED_FAILS to False to print the mark only.
-MARKED_FAILS = True
-ROUND_OFF = {"species_roundoff"}
-# ---- PROPOSED (2), not yet agreed: the builds that decide (N: limit on). The other build is printed for information.
-SCORED = "N"
+# A run with any floor in an accepted step is marked and does not pass. This script does not compare the size of a round-off repair with F3.
+ROUND_OFF = "species_roundoff"
+ROUND_OFF_MARK = ("marked: round-off repair, size not checked against F3 by this script; "
+                  "does not pass unless a reviewer's F3 check is posted on PR #454")
+SCORED = "N"  # the build that decides (limit on); the other one is printed for information
 
 # ---- what the results must be: L3's files at jihenghu/snapy 51262352d4e4e4bc5b4c4409e92256f066291e05
 PLAN = "15c78f89052a78c84d90d3f2ad780c40e9d89b96"  # the plan the runs were made with
@@ -61,36 +83,54 @@ def number(x):
 
 def load(d):
     """One result directory: (build, {case: record}). Refuses anything but L3's published files."""
+    label = os.path.basename(os.path.normpath(d))  # messages name the directory without its path
     meta = json.load(open(os.path.join(d, "meta.json")))
     b = meta["build"]
     if meta["test"] != "L3" or meta["mark"] != MARK or meta["commit"] != BUILDS[b] or meta["libraries_sha256"] != LIBS[b]:
-        refuse(f"{d}: not a result of L3 with a known build")
+        refuse(f"{label}: not a result of L3 with a known build")
     if meta["script_sha256"] != SCRIPTS:
-        refuse(f"{d}: made with other scripts or another CRITERIA.md: " + ", ".join(k for k in {**SCRIPTS, **meta["script_sha256"]} if SCRIPTS.get(k) != meta["script_sha256"].get(k)))
+        refuse(f"{label}: made with other scripts or another CRITERIA.md: " + ", ".join(k for k in {**SCRIPTS, **meta["script_sha256"]} if SCRIPTS.get(k) != meta["script_sha256"].get(k)))
     if meta["plan"].partition(":")[0] != PLAN:
-        refuse(f"{d}: made with plan {meta['plan'].partition(':')[0]}, not {PLAN}")
+        refuse(f"{label}: made with plan {meta['plan'].partition(':')[0]}, not {PLAN}")
     if meta["totals_row"] != TOTALS or meta["row"] != ROW:
-        refuse(f"{d}: other columns than this script reads")
+        refuse(f"{label}: other columns than this script reads")
     runs = {}
     for r in map(json.loads, open(os.path.join(d, "runs.jsonl"))):
         if r["case"] in runs or r["case"] not in CASES:
-            refuse(f"{d}: {r['case']} is there twice or is not a case of L3")
+            refuse(f"{label}: {r['case']} is there twice or is not a case of L3")
         runs[r["case"]] = r
     for name, want in RESULTS[b].items():
         if sha(os.path.join(d, name)) != want:
-            refuse(f"{d}/{name}: not the published file")
+            refuse(f"{label}/{name}: not the published file")
     return b, runs
 
 
 def accepted(name, r):
-    """Number of accepted steps, from how the run ended. The saved totals must be the start (step 0) and exactly these steps."""
+    """Number of accepted steps, from how the run ended. The table of steps and the saved totals must say the same.
+    What ltest.py's march() can write (at b6e9e686): one row per attempt; no attempt after a stop, so only the last row can have redo set;
+    at an error the last row may be missing."""
+    if r["ended"].startswith("error at the set-up"):  # ltest.py's safely(): no step table and no start state
+        refuse(f"{name}: the run never started, so there is no start state to compare with")
     if r["mark"] != MARK or r["steps_asked"] != STEPS or r["dt"] != CASES[name]["dt"]:
         refuse(f"{name}: not the planned run")
+    if any(len(q) != len(ROW) for q in r["rows"]):
+        refuse(f"{name}: a row of the table of steps is not whole")
+    step, redo, acted = ([q[ROW.index(k)] for q in r["rows"]] for k in ("step", "redo", "floors_all"))
+    if step != list(range(1, len(step) + 1)) or not all(map(number, redo + acted)):
+        refuse(f"{name}: the table of steps is not 1, 2, 3, ... with a redo and a floor count each")
+    end = re.fullmatch(r"(rejected|non-finite value) at step (\d+)(, also rejected by snapy)?|(error) at step (\d+): .*", r["ended"], re.S)
     if r["ended"] == "all steps taken":
-        n = STEPS
+        n, fits = STEPS, len(step) == STEPS
+    elif not end or end[1] == "rejected" and end[3]:
+        refuse(f"{name}: unknown end: {r['ended']}")
     else:
-        at = re.match(r"(?:rejected|non-finite value|error) at step (\d+)\b", r["ended"])
-        n = int(at[1]) - 1 if at else refuse(f"{name}: unknown end: {r['ended']}")
+        n = int(end[2] or end[5]) - 1
+        if end[4]:
+            fits = len(step) in (n, n + 1)
+        else:
+            fits = len(step) == n + 1 and bool(redo[n]) == (end[1] == "rejected" or bool(end[3]))
+    if not 0 <= n <= STEPS or n == STEPS and end or not fits or any(redo[:n]):
+        refuse(f"{name}: the end of the run ({r['ended']}) and the table of steps disagree")
     if [q[0] for q in r["totals"]] != list(range(n + 1)):
         refuse(f"{name}: the saved steps are not 0 to {n}")
     if any(len(q) != len(TOTALS) or not all(map(number, q)) for q in r["totals"]):
@@ -98,19 +138,27 @@ def accepted(name, r):
     return n
 
 
-def floors(name, r):
-    """{floor: cells} over the accepted steps. The two places that record a floor must agree on the steps."""
-    if [q["step"] for q in r["floor_log"]] != [int(q[ROW.index("step")]) for q in r["rows"] if q[ROW.index("floors_all")] and not q[ROW.index("redo")]]:
-        refuse(f"{name}: the floor record and the table of steps disagree")
-    out = {}
+def floors(name, r, n):
+    """{floor: cells} over the n accepted steps. The two places that record a floor must agree on the steps and on the cells, also for the
+    step that stopped the run; that step was never accepted, so its floors are checked and then left out."""
+    log, acted = {}, {}
     for q in r["floor_log"]:
-        for stage in q["counts"]:
-            if len(stage) != len(FLOORS):
-                refuse(f"{name}: unknown floor columns")
-            for f, x in zip(FLOORS, stage):
+        if q["step"] in log:
+            refuse(f"{name}: step {q['step']} is twice in the floor record")
+        if any(len(stage) != len(FLOORS) or not all(number(x) and x >= 0 for x in stage) for stage in q["counts"]):
+            refuse(f"{name}: unknown floor columns or counts")
+        log[q["step"]] = [sum(x) for x in zip(*q["counts"])]
+    table = {q[ROW.index("step")]: q[ROW.index("floors_all")] for q in r["rows"] if q[ROW.index("floors_all")] and not q[ROW.index("redo")]}
+    if r["ended"].startswith("error") and n + 1 not in log:
+        table.pop(n + 1, None)  # the error can come between the row and the floor record
+    if list(log) != list(table) or any(sum(log[k]) != table[k] for k in log):
+        refuse(f"{name}: the floor record and the table of steps disagree")
+    for k, cells in log.items():
+        if k <= n:
+            for f, x in zip(FLOORS, cells):
                 if x:
-                    out[f] = out.get(f, 0) + x
-    return out
+                    acted[f] = acted.get(f, 0) + x
+    return acted
 
 
 def drifts(name, r):
@@ -126,52 +174,56 @@ def drifts(name, r):
 
 
 def judge(got):
-    gap = [(b, c) for b in BUILDS for c in CASES if c not in got.get(b, {})]
+    """(exit code, text). All runs of both builds are checked first, so no result is printed from an incomplete or broken set."""
+    gap = [f"{c}, {b}" for b in BUILDS for c in CASES if c not in got.get(b, {})]
     if gap:
-        print(f"INCOMPLETE: {len(gap)} runs missing, first {gap[0]}")
-        return 4
-    verdict = {}
+        return 4, f"INCOMPLETE: {len(gap)} runs missing: {'; '.join(gap)}; {NO_MISS}"
+    steps = {(b, c): accepted(c, got[b][c]) for b in BUILDS for c in CASES}
+    acts = {(b, c): floors(c, got[b][c], n) for (b, c), n in steps.items()}
+    found = {(b, c): drifts(c, got[b][c]) for b, c in steps}
+    verdict, out = {}, []
     for b in BUILDS:
-        print(f"-- limit {'on (N)' if b == 'N' else 'off (T, TEST ONLY)'}: " + ("scored" if b in SCORED else "for information, not scored") + " [PROPOSED 2]")
+        out.append(f"-- limit {'on (N)' if b == 'N' else 'off (T, TEST ONLY)'}: " + ("scored" if b in SCORED else "for information, not scored"))
         for c in CASES:
-            r = got[b][c]
-            n, acted, found = accepted(c, r), floors(c, r), drifts(c, r)
-            over = [k for k, x in found.items() if x and not x[0] <= LIMIT]
-            marked = bool(set(acted) - ROUND_OFF)
-            why = (["missed: " + ", ".join(over)] if over else []) + ([f"stopped early after {n} of {STEPS} steps"] if n < STEPS else []) + (["marked [PROPOSED 1]"] if marked else [])
-            print(f"{c}, {b}: {'; '.join(why) or ('pass' if b in SCORED else 'within the limit')} ({r['ended']})")
-            for k, x in found.items():
-                print(f"  {k}: " + (f"largest relative difference {x[0]:.6e} at step {x[1]}, limit {LIMIT:g}: {'OVER' if k in over else 'within'}" if x else "no accepted step to compare"))
+            n, acted = steps[b, c], acts[b, c]
+            over = [k for k, x in found[b, c].items() if x and not x[0] <= LIMIT]
+            why = (["missed: " + ", ".join(over)] if over else []) + ([f"stopped early after {n} of {STEPS} steps"] if n < STEPS else []) + (["marked"] if acted else [])
+            out.append(f"{c}, {b}: {'; '.join(why) or ('pass' if b in SCORED else 'within the limit')} ({got[b][c]['ended']})")
+            for k, x in found[b, c].items():
+                out.append(f"  {k}: " + (f"largest relative difference {x[0]:.6e} at step {x[1]}, limit {LIMIT:g}: {'OVER' if k in over else 'within'}" if x else "no accepted step to compare"))
             if acted:
-                print("  floors in accepted steps [PROPOSED 1]: " + ", ".join(f"{f} {x}" for f, x in acted.items()) + ("" if marked else ": round-off repairs only, not marked"))
+                out.append("  floors in accepted steps: " + ", ".join(f"{f} {x}" for f, x in acted.items()))
+            if ROUND_OFF in acted and b in SCORED:
+                out.append("  " + ROUND_OFF_MARK)
             if b in SCORED:
-                verdict[c] = not over and n == STEPS and not (marked and MARKED_FAILS)
+                verdict[c] = not over and n == STEPS and not acted
     bad = [c for c, ok in verdict.items() if not ok]
-    print(f"L4: {'NOT PASSED: ' + ', '.join(bad) if bad else 'PASSED'}; {len(verdict) - len(bad)} of {len(verdict)} scored runs pass")
-    return 1 if bad else 0
+    out.append(f"L4: {'NOT PASSED: ' + ', '.join(bad) if bad else 'PASSED'}; {len(verdict) - len(bad)} of {len(verdict)} scored runs pass")
+    return (1 if bad else 0), "\n".join(out)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--judge", nargs="+", metavar="DIR", required=True, help="L3's result directories, N and T")
-    p.add_argument("--agreed", metavar="MESSAGES", help="the messages in which Sihe and Xinyue agree to this script and its two PROPOSED points")
+    p.add_argument("--agreed", metavar="MESSAGES", help="the messages in which Sihe and Xinyue confirm this script")
     a = p.parse_args(argv)
-    print(f"L4, DRAFT: {MARK}")
-    if not a.agreed:
-        refuse("--agreed is needed: Sihe and Xinyue read this script before it reads any result")
-    if sha(os.path.join(os.path.dirname(os.path.abspath(__file__)), "CRITERIA.md")) != CRITERIA_NOW:
-        refuse("the CRITERIA.md beside this script is not the agreed text it follows")
-    print(f"agreed: {a.agreed}")
     try:
+        print(f"L4: {MARK}")
+        if not a.agreed:
+            refuse("--agreed is needed: Sihe and Xinyue read this script before it reads any result")
+        if sha(os.path.join(os.path.dirname(os.path.abspath(__file__)), "CRITERIA.md")) != CRITERIA_NOW:
+            refuse("the CRITERIA.md beside this script is not the agreed text it follows")
+        print(f"agreed: {a.agreed}")
         got = {}
         for d in a.judge:
             b, runs = load(d)
             if b in got:
                 refuse(f"two result directories of build {b}")
             got[b] = runs
-        code = judge(got)
-    except (KeyError, IndexError, TypeError, ValueError, AttributeError, OSError) as e:
-        refuse(f"the results cannot be read: {type(e).__name__}: {e}")
+        code, text = judge(got)
+        print(text, flush=True)
+    except Exception as e:
+        unfinished(e)
     sys.exit(code)
 
 
