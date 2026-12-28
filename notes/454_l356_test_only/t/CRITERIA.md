@@ -55,8 +55,10 @@ Also agreed: L3 and L6 have the limiter `false` in both arms (DR:205, DR:206, PL
 - The difference is divided by the start value of the same quantity: total mass, that gas's mass, or E + P. Every L3 case starts with all three gases.
 - An L3 run that stops before its planned end does not pass L4; its accepted steps are still compared with the start state and printed.
 - An L3 run where a floor acted in an accepted step is marked and does not pass L4; its values are still printed. A round-off repair is excepted only once a reviewer has checked its recorded sizes against F3 and posted the result as a comment on PR #454, naming the run and the full SHA of the results commit. Until then the run is marked and does not pass. The L4 script does not make this check, so it never passes such a run on its own.
+- Exit codes of `l4.py --judge`: 0 passed; 1 missed, stopped early or marked; 2 wrong command line; 3 refused, or the judge could not finish; 4 a run is missing. All eight L3 runs, limit-off included, must be there and readable before anything is judged. 2, 3 and 4 are not an L4 miss.
 - Momenta are recorded only.
 - **What is saved:** `totals` in each run's record, with the column names in `totals_row` of `meta.json`. Its first entry is step 0, the start; then one entry per accepted step, with its step number. A rejected attempt adds none. The sums leave out ghost cells and are multiplied by the layer thickness: kg/m2 for the gases and the mass, kg/(m s) for the momenta, J/m2 for the energy and the two parts of P, each added over the columns. L5's runs and L6's one-column runs save the same field; T5's ends are open, so its sums are not conserved.
+- **Scored** once on 2026-12-28, with `t/l4.py` and this file at jihenghu/snapy `d6460ef0991282e9a47c65497031421dff46ac89` on the L3 results at `51262352d4e4e4bc5b4c4409e92256f066291e05`: exit code 0, `L4: PASSED; 4 of 4 scored runs pass`. The printed output has SHA-256 `0c5d0c5dd1cfe7d96035b31db14961c1ee05df2f9f2a9e648e2fbb285166127a`; it is `notes/454_l356_results/l4-judge-output-454.txt` at `df8aae1845c5622d63ec0d2fd37fb83c03aa7ee9`. Sihe's rerun is pending.
 
 ## Grids, seeds and other settings
 

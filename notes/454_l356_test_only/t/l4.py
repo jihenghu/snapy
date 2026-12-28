@@ -67,7 +67,7 @@ RESULTS = {  # SHA256SUMS of that commit
 }
 # The runs carry CRITERIA.md of b6e9e686, whose L4 text was not yet agreed. The agreed text came later, without a new run. So the
 # runs must carry the old hash (SCRIPTS), and the file beside this script must be the agreed text that this script follows:
-CRITERIA_NOW = "080751d2c9b1a7befe354a273b9aac8e7de00f0575d7337cb1274f821703e65c"  # its L4 part follows the plan line cited at the top
+CRITERIA_NOW = "57b14127dc2365ac3fcbe4d04663b12d8d100174171a9611439542d9dbe8733f"  # its L4 part follows the plan line cited at the top
 FLOORS = ["nan", "density", "temperature", "species", "species_roundoff", "w_density", "w_pressure", "w_species", "forcing", "dry_clamp",
           "face_density", "face_pressure", "face_species", "species_clamp"]  # src/eos/ef_status.hpp, floor_name() at f3ced0af
 

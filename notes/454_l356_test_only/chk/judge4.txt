@@ -103,7 +103,7 @@ ok   point 6: refusals name no folder: exit 3
 ok   CRITERIA.md beside the script is not the pinned one: exit 3
 ok   point 6: ltest.py beside it is broken: exit 3
 ok   point 6: no such results directory: exit 3
-ok   the earlier CRITERIA.md (afc479f9) beside the script: exit 3
+ok   CRITERIA.md beside the script has one word more: exit 3
 == records written by ltest.py's own march() on a stand-in for the block, no model step
 ok   3 records that end with 'rejected at step 1': read, exit 1
 ok   3 records that end with 'non-finite value at step 1': read, exit 1
