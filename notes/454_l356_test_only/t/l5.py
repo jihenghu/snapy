@@ -80,7 +80,8 @@ def judge(got):
         if v != "pass":
             first = next((i for i, (a, b) in enumerate(zip(n["marks"], t["marks"])) if a != b), None)  # 0 the start, then 3 stages and the step's end
             where = "none" if first is None else "in the start" if first == 0 else f"in step {(first - 1) // 4 + 1}, " + ("its end" if (first - 1) % 4 == 3 else f"stage {(first - 1) % 4 + 1}")
-            print(f"{c}: {v}; net-flux cuts {n['cuts_total']:.0f}; first difference {where}; N {n['ended']}, T {t['ended']}")
+            print(f"{c}: {v}; net-flux cuts {n['cuts_total']:.0f}; first difference {where}; N {n['ended']}, T {t['ended']}"
+                  + (f"; floors in accepted steps: N {len(n['floor_log'])}, T {len(t['floor_log'])}" if v == "not covered" and (n["floor_log"] or t["floor_log"]) else ""))
     result = {}
     for k, q in count.items():
         planned = sum(q.values())

@@ -165,6 +165,9 @@ def judge(got):
         stops = [pair(n, t) for n, t in zip(on, off)]
         top = [max((r["transient"] for r in x if r["transient"] is not None), default=float("nan")) for x in (on, off)]
         put("transient", f"{nc} column{'s' * (nc > 1)}, {dt:g} s, largest of 12 starts" + (" (9 distinct)" if nc == 1 else ""), *top, "miss" if "miss" in stops else "undecided" if "undecided" in stops else None, any(r["floor_log"] for r in on + off))
+        floors = [(k, arm, len(r["floor_log"])) for k, n, t in zip(keys, on, off) for arm, r in (("on", n), ("off", t)) if r["floor_log"]]
+        if floors:
+            print("  runs with a floor in accepted steps: " + ", ".join(f"{k} limit {arm} ({x} step{'s' * (x > 1)})" for k, arm, x in floors))
     print("single starts above 1.01: " + (", ".join(above) or "none") + "; one such start does not fail the test by itself")
     for kind, v in verdict.items():
         print(f"L6, {kind}: " + ("missed" if "miss" in v else "undecided" if "undecided" in v else "marked" if "marked" in v else "passed") + "; " + ", ".join(f"{x} {v.count(x)}" for x in ("pass", "miss", "undecided", "marked")))

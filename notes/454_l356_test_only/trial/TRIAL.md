@@ -44,7 +44,7 @@ The second ladder (`out2`) passed every check and gave rejected attempts with cu
 **Which files are here**
 
 - The first-pass folders `out1`, `out2` and `out3` are not published. `log` holds the last repeat of all 14 runs in each build, made on 2026-12-28 with the scripts on this branch (see "Last repeat"). Its 28 logs are byte-identical to those of the first pass and of the repeat before it.
-- `ltest.py` and `l6.py` changed after the first pass: labels of early ends, exceptions with their type, a check of every stage for values that are not finite, short windows, floors and the exit codes of `--judge`. The last repeat uses these versions. `trial.py` and `total.py` did not change.
+- `ltest.py` and `l6.py` changed after the first pass: labels of early ends, exceptions with their type, a check of every stage for values that are not finite, short windows, floors and the exit codes of `--judge`. The last repeat uses these versions. Later commits changed only comments and what `--judge` prints in `l5.py` and `l6.py`, not the step path, so the trial was not repeated for them. `trial.py` and `total.py` did not change.
 
 **Last repeat, 2026-12-28, with the final `ltest.py` and `l6.py`**
 

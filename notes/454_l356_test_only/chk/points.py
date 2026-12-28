@@ -103,4 +103,24 @@ def J(N=None,T=None):
     return next(x.split(';')[0] for x in f.getvalue().splitlines() if x.startswith('L6, transient'))
 c={k:c[k] for k in('ended','factors','transient')}
 check('window cut short on, off, both; on rejected and off cut short; on rejected and off complete',[x.split(': ')[1] for x in(J(c),J(None,c),J(c,c),J(rej,c),J(rej))],['undecided']*4+['missed'])
+# ---- the four sentences marked NEW in CRITERIA.md, on made-up results
+def out(m,names,N=None,T=None):   # judge() on complete results; N, T: {case: fields}
+    got={b:{c:run(c) for c in names} for b in'NT'}
+    for b,v in(('N',N),('T',T)):
+        for c,q in(v or {}).items(): got[b][c].update(q)
+    f=io.StringIO()
+    with contextlib.redirect_stdout(f): code=m.judge(got)
+    return code,f.getvalue().splitlines()
+six=[*l6.CASES,*l3.CASES]; B2='L6-transient8-dt110-start5'; C5=next(iter(l5.CASES)); STEPS=lambda k:dict(floor_log=FLOOR['floor_log']*k)
+group=lambda o:(o[0],next(x.split(': ')[-1] for x in o[1] if x.startswith('8 columns, 110 s, largest')),next(x.split(';')[0] for x in o[1] if x.startswith('L6, transient')))
+check('new 1: one undecided start, largest values equal or limit on larger; an undecided start and a miss',[group(out(l6,six,*a)) for a in((None,{B:rej}),({B2:dict(transient=9.)},{B:rej}),({B2:rej},{B:rej}))],[(1,'undecided','L6, transient: undecided')]*2+[(1,'miss','L6, transient: missed')])
+cutpair=lambda **v:out(l5,l5.CASES,{C5:dict(dict(cuts_total=2,marks=list('abcdz')),**v)},{C5:{q:x for q,x in v.items()}})
+o=[cutpair(),cutpair(**STEPS(3))]; line=[next(x for x in q[1] if x.startswith(C5+': ')) for q in o]
+check('new 2: a pair with a cut: not covered, L5 passed, exit 0, without and with a floor',[(q[0],'not covered; net-flux cuts 2' in x,any(y.startswith('L5: passed; planned pairs 189: pass 188, miss 0, undecided 0, not covered 1, marked 0') for y in q[1])) for q,x in zip(o,line)],[(0,True,True)]*2)
+check('new 2: the floor is listed beside the pair, and only then',[x.split('; ')[-1] for x in line],['N all steps taken, T all steps taken','floors in accepted steps: N 3, T 3'])
+K=l6.CASES; L=list(l3.CASES)[0]
+check('new 3: a floor in the limit-off arm of an L3 run: L3 met, exit 0; L6 contact error marked, exit 1',[(lambda q,w:(q[0],any(x.startswith(w) for x in q[1])))(out(l3,l3.CASES,None,{L:STEPS(1)}),'L3, limit on: MET'),(lambda q,w:(q[0],any(x.startswith(w) for x in q[1])))(out(l6,six,None,{L:STEPS(1)}),'L6, contact error: marked')],[(0,True),(1,True)])
+o=out(l6,six,{B:STEPS(2),B2:STEPS(1)},{B2:STEPS(4)}); print('     '+'\n     '.join(x for x in o[1] if x.startswith(('8 columns, 110','  runs with a floor'))))
+check('new 4: every transient run with a floor is named under its group; the group is marked',([x for x in o[1] if x.startswith('  runs with a floor')],group(o)),([f'  runs with a floor in accepted steps: {B} limit on (2 steps), {B2} limit on (1 step), {B2} limit off (4 steps)'],(1,'marked','L6, transient: marked')))
+o=out(l6,six,{B:dict(rej,**STEPS(2))}); check('new 4: also named when the group is a miss',([x for x in o[1] if x.startswith('  runs with a floor')],group(o)[1]),([f'  runs with a floor in accepted steps: {B} limit on (2 steps)'],'miss'))
 print(f'{n-bad} of {n} checks as wanted; no model step'); sys.exit(bool(bad))
