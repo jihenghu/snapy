@@ -176,9 +176,9 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | Setting | Decks that need it | S |
 |---|---|---|
 | `limiter: false` | straka, straka_single; L3 and L6 of the draft rule, section 6 (agreed: Sihe 1798460334, Xinyue 1798460187, and me) | allowed |
-| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5, `true` in both arms, because L5 repeats each test as it was run and the recorded runs used `true` (`tests/test_vic_counterflow.py:33` at jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d`; agreed: Sihe 1798470213, Xinyue, and me); L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
+| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5, `true` in both arms, because L5 repeats each test with the limiter setting it was run with, and the recorded runs used `true` (`tests/test_vic_counterflow.py:33` at jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d`; agreed: Sihe 1798470213, Xinyue, and me). In L5 the closure is on at gate 0 in both arms of all five tests, because design A refuses to run without it. The recorded values quoted for T1 and T2 (2e-5 and 6.2e-4 K) were run with the closure off, and T3 at g = 0 with gate 0.01, so new and recorded values cannot be compared directly. L5 compares only its own two arms, so it uses no recorded value; L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
 | `scale: false`, `shock: false` in weno5 | straka, straka_single | allowed |
-| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L5 of the draft rule, section 6, with its five tests, T1 to T5 | allowed |
+| `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck; T3 (H2) of the draft rule, section 6; L3, L5 and L6 of the draft rule, section 6, L5 with its five tests, T1 to T5 | allowed |
 | reflecting x2 and x3 ends | straka, straka_single | allowed |
 | periodic x2 and x3 ends | all others | allowed |
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
