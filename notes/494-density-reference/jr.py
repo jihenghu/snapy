@@ -1,12 +1,12 @@
 """#494: today's density reference against density / reference pressure (R, density-over-reference-pressure), explicit scheme. One "RES {json}" line per run.
 usage: jr.py key=value ...   key (0 today, 1 R) ct (closure) g Tl Th (K below/above the middle; or Tl= grad: linear, tanh: smooth step over 4 km, sine: 24 km waves
 about 300 K, from Tb bottom to Tt top) yl yh (vapour below/above; yl= grad: linear .60 to .05, sine: about .30) V (m/s, negative down) seed noise n dz dt steps
-q (layer width ratio, 1 = uniform) nx2 amp (2-D: height of the jump varies by amp layers over x2) nb1 nb2 (blocks) scheme key454 (needs a build with #454)
+q (layer width ratio, 1 = uniform) nx2 amp (2-D: height of the jump varies by amp layers over x2) nb1 nb2 (blocks) scheme key454 (needs a build with #454) device (cpu; cuda:0 moves blocks and start state there, NOT RUN YET)
 Two processes: RANK, WORLD_SIZE, MASTER_ADDR, MASTER_PORT set and nb1=2; each saves its part. Needs the #494 script as $ISSUE."""
 import importlib.util, json, math, os, sys, tempfile, torch, yaml, snapy
 sp = importlib.util.spec_from_file_location("issue", os.environ.get("ISSUE", "issue/repro.py")); I = importlib.util.module_from_spec(sp); sp.loader.exec_module(I)
 A = dict(case="", key="0", ct="0", g="-10", Tl="280", Th="330", Tb="500", Tt="200", yl=".30", yh=".30", V="-80", seed="0", noise="5e-5", n="384", dz="500", dt="0.3125",
-         steps="80", q="1", nx2="1", amp="0", nb1="1", nb2="1", scheme="0", save="", key454="-1")
+         steps="80", q="1", nx2="1", amp="0", nb1="1", nb2="1", scheme="0", save="", key454="-1", device="cpu")
 for a in sys.argv[1:]: k, v = a.split("="); assert k in A, k; A[k] = v
 F = lambda k: float(A[k]); N = lambda k: int(A[k]); g, n, V, dt, steps, n2 = F("g"), N("n"), F("V"), F("dt"), N("steps"), N("nx2"); h = n // 2
 torch.set_num_threads(1); torch.set_grad_enabled(False); MU, RU = I.MU, I.RU; D = torch.float64
@@ -26,7 +26,7 @@ with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
     yaml.safe_dump(cfg, f); f.flush(); op = snapy.MeshOptions.from_yaml(f.name)
     if nb1 * nb2 > 1: op.blocks_per_process(nb1 * nb2 // WS)
     mesh = snapy.Mesh(op)
-B = list(mesh.blocks); [b.to(torch.device("cpu")) for b in B]
+dev = torch.device(A["device"]); B = list(mesh.blocks); [b.to(dev) for b in B]
 grad = A["Tl"] in ("grad", "tanh", "sine"); sine = A["Tl"] == "sine"; idx = torch.arange(n); w = torch.zeros(7, 1, n2, n, dtype=D); T0 = torch.zeros(n2, n, dtype=D)
 rnd = torch.randn(1, 1, n, dtype=D, generator=torch.Generator().manual_seed(N("seed"))) * F("noise") if N("seed") else 0.
 for j in range(n2):
@@ -43,12 +43,12 @@ for b in B:
     i0 = int((xf - float(co.buffer("x1f")[3])).abs().argmin()); j0 = round(float(co.buffer("x2v")[s[2]][0]) / 500. - .5) if n2 > 1 else 0
     wb = full[..., i0:i0 + shp[-1]]; jj = [(j0 + k - s[2].start) % n2 for k in range(shp[2])] if n2 > 1 else [0]
     if n2 > 1: assert s[2].start is not None
-    MV.append({"hydro_w": wb[:, :, jj].contiguous()}); wh.append((i0, j0, s))
+    MV.append({"hydro_w": wb[:, :, jj].contiguous().to(dev)}); wh.append((i0, j0, s))
 MV = mesh.initialize(MV)[0]
 def gather():
     W = torch.zeros(7, n2, n, dtype=D); T = torch.zeros(n2, n, dtype=D)
     for b, v, (i0, j0, s) in zip(B, MV, wh):
-        e = b.module("hydro.eos"); P = e.compute("U->W", (v["hydro_u"].clone(),)); t = e.compute("W->T", (P,))[s[1:]][0]; P = P[s][:, 0]
+        e = b.module("hydro.eos"); P = e.compute("U->W", (v["hydro_u"].clone(),)); t = e.compute("W->T", (P,))[s[1:]][0].cpu(); P = P[s][:, 0].cpu()
         W[:, j0:j0 + t.shape[0], i0:i0 + t.shape[1]] = P; T[j0:j0 + t.shape[0], i0:i0 + t.shape[1]] = t
     return W, T
 W0, Ti = gather(); m = slice(h - 16, h + 16) if (V or A["yl"] != A["yh"]) and not grad else slice(0, n); lo, hi = float(T0.min()), float(T0.max()); st, rec = "ok", []
@@ -67,5 +67,5 @@ if sine:  # against the start profile moved by a whole number of layers, middle 
     s = V * steps * dt / F("dz"); assert abs(s - round(s)) < 1e-9; s = round(s); c = slice(n // 3, n - n // 3); mv = lambda a: torch.roll(a, s, -1)
     for nm, a, b in (("T", T, Ti), ("rho", W[0], W0[0])): d = (a - mv(b))[..., c].abs(); sm[nm + "_l1"], sm[nm + "_max"] = float(d.mean()), float(d.max())
 qt = [max(u[len(u) * i // 4:max(len(u) * (i + 1) // 4, len(u) * i // 4 + 1)] or [math.nan]) for i in range(4)]
-A.pop("save"); print("RES " + json.dumps(dict(A, status=st, done=len(rec), init_err=float((Ti - T0).abs().max()), peak=max(e), last=e[-1], umax=max(u), uhalf=u[len(u) // 2], ulast=u[-1],
+A.pop("save"); A["device"] == "cpu" and A.pop("device"); print("RES " + json.dumps(dict(A, status=st, done=len(rec), init_err=float((Ti - T0).abs().max()), peak=max(e), last=e[-1], umax=max(u), uhalf=u[len(u) // 2], ulast=u[-1],
       near=max(r[2] for r in rec) if rec else math.nan, uq=qt, **sm, spread=float((T - T[:1]).abs().max()), build=snapy.__file__.split("/")[-3])))

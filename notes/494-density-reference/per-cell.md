@@ -5,9 +5,13 @@ changed on this branch. It is a proposal; Cheng and the team decide.
 
 ## Verdict: FAIL under rule 4
 
-410 of 415 scored comparisons meet their limit, 5 miss. Rule 4 (`rule-4.md`, SHA-256
+410 of 415 scored comparisons meet their limit, 5 miss. Rule 4 (`rule-4-original.md`, SHA-256
 `09e914368df710c5b8a8e603d05990347f0dc641e917782bbfa45bb866f3252e`) was saved before any scored run, with seeds 61-63. R itself was chosen after the rule 3 results.
-Neither R nor the rule was changed after the scored results.
+R was not changed after the scored results.
+
+**Amended on 2026-12-28, after scoring (CANOE-245):** `rule-4.md`, SHA-256
+`a6f92827480267f08d951d6eec55b1057c125c211a9657b94065acd5a0af31ee`, adds the order range 1.84 to 2.00 on smooth profiles as a recorded exception. The original text
+stands in it unchanged, no other limit is changed, nothing was scored again, and the verdict stays FAIL at 410 of 415.
 
 | Missed | Key off | Key on | Limit |
 |---|---|---|---|

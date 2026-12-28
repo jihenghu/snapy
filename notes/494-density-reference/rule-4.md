@@ -69,3 +69,21 @@ The split refusal is lifted only if 2 and 4 blocks agree with one block to 1e-9 
 Refusals and cost are facts beside the verdict. Column-solve runs and anything else are exploratory and never counted.
 Exploratory column solve, peak error of R against today's in the nine cases of rule 2's group g: "equal" within 10 % or 0.01 K, otherwise better or worse; a run that stops is worse
 than one that does not.
+
+---
+
+# Amendment of 2026-12-28: recorded exception to the order limit
+
+**Written after scoring.** Everything above this line is the rule as it was saved before the first scored run, byte for byte: SHA-256
+`09e914368df710c5b8a8e603d05990347f0dc641e917782bbfa45bb866f3252e`, kept as `rule-4-original.md` and in commit `f40044012031dd6ee85bcebf6c8fab0d5175a903`.
+The amendment is a condition of CANOE-245, set after the results were known.
+
+**The verdict stays FAIL, 410 of 415.** Nothing was scored again, and no limit above is changed. The five misses stay misses.
+
+- **Exception:** for `density-over-reference-pressure`, explicit scheme, closure off, an order of convergence of **1.84 to 2.00** on the smooth wave (group S) is
+  accepted as a recorded exception to "both orders of R must be >= those of today's reference - 0.1". It is not a pass.
+- **What it covers:** the four missed order comparisons: temperature and density, with vapour 0.30 and 0.30 +- 0.10. Both orders count, the one from the finest two
+  grids and the one fitted over 192 to 1536 layers. Today's reference gives 2.08 to 2.24 in the same cases.
+- **Outside the range,** on either side, is not covered. The test `--case order` of chengcli/snapy#498 fails there. It allows 0.005 on each end, because the ends are
+  rounded to two decimals.
+- **Not covered:** the fifth miss, the last wind in the 150 K column at rest (0.00103 m/s against 0.00022 m/s, the same with the key off). See chengcli/snapy#497.

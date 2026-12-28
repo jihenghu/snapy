@@ -5,7 +5,7 @@ It is a proposal; Cheng and the team decide.
 
 **Latest: density / reference pressure in each cell (R), rule 4:** 410 of 415 within limits, 5 misses, so it fails the rule: four on the order of convergence on a smooth
 column, one on the wind in a column at rest that the key off misses equally. It is the proposed design for the explicit scheme, and worse than today's with the column solve. See
-[per-cell.md](per-cell.md), [results-4.md](results-4.md) and [exploratory-4.md](exploratory-4.md).
+[per-cell.md](per-cell.md), [rule-4.md](rule-4.md) (amended after scoring with the order range as a recorded exception; the verdict stays FAIL), [results-4.md](results-4.md) and [exploratory-4.md](exploratory-4.md).
 
 **Update: the explicit-only form was tested under rule 3 and fails it** (212 of 228 within limits, 16 misses): see
 [explicit-only.md](explicit-only.md) for the verdict, the refusals, the split column, the cost and the next option. The text below is the rule 2 stage;
@@ -101,6 +101,13 @@ and composition jumping together and the closure off (63.8 and 0.59 K, against 2
 
 The test covers the explicit scheme only. A change that also touches the column solve needs group g of rule 2 beside it. In a pull request the test
 would set the new key; here the private builds select J or K through `SNAP_DIAG_WB`.
+
+## Key off against main (chengcli/snapy#498)
+
+    python keyoff498.py DIR_MAIN DIR_PR OUT            # CPU: 10 of 10 equal bit for bit
+    python keyoff498.py DIR_MAIN DIR_PR OUT cuda:0     # NOT RUN YET
+
+It makes each of the ten runs twice with main and once with the PR. `jr.py` takes `device=cuda:0` for it; the default is the CPU and gives the same results as before.
 
 ## Commands
 
