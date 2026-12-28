@@ -167,6 +167,27 @@ REFUSED = [
     ("horizontal gate", {H: True}, "horizontal/consistent-temperature-umin 0, got 0.01"),
     ("closure off, no species", {V: False, "species": yaml.safe_load(DECK)["species"][:1]}, "vertical/consistent-temperature true"),
     ("closure off, one x1 cell", {V: False, "geometry__cells__nx1": 1, "geometry__cells__nx2": 16}, "vertical/consistent-temperature true"),
+    # settings nobody named (rule text of the study, line 14)
+    ("shear cfl", {"integration__shear-cfl": 0.5}, "integration/shear-cfl"),
+    ("advection cfl", {"integration__implicit-advection-cfl": 4.0}, "integration/implicit-advection-cfl"),
+    ("fp64 retry off", {"integration__implicit-fallback-fp64": False}, "integration/implicit-fallback-fp64"),
+    ("terrain temperature", {"dynamics__eb-background-temperature": 300.0}, "dynamics/eb-background-temperature"),
+    ("riemann direction", {"dynamics__riemann-solver__dir": "yz"}, "dynamics/riemann-solver/dir"),
+    ("gammad", {"dynamics__equation-of-state__gammad": 1.3}, "dynamics/equation-of-state/gammad"),
+    ("weight", {"dynamics__equation-of-state__weight": 0.002}, "dynamics/equation-of-state/weight"),
+    ("eos file", {"dynamics__equation-of-state__eos-file": "table"}, "dynamics/equation-of-state/eos-file"),
+    ("species entropy", {"species": [dict(s, s0_R=1.0) for s in yaml.safe_load(DECK)["species"]]}, "species/s0_R"),
+    ("limiter without weights", {"dynamics__reconstruct__vertical__shock": False}, "dynamics/reconstruct/vertical/scale and shock"),
+    ("limiter without weights, horizontal", {"dynamics__reconstruct__horizontal__scale": False}, "dynamics/reconstruct/horizontal/scale and shock"),
+    ("cubed layout", {"distribute__layout": "cubed"}, "distribute/layout slab, got cubed"),
+    ("three dimensions", {"geometry__cells__nx2": 4, "geometry__cells__nx3": 4}, "geometry/cells/nx3 1, got 4"),
+    ("blocks in x3", {"geometry__cells__nx2": 8, "geometry__cells__nx3": 8, "distribute__nb3": 2, "distribute__blocks_per_process": 2}, "distribute/nb3 1, got 2"),
+    ("two blocks in a process", {"geometry__cells__nx2": 8, "distribute__nb2": 2, "distribute__blocks_per_process": 2}, "distribute/blocks_per_process 1, got 2"),
+    ("outputs", {"outputs": [{"type": "netcdf", "variables": ["prim"], "dt": 1.0}]}, "no outputs"),
+    ("output queue", {"output_queue_depth": 2}, "output_queue_depth"),
+    ("a default written out", {"integration__shear-cfl": 0.0}, "remove integration/shear-cfl"),
+    ("two at once", {"integration__shear-cfl": 0.0, "dynamics__phase-precision": "auto"}, "remove dynamics/phase-precision, integration/shear-cfl"),
+    ("a section snapy does not read", {"later-section": {"later-key": 1}}, "remove later-section"),
 ]
 
 
@@ -362,6 +383,42 @@ def test_supported_decks_run():
     one = deck(**{"geometry__cells__nx1": 1, "geometry__cells__nx2": 16})
     said = message(step, build(one))
     assert "implicit scheme requires nb1 = 1" in said and message(step, build(off(one))) == said, said
+
+
+def test_accepts_the_settings_of_the_agreed_decks():
+    # beyond DECK and test_supported_decks_run; run_c5.py's key-on decks and
+    # settings that other tests run with the key on
+    for name, entries in (
+        ("small dry deck", {"dynamics__equation-of-state__max-iter": 10, "dynamics__equation-of-state__ftol": 1.0e-6, "distribute": {"layout": "slab", "nb2": 1, "nb3": 1, "verbose": False}, "integration__execution": None, "dynamics__precision": None, "problem": {"Ps": 1.0e5}}),
+        ("floor record", {"dynamics__face-event-counts": True, "dynamics__equation-of-state__temperature-floor": 20.0}),
+        ("named, no effect", {"geometry__cells__interp_order": 4, "dynamics__tracer-precision": "float32"}),
+        ("covered by a test", {"integration__redo": False, "species": [dict(s, u0_R=1.0) for s in yaml.safe_load(DECK)["species"]]}),
+        ("refused values left at the allowed one", {"dynamics__perturbation": False, "dynamics__conversion-order": 2, "integration__execution-strict": False, "scalar": {"nvar": 0}}),
+    ):
+        mesh = build(deck(**entries))
+        step(mesh)
+        assert solves(mesh) > 0, name
+
+
+def test_refuses_unlisted_options_set_from_python():
+    for change, setting in (
+        (lambda h: h.icorr().shear_cfl(0.5), "integration/shear-cfl 0, got 0.5"),
+        (lambda h: h.icorr().advection_cfl(4.0), "integration/implicit-advection-cfl 1, got 4"),
+        (lambda h: h.eb_background_temperature(300.0), "dynamics/eb-background-temperature 0, got 300"),
+    ):
+        opts = options(deck())
+        change(opts.block().hydro())
+        said = message(snapy.Mesh, opts)
+        assert KEY + " requires " + setting in said, said
+        mesh = build(deck())  # and after the build: at the solve
+        change(mesh.blocks[0].options.hydro())
+        assert KEY + " requires " + setting in message(step, mesh)
+    # a deck setting stays refused if the key is turned on afterwards
+    mesh = build(off(deck(**{"integration__shear-cfl": 0.0})))
+    recon = mesh.blocks[0].options.hydro().recon1()
+    recon.consistent_temperature(True)
+    mesh.blocks[0].options.hydro().icorr().net_flux("donor")
+    assert "remove integration/shear-cfl" in message(step, mesh)
 
 
 def test_options_changed_after_the_build():

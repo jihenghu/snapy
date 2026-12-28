@@ -58,6 +58,7 @@ ImplicitOptions ImplicitOptionsImpl::from_yaml(const std::string& filename,
     return nullptr;
   }
   op->net_flux() = net_flux;
+  op->unlisted() = unlisted_net_flux_settings(config);
   op->precision() = intg["implicit-precision"].as<std::string>(op->precision());
   op->fallback_fp64() =
       intg["implicit-fallback-fp64"].as<bool>(op->fallback_fp64());

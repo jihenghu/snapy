@@ -3,7 +3,9 @@
 // of one column, vic_net_flux_impl.h).
 
 // C/C++
+#include <algorithm>
 #include <atomic>
+#include <set>
 
 // torch
 #include <ATen/Parallel.h>
@@ -43,7 +45,73 @@ bool uniform(std::vector<double> const &x1f) {
       return false;
   return true;
 }
+
+// The deck settings that may be present with vic-net-flux on. Any other one is
+// refused, a later one included. R is the study's rule-text-454.md (line 14),
+// the plan prototype-plan-454-v2.md (section 1.5), both in
+// notes/454_net_flux_solve. To add one: name it in the plan with its deck, or
+// test it with the key on. An entry covers everything below it.
+std::set<std::string> const kListed = {
+    // named by R or the plan, or part of every agreed deck
+    "reference-state/Tref", "reference-state/Pref", "species/name",
+    "species/composition", "species/cv_R", "species/phase", "geometry/type",
+    "geometry/bounds", "geometry/cells", "distribute/layout",
+    "distribute/backend", "distribute/nb2", "distribute/nb3",
+    "distribute/blocks_per_process", "distribute/verbose", "dynamics/precision",
+    "dynamics/acoustic-filter", "dynamics/face-event-counts",
+    "dynamics/tracer-precision", "dynamics/equation-of-state/type",
+    "dynamics/equation-of-state/density-floor",
+    "dynamics/equation-of-state/pressure-floor",
+    "dynamics/equation-of-state/temperature-floor",
+    "dynamics/equation-of-state/limiter", "dynamics/reconstruct",
+    "dynamics/riemann-solver/type", "boundary-condition", "integration/type",
+    "integration/cfl", "integration/nlim", "integration/tlim",
+    "integration/ncycle_out", "integration/implicit-scheme",
+    "integration/vic-net-flux", "integration/execution",
+    "forcing/const-gravity",
+    // read by the drivers, not by snapy
+    "problem",
+    // not in the plan: in the agreed deck jupiter_crm_dry_small
+    "dynamics/equation-of-state/max-iter", "dynamics/equation-of-state/ftol",
+    // not in the plan: tested with the key on (test_floor_record.py,
+    // test_vic_net_flux_solve.py)
+    "integration/redo", "species/u0_R",
+    // check_net_flux checks the value
+    "reference-state/use-nasa9-cp", "reference-state/use-h2-cp", "geometry/x1f",
+    "distribute/nb1", "dynamics/perturbation", "dynamics/perturbation-flux",
+    "dynamics/anomaly", "dynamics/x1-mass-covariance",
+    "dynamics/disable-flux-x1", "dynamics/disable-flux-x2",
+    "dynamics/disable-flux-x3", "dynamics/flux-covariance",
+    "dynamics/wb-wall-clamp", "dynamics/level-set-velocity",
+    "dynamics/conversion-order", "dynamics/conserve-axial-momentum",
+    "integration/execution-strict", "integration/implicit-precision",
+    "integration/vic-cancel-counterflow", "scalar/nvar", "outputs"};
+
+void find_unlisted(YAML::Node const &node, std::string const &path,
+                   std::vector<std::string> &found) {
+  if (kListed.count(path)) return;
+  auto const below = path.empty() ? path : path + "/";
+  // the path is a section if the list has an entry below it
+  auto next = kListed.lower_bound(below);
+  bool const section =
+      next != kListed.end() && next->compare(0, below.size(), below) == 0;
+  if (section && node.IsMap()) {
+    for (auto const &item : node)
+      find_unlisted(item.second, below + item.first.as<std::string>(), found);
+  } else if (section && node.IsSequence()) {  // species
+    for (auto const &item : node) find_unlisted(item, path, found);
+  } else if (!(section && node.IsNull()) &&
+             std::find(found.begin(), found.end(), path) == found.end()) {
+    found.push_back(path);
+  }
+}
 }  // namespace
+
+std::vector<std::string> unlisted_net_flux_settings(YAML::Node const &deck) {
+  std::vector<std::string> found;
+  find_unlisted(deck, "", found);
+  return found;
+}
 
 void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   auto const &icorr = hydro.icorr();
@@ -194,6 +262,42 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   require(!on(hydro.recon23()) || gate(hydro.recon23()) == 0.,
           "dynamics/reconstruct/horizontal/consistent-temperature-umin 0, got ",
           gate(hydro.recon23()));
+
+  //// ---- settings nobody named (R line 14) ---- ////
+  // values outside the list, set in the deck or on the options
+  require(block.layout()->type() == "slab", "distribute/layout slab, got ",
+          block.layout()->type());
+  require(block.layout()->nb(3) == 1, "distribute/nb3 1, got ",
+          block.layout()->nb(3));
+  require(block.layout()->blocks_per_process() == 1,
+          "distribute/blocks_per_process 1, got ",
+          block.layout()->blocks_per_process());
+  require(block.coord()->nc3() == 1, "geometry/cells/nx3 1, got ",
+          block.coord()->nx3());
+  for (auto const &[r, name] :
+       {std::pair{hydro.recon1(), "vertical"}, {hydro.recon23(), "horizontal"}})
+    require(!r || r->interp()->scale() == r->shock(), "dynamics/reconstruct/",
+            name, "/scale and shock both true or both false");
+  require(hydro.riemann()->dir() == RiemannSolverOptionsImpl::create()->dir(),
+          "the default dynamics/riemann-solver/dir, got ",
+          hydro.riemann()->dir());
+  require(hydro.eb_background_temperature() == 0.,
+          "dynamics/eb-background-temperature 0, got ",
+          hydro.eb_background_temperature());
+  require(!hydro.refcol(), "no dynamics/reference-column");
+  require(icorr->advection_cfl() == 1.,
+          "integration/implicit-advection-cfl 1, got ", icorr->advection_cfl());
+  require(icorr->shear_cfl() == 0., "integration/shear-cfl 0, got ",
+          icorr->shear_cfl());
+  require(icorr->fallback_fp64(), "integration/implicit-fallback-fp64 true");
+  require(block.outputs().empty(), "no outputs");
+  // and any other setting of the deck, by its presence
+  std::string unlisted;
+  for (auto const &path : icorr->unlisted())
+    unlisted += (unlisted.empty() ? "" : ", ") + path;
+  require(unlisted.empty(),
+          "only settings that the study's plan names, remove ", unlisted);
+
   // one x1 cell is snapy's own refusal, at the first solve; fewer cells than
   // ghosts (3 with weno5) is its own too, so the check below is a guard
   int nx1 = block.coord()->nx1();

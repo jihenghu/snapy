@@ -96,8 +96,10 @@ ImplicitOptions
       ``flux-covariance`` and ``wb-wall-clamp`` on, and periodic or reflecting
       x2 and x3 ends are required too. Passive scalars, sedimentation,
       chemistry, diffusion, embedded boundaries, graph capture and CUDA blocks
-      are refused, as is every other setting without a test. At driver-filled
-      ends the explicit flux is kept and the implicit change sees a wall.
+      are refused. So is every other deck setting that the prototype's plan does
+      not name, even one written out with its default value: the message gives
+      its path. At driver-filled ends the explicit flux is kept and the implicit
+      change sees a wall.
 
       :return: ``"off"`` (default), ``"donor"``, ``"flux-recon"`` or ``"recon"``
       :rtype: str

@@ -60,11 +60,16 @@ struct ImplicitOptionsImpl {
   //! closure. No deck key sets it; test code calls it on the options before
   //! the block is built, and the block then prints a TEST ONLY line
   ADD_ARG(bool, test_only_closure_off) = false;
+  //! deck settings that the net-flux solve's phase 1 plan does not name
+  //! (unlisted_net_flux_settings); refused with vic-net-flux on
+  ADD_ARG(std::vector<std::string>, unlisted) = {};
 };
 using ImplicitOptions = std::shared_ptr<ImplicitOptionsImpl>;
 
 //! refuses a value that integration/vic-net-flux does not have
 void check_net_flux_value(std::string const& value);
+//! the paths of a deck's settings that are not on the net-flux solve's list
+std::vector<std::string> unlisted_net_flux_settings(YAML::Node const& deck);
 //! With integration/vic-net-flux on, refuses every configuration the net-flux
 //! solve does not cover; the message names the key and the setting. Called
 //! when the block is built and again at each solve, because options can change
