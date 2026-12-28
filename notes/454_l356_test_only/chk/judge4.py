@@ -1,7 +1,7 @@
 """Checks of l4.py on made-up results only; no model step and no real result. usage: python judge4.py DIR [--part1]   (DIR holds l4.py)
 Part 1: each made-up set against the wanted exit code and text. Part 2: each guard is broken in a copy of the script held in memory, and
 the check that belongs to it must then fail. Cases named "point N: ..." belong to the six agreed changes after 31592e7a."""
-import contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile, types
+import contextlib, copy, io, json, math, os, shutil, subprocess, sys, tempfile, types
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
@@ -29,13 +29,15 @@ def results():
     return out
 
 
-def run(change, code=SOURCE, pins=True, agreed=True, only="NT", twice=False, lose=None):
+def run(change, code=SOURCE, pins=True, agreed=True, only="NT", twice=False, lose=None, adder=None):
     """Writes the changed set, judges it with the script text `code`; returns exit code and output."""
     s = results()
     change(s)
     m = types.ModuleType("l4_copy")
     m.__file__ = l4.__file__
     exec(compile(code, "l4_copy", "exec"), m.__dict__)
+    if adder:  # takes the place of Python's own sum() in the script
+        m.sum = adder
     with tempfile.TemporaryDirectory() as D:
         dirs = []
         for b in only:
@@ -78,6 +80,14 @@ def energy(by, k=17):  # E + P leaves its start by the share `by`, through the i
     def f(s):
         t = rec(s)["totals"]
         t[k][8:11] = [START[8] + by * sum(START[8:11]), *START[9:11]]
+    return f
+
+
+def three(first, later, k=17):
+    """E, P_potential and P_slope are `first` in every step and `later` in step k."""
+    def f(s):
+        for q in rec(s)["totals"]:
+            q[8:11] = later if q[0] == k else first
     return f
 
 
@@ -128,6 +138,9 @@ def script(name, x="0" * 64):
 
 none = lambda s: None
 JUST = 1.001e-12  # just over the limit of 1e-12
+# 0.1 + 0.2 + 0.3 is 0.6000000000000001 from left to right; 0.3 + 0.2 + 0.1, and both with a compensated sum, are 0.6
+UP, DOWN = [0.1, 0.2, 0.3], [0.3, 0.2, 0.1]
+LEFT = f"E + P: largest relative difference {abs((0.3 + 0.2 + 0.1) - (0.1 + 0.2 + 0.3)) / (0.1 + 0.2 + 0.3):.6e} at step 17"
 C = {  # name: (change, wanted exit code, wanted text, options)
     "clean pass": (none, 0, "L4: PASSED; 4 of 4 scored runs pass"),
     "just under the limit": (scale("H2", 17, 0.999e-12), 0, "L4: PASSED"),
@@ -138,6 +151,8 @@ C = {  # name: (change, wanted exit code, wanted text, options)
     "over: E + P": (energy(JUST), 1, f"{CASE}, N: missed: E + P (all"),
     "over, falling": (scale("H2O", 17, -JUST), 1, f"{CASE}, N: missed: H2O (all"),
     "E and P trade, E + P stays": (both(total(17, 8, START[8] + 1000.0), total(17, 9, START[9] - 900.0), total(17, 10, START[10] - 100.0)), 0, "L4: PASSED"),
+    "E + P from left to right, own sum()": (three(UP, DOWN), 0, LEFT),
+    "E + P from left to right, compensated sum()": (three(UP, DOWN), 0, LEFT, dict(adder=math.fsum)),
     "only the slope part moves": (total(17, 10, START[10] * 1.01), 1, f"{CASE}, N: missed: E + P (all"),
     "gone by the last step": (scale("mass", 0, 5e-12, steps=[11, 12, 13]), 1, "total mass: largest relative difference 5.0"),
     "slow drift, small in each step": (lambda s: [scale("mass", k, k * 1e-13)(s) for k in range(1, 41)], 1, "at step 40, limit 1e-12: OVER"),
@@ -241,6 +256,7 @@ BREAK = [  # (guard, text in l4.py, broken text, the checks that must then fail)
     *((f"quantity {k}", f'"{k}": ["{p}"' + ("" if k == "E + P" else "], "), "" if k != "E + P" else f'"x": ["mass"], "{k}": ["mass"]}} or {{"{k}": ["{p}"', [f"over: {k}"]) for k, p in (("total mass", "mass"), ("H2", "H2"), ("He", "He"), ("E + P", "energy"))),
     ("quantity H2O", '"H2O": ["H2O"], ', "", ["over: H2O"]),
     ("slope part of P", ', "P_slope"]}', "]}", ["only the slope part moves", "E and P trade, E + P stays"]),
+    ("addition from left to right", "        for p in parts[1:]:\n            total = total + q[TOTALS.index(p)]\n        return total\n", "        return sum(q[TOTALS.index(p)] for p in parts)\n", ["E + P from left to right, compensated sum()"]),
     ("both signs", "(abs(value(q, parts) - start) / abs(start), q[0])", "((value(q, parts) - start) / abs(start), q[0])", ["over, falling"]),
     ("every accepted step", 'for q in r["totals"][1:])', 'for q in r["totals"][-1:])', ["gone by the last step", "over: H2"]),
     ("comparison with the start, not the step before", "(abs(value(q, parts) - start) / abs(start), q[0]) for q in", '(abs(value(q, parts) - value(r["totals"][q[0] - 1], parts)) / abs(start), q[0]) for q in', ["slow drift, small in each step"]),

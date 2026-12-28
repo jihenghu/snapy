@@ -67,7 +67,7 @@ RESULTS = {  # SHA256SUMS of that commit
 }
 # The runs carry CRITERIA.md of b6e9e686, whose L4 text was not yet agreed. The agreed text came later, without a new run. So the
 # runs must carry the old hash (SCRIPTS), and the file beside this script must be the agreed text that this script follows:
-CRITERIA_NOW = "57b14127dc2365ac3fcbe4d04663b12d8d100174171a9611439542d9dbe8733f"  # its L4 part follows the plan line cited at the top
+CRITERIA_NOW = "020c1cc375326a38efecda225a4eb011492082cf3824119ab43219d091eed3bf"  # its L4 part follows the plan line cited at the top
 FLOORS = ["nan", "density", "temperature", "species", "species_roundoff", "w_density", "w_pressure", "w_species", "forcing", "dry_clamp",
           "face_density", "face_pressure", "face_species", "species_clamp"]  # src/eos/ef_status.hpp, floor_name() at f3ced0af
 
@@ -163,7 +163,12 @@ def floors(name, r, n):
 
 def drifts(name, r):
     """{quantity: (largest relative difference from the start, its step)} over all accepted steps; None without an accepted step."""
-    value = lambda q, parts: sum(q[TOTALS.index(p)] for p in parts)
+    def value(q, parts):  # a + b + c from left to right; Python's own sum() of floats adds in another way since 3.12
+        total = q[TOTALS.index(parts[0])]
+        for p in parts[1:]:
+            total = total + q[TOTALS.index(p)]
+        return total
+
     out = {}
     for k, parts in QUANTITIES.items():
         start = value(r["totals"][0], parts)

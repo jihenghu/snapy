@@ -8,6 +8,8 @@ ok   over: H2O: exit 1
 ok   over: E + P: exit 1
 ok   over, falling: exit 1
 ok   E and P trade, E + P stays: exit 0
+ok   E + P from left to right, own sum(): exit 0
+ok   E + P from left to right, compensated sum(): exit 0
 ok   only the slope part moves: exit 1
 ok   gone by the last step: exit 1
 ok   slow drift, small in each step: exit 1
@@ -127,6 +129,7 @@ ok   without 'quantity He': over: He: exit 0, check fails
 ok   without 'quantity E + P': over: E + P: exit 0, check fails
 ok   without 'quantity H2O': over: H2O: exit 0, check fails
 ok   without 'slope part of P': only the slope part moves: exit 0, check fails; E and P trade, E + P stays: exit 1, check fails
+ok   without 'addition from left to right': E + P from left to right, compensated sum(): exit 0, check fails
 ok   without 'both signs': over, falling: exit 0, check fails
 ok   without 'every accepted step': gone by the last step: exit 0, check fails; over: H2: exit 0, check fails
 ok   without 'comparison with the start, not the step before': slow drift, small in each step: exit 0, check fails
@@ -226,4 +229,4 @@ L3-dt250-s2, T: within the limit (all steps taken)
   E + P: largest relative difference 2.004873e-15 at step 2, limit 1e-12: within
 L4: NOT PASSED: L3-dt110-s2; 3 of 4 scored runs pass
 exit 1
-170 checks and 49 broken guards, 0 not as wanted; made-up results only, no model step
+172 checks and 50 broken guards, 0 not as wanted; made-up results only, no model step
