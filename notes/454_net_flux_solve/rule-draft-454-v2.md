@@ -13,7 +13,7 @@
 >
 > **Tests:** full CPU suite on a clean CPU build of jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 >
-> **For closure, conservation and floors, [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md) (R, by Sihe) is the text:** cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. All three, Sihe, Xinyue and I, have agreed to the whole file at this commit. It changes again only as its lines 3 and 74 say: until the first scored run by a reply in the thread and a new commit there, after that run not at all. The copy next to this file is older. R is not changed here.
+> **For closure, conservation and floors, [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/1c5baffb5b4365cf1d99574cc988b9d203dfab9d/notes/454_net_flux_solve/rule-text-454.md) (R, by Sihe) is the text:** cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`, SHA-256 `ed66fd7f91e828263d67a76ff4acfc7d850ab6666acf07d1e6873aa0f237e152`. All three, Sihe, Xinyue and I, have agreed to the whole file at `272b87be6bb6137ce28731823648c3c8c08a05b5` (SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`), the version C5 was scored under, and to the only changes since then, in lines 3 and 74. It changes only by a reply in the thread and a new commit there; the texts of a line do not change after that line's first scored run. The copy next to this file is older. R is not changed here.
 
 Common to all runs:
 
@@ -123,7 +123,7 @@ R asks a build to state its P before the first scored run if it differs from mai
 
 ## 5. Floors in scored runs: Sihe's text
 
-**Section 2b of R is the only floor rule.** Sihe, Xinyue and I agree to it as text. Source: [`rule-text-454.md`, lines 47-66](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66), cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. Quoted word for word.
+**Section 2b of R is the only floor rule.** Sihe, Xinyue and I agree to it as text. Source: [`rule-text-454.md`, lines 47-66](https://github.com/cshsgy/snapy/blob/1c5baffb5b4365cf1d99574cc988b9d203dfab9d/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66), cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`, file SHA-256 `ed66fd7f91e828263d67a76ff4acfc7d850ab6666acf07d1e6873aa0f237e152`. Quoted word for word.
 
 > ## 2b. Floors in scored runs (added 2026-12-26, after the floor record at jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68`; asked by Jiheng 1798318025; F1-F2 agreed by Xinyue 1798318237 and Jiheng 1798318332; F3 text from Jiheng 1798318332 with Xinyue's changes 1798318237 and details 1798318383)
 >
@@ -264,7 +264,7 @@ Each refused path stops with an error that names the key and the failed setting.
 
 ## 9. Key off
 
-Bitwise equal to the prototype's base on every deck in the list, each as it is, and once more with only the filter key added, on every deck that the base accepts with it (R line 30). The decks, their commits, the state of the filter key and their named changes are in the plan, 1.5. C5 scores only this bitwise agreement, not stability or accuracy. Met in eight development cases on CPU. CUDA and graph capture are phase 2.
+Bitwise equal to the prototype's base on every deck in the list, each as it is, and once more with only the filter key added, on every deck that the base accepts with it (R line 30). The decks, their commits, the state of the filter key and their named changes are in the plan, 1.5. C5 scores only this bitwise agreement, not stability or accuracy. Met in eight development cases on CPU. CUDA and graph capture are phase 2. In C5, `straka_key.yaml`, `straka_single_key.yaml` and the small dry deck have only one gas, so the closure returns there before it does anything. With the design A key on, these three and the uniform counterflow column were all compared with the closure on against off (R line 31), but only the uniform counterflow column reaches the closure's code.
 
 ## 10. Fixing the rule
 

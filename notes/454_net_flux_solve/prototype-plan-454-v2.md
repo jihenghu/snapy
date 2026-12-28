@@ -24,9 +24,9 @@
 | The v_t,f paragraph of N (1.4) | 12f |
 | One cell per step as the bound of the limit for flow through the ends; a limit that counts the inflow is parked | study thread, post 1798315410 |
 | Floors, `interp_order` and `tracer-precision` allowed, **if** this plan states the pressure-floor hole and every scored run records the floors (1.5) | the same post |
-| The floor rule, section 2b of R, as text, with the later edits. Xinyue and I agree to it too | [R, lines 47-66](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66) |
+| The floor rule, section 2b of R, as text, with the later edits. Xinyue and I agree to it too | [R, lines 47-66](https://github.com/cshsgy/snapy/blob/1c5baffb5b4365cf1d99574cc988b9d203dfab9d/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66) |
 | K1 on closed columns only in phase 1 | the same post; now R line 43 |
-| **The whole of R, agreed by all three: Sihe, Xinyue and me.** This is agreement to the rule file, not yet to the rule in this version 2 | cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67` |
+| **The whole of R, agreed by all three: Sihe, Xinyue and me.** This is agreement to the rule file, not yet to the rule in this version 2 | cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`; since then only lines 3 and 74 have changed, agreed by all three, at `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`, file SHA-256 `ed66fd7f91e828263d67a76ff4acfc7d850ab6666acf07d1e6873aa0f237e152` |
 
 12f does not check the measured figures, the derivation of the 1.4 bound, the set-up of those runs or their results file. The study thread is not public; posts are cited by their Slack time, as in R.
 
@@ -53,7 +53,7 @@ Version 1 is `prototype-plan-454.md` at jihenghu/snapy `7caec00197de882689740240
 | **F** | jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68` | S plus the floor record (counts), branch `canoe246-prototype` |
 | **G** | jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47` | F plus the sizes of the floor changes, branch `canoe246-prototype` |
 | **N** | jihenghu/snapy `3ab83656dab2479698166d341f8fc9bcfbdd134d` | design text `PART2.md`, branch `pr454-net-flux-solve` |
-| **R** | cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5` | Sihe's rule text [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md), file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. It changes again only as its lines 3 and 74 say: until the first scored run by a reply in the thread and a new commit there, after that run not at all. The copy next to this file is older and has no section 2b |
+| **R** | cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d` | Sihe's rule text [`rule-text-454.md`](https://github.com/cshsgy/snapy/blob/1c5baffb5b4365cf1d99574cc988b9d203dfab9d/notes/454_net_flux_solve/rule-text-454.md), file SHA-256 `ed66fd7f91e828263d67a76ff4acfc7d850ab6666acf07d1e6873aa0f237e152`. C5 was scored under `272b87be6bb6137ce28731823648c3c8c08a05b5` (file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`); only lines 3 and 74 have changed since then. R changes only by a reply in the thread and a new commit there; the texts of a line do not change after that line's first scored run. The copy next to this file is older and has no section 2b |
 | **L** | jihenghu/snapy `ba5217f8a0009f759ac1fc84c283b13d5b5582be` | `CLOUD-CASE.md`, file SHA-256 `460ad2ced256b7373c22817f4822ccc1959e05918c68922c20d3aadaba5bd370` |
 | **K** | chengcli/snapy `b495250d46ffa780a8ea830daa4243a84991971e` | head of #454 |
 | **V1** | jihenghu/snapy `7caec00197de8826897402403c67f0833447da85` | plan version 1 |
@@ -206,7 +206,7 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 - **Added up to G:** `species_clamp`, the species part of #488's donor clamp, as a column; the size of every change; and the sums F3 needs, in `floor_steps`, `floor_partial` and `floor_amounts` and their run totals ([user guide at G](https://github.com/jihenghu/snapy/blob/f3ced0af4fbdfe593174af89bb7ae1f2b8123c47/docs/user_guide/execution.rst?plain=1#L186)). Numbers are per block and start again at a restart: add them over blocks and restarts before dividing.
 - It changes no state, no rejection and no time step.
 
-**The rule for floors in scored runs is section 2b of R, and nothing else.** Source: [`rule-text-454.md`, lines 47-66](https://github.com/cshsgy/snapy/blob/272b87be6bb6137ce28731823648c3c8c08a05b5/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66), cshsgy/snapy `272b87be6bb6137ce28731823648c3c8c08a05b5`, file SHA-256 `34d7552c402de9d0167482e6bc08432b485794766e6867067e00824d8f0f3f67`. Quoted word for word.
+**The rule for floors in scored runs is section 2b of R, and nothing else.** Source: [`rule-text-454.md`, lines 47-66](https://github.com/cshsgy/snapy/blob/1c5baffb5b4365cf1d99574cc988b9d203dfab9d/notes/454_net_flux_solve/rule-text-454.md?plain=1#L47-L66), cshsgy/snapy `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`, file SHA-256 `ed66fd7f91e828263d67a76ff4acfc7d850ab6666acf07d1e6873aa0f237e152`. Quoted word for word.
 
 > ## 2b. Floors in scored runs (added 2026-12-26, after the floor record at jihenghu/snapy `5cacb63aaf05e6286e047749c2513ef6ba47ad68`; asked by Jiheng 1798318025; F1-F2 agreed by Xinyue 1798318237 and Jiheng 1798318332; F3 text from Jiheng 1798318332 with Xinyue's changes 1798318237 and details 1798318383)
 >
@@ -364,7 +364,7 @@ Conditions with them: the same settings on both sides; H2 alone, or "no H2", sta
 - `outputs` reduced;
 - for the key-on arm: `vic-net-flux`, `consistent-temperature: true` and `consistent-temperature-umin: 0` in `reconstruct/vertical`.
 
-It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is about 25 s. It has one dry gas and no vapour. The key-off comparison at S already uses it. The two C5 arms with the key on were **not** compared; that is a scored check. The size and the step are my proposal, and Sihe agrees (O9, 1798331040.510599).
+It keeps grav1 -22, the limiter, `scale` and `shock`, and cfl 0.45. The step is about 25 s. It has one dry gas and no vapour. The key-off comparison at S already uses it. C5 has compared the two arms with the key on, closure off against on, at G with `donor`, `flux-recon` and `recon`: bitwise equal over 20 accepted steps. With one gas the closure returns before it does anything, so this does not test the closure. C5 as a whole is not passed (line 3). The size and the step are my proposal, and Sihe agrees (O9, 1798331040.510599).
 
 ### Deck table: commit and filter key
 
@@ -480,7 +480,7 @@ The first table is ruled. The choice in the second is not agreed yet; "Proposal"
 
 | | Choice | Proposal |
 |---|---|---|
-| **O2** | The rule in this version 2 as a whole. T3 of H2 and C5 are already scored (line 3). R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text, and then `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912); Xinyue has read both and asked for text changes only. **Both still have to confirm this commit** |
+| **O2** | The rule in this version 2 as a whole. T3 of H2 and C5 are already scored (line 3). R itself is agreed by all three | the draft rule together with R at `1c5baffb5b4365cf1d99574cc988b9d203dfab9d`. The answers that follow were given with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text, and then `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912); Xinyue has read both and asked for text changes only. **Both still have to confirm this commit** |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 
@@ -507,8 +507,8 @@ Settled, numbers not reused: O8 (zero faces with two opposing gas transfers, cou
 - Whether the graph deck stays bounded at full steps on main, and why its kinetic energy rises (O26). The fixed-step and full-step runs were on M only, not on the prototype, #454 or #455.
 - What the recording key does to the states on the base, and on CUDA. The bitwise check of the key was on the prototype, CPU FP64.
 - C2 over its full 2200 s; C3; C4; C7; K1's vertical momentum. None has been run in snapy as the rule asks.
-- `straka.yaml` with the key on and the uniform counterflow column with `recon` or `flux-recon`, and at G; the runs so far used `donor` at `d330370d`.
-- The closure on straka as shipped (ideal-gas, LMARS), which C5 asks for with the key off.
+- `straka.yaml` (its ideal-moist version) and the uniform counterflow column with the key on, beyond 20 steps. C5 ran both at G for 20 accepted steps with `donor`, `flux-recon` and `recon`, closure off and on.
+- The closure on `straka.yaml` and `straka_single.yaml` as shipped (ideal-gas, LMARS), key off, beyond 20 steps. C5 ran both with the closure on, on the base and at G: bitwise equal over 20 accepted steps. With one gas the closure returns before it does anything, so this does not test the closure. C5 as a whole is not passed (line 3).
 - T3 in one column, T4, T5, L3 to L9 and H8 in snapy. T3 of H2 (8 columns) is scored (line 3).
 - Anything else on CUDA.
 - Condensates with the closure or the solve.
