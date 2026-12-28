@@ -4,8 +4,7 @@
 >
 > **Open choices, by who decides** (section 2 has the proposals):
 >
-> - **Sihe and Xinyue:** O2. Both still have to confirm this commit. O36: the filter in the one-column case of L6
-> - **Sihe:** the limiter setting of L9 (draft rule, section 6), proposed by Xinyue
+> - **Sihe and Xinyue:** O2. Both still have to confirm this commit.
 > - **Ruled by Cheng, no longer open** ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done): O5, O6, O7, O11 and O24 (section 2 of the plan)
 >
 > **State of the agreement:** Sihe and Xinyue have each read both files in full at `73ad89c81e5656987d78091b051bc6818a88644f`. Sihe says yes once the H8 limit and the note on C3's growth guard are in (1798331025.097869, 1798331040.510599). Xinyue says yes once Xinyue's changes are in (1798331375.170129); Sihe and I agree to those changes (1798331440.651059). The text on H8's runs and its reference build (K) is agreed by all three (Sihe 1798333698.736789, Xinyue 1798333719.501179). All of them are in this version. O31, O32, O33, O34, O35, O28, the C5 readings and Xinyue's two texts on an early end and on whose verdict counts are now agreed; the posts are in section 2 of the plan. Xinyue's texts 1 and 2 on K1's vertical momentum (1798334702.850659, copied in 1798337232.220939) are now in the draft rule, section 2, word for word, with the later O32 text as the rule for a "not determined" step. O5, O6, O7, O11 and O24 are ruled by Cheng ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done). K1's vertical-momentum row stays "not run" until Sihe, Xinyue and I all confirm it. Sihe confirmed the previous version, `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912). Xinyue has read it and asked for text changes only. **The rule is not yet agreed:** Sihe and Xinyue still have to confirm this commit, and no scored run starts before that.
@@ -14,7 +13,7 @@
 >
 > **Tests:** full CPU suite on a clean CPU build of jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: 364 tests registered, 328 passed, 0 failed, 27 skipped (26 need CUDA, 1 needs MPS), 9 disabled (CUDA). CUDA and graph capture are not covered.
 
-> **Warning:** the column scripts, `PART2.md` and the records beside this plan are the uncorrected versions, with the scale error (1.3). Do not run or quote them. The corrected ones are at jihenghu/snapy `e4fbcd10fba946bf8aea8b948a3c7b365899ae73`; the current text of `PART2.md` is N.
+> **Warning:** the column scripts, `PART2.md` and the records beside this plan are the uncorrected versions, with the scale error (1.3). Do not run or quote them. The corrected ones are at jihenghu/snapy `e4fbcd10fba946bf8aea8b948a3c7b365899ae73`; the current text of `PART2.md` is N. Two files are the same in the corrected commit: `clos.py` and `rule_k/cases.py`. Both load `two.py`, which is not.
 
 **What Sihe has agreed to. These points only, and by reading; not the plan and not the draft rule next to it. R itself is agreed as a whole, see the last row:**
 
@@ -177,15 +176,15 @@ Largest error as a share of the 10 m/s profile, sheared-profile test, limit off:
 | Setting | Decks that need it | S |
 |---|---|---|
 | `limiter: false` | straka, straka_single; L3 and L6 of the draft rule, section 6 (agreed: Sihe 1798460334, Xinyue 1798460187, and me) | allowed |
-| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; L9 of the draft rule, section 6 (new, proposed by Xinyue, for Sihe to confirm) | allowed |
+| `limiter: true` | C1-C4 contacts, counterflow column, small dry deck; L9 of the draft rule, section 6 (proposed by Xinyue; Sihe's final yes 1798461567.395899) | allowed |
 | `scale: false`, `shock: false` in weno5 | straka, straka_single | allowed |
 | `scale: true`, `shock: true` in weno5 | C1-C4 contacts, counterflow column, small dry deck | allowed |
 | reflecting x2 and x3 ends | straka, straka_single | allowed |
 | periodic x2 and x3 ends | all others | allowed |
 | several blocks in x2 (`nb2: 2`) | straka | allowed |
-| several columns (nx2 > 1) | straka, straka_single, counterflow column (nx2 8), small dry deck; T2 and L3 of the draft rule, section 6, 8 columns each (new here, for Sihe and Xinyue to read) | allowed |
+| several columns (nx2 > 1) | straka, straka_single, counterflow column (nx2 8), small dry deck; T2, T3 (in H2 only), T5 and L3 (L4 uses the same runs) of the draft rule, section 6, 8 columns each; C7's 2-D slab, 64 columns | allowed |
 | driver-filled x1 ends (`custom`) | C2 | allowed; bound in the draft rule, section 3 |
-| `dynamics/acoustic-filter` | T2, L3 and L6 of the draft rule, section 6, with the design A key on (L3 and L6 agreed: Sihe 1798460334, Xinyue 1798460187, and me; whether it is on in the one-column case of L6 is open, O36). Otherwise on only in C5's key-off repeat; off or absent in every other scored run of C1-C7, K1 and K2 (R lines 15, 16 and 30) | allowed, with its own test |
+| `dynamics/acoustic-filter` | T2, L3 and L6 of the draft rule, section 6, with the design A key on (L3 and L6 agreed: Sihe 1798460334, Xinyue 1798460187, and me; in the one-column case of L6 it is off, key absent or false, O36). Otherwise on only in C5's key-off repeat; off or absent in every other scored run of C1-C7, K1 and K2 (R lines 15, 16 and 30). T3 on 8 columns in H2, design A key on: g = -0.001 and -10 only, configured `cfl: 1.2`, step 1.25 s set by the driver (actual acoustic CFL 1.09), limit 0.3 K, x2 cells 1500 m wide (chosen to keep T2's and L3's ratio of width to step; no note gives it). g = 0 is not in H2, because the filter requires negative gravity. The noise and the unscored repeat after a miss are in the draft rule, section 6 | allowed, with its own test |
 | density, pressure and temperature floors | every deck sets the first two | allowed (Sihe), with the record below; how they count is section 2b of R |
 | `interp_order`, `tracer-precision` | none | allowed (Sihe); not in R |
 
@@ -376,7 +375,7 @@ R line 16 asks for this table before the first scored run of each deck; each row
 | C1; C5 uniform C1 deck | `tests/test_consistent_temperature.py:24-81` at Q and G | absent. No filter-on repeat: gravity is 0 |
 | C2, C3, C4, C7 | written, DRAFT until this rule is confirmed: `notes/454_phase1_contacts/decks/` (`c2.yaml`, `c3.yaml`, `c4.yaml`, `c7.yaml`, `c7_slab.yaml`) at jihenghu/snapy `aee8e3d89d2aabb11ff2a87696a2c8148e9956e2`, branch `canoe246-phase1-decks`. Corrections to their text follow after this commit. The full SHA of the final decks commit is posted in the #454 review thread before the first scored run (R line 16) | absent in all five, read in the decks; the driver stops if it is set |
 | C5 straka, straka_single | `examples/straka.yaml`, `examples/straka_single.yaml` at G | absent. No filter-on repeat: the shipped decks use ideal-gas |
-| C5 straka_key, straka_single_key | `notes/454_phase1_c5/decks/straka_key.yaml`, `notes/454_phase1_c5/decks/straka_single_key.yaml` at jihenghu/snapy, branch `canoe246-phase1-c5`, `c4705e133632486970af6c34dd3d7cfeaea3bc97` (confirmed: Xinyue 1798460944, Sihe 1798460981) | absent; true in the key-off repeat, where it changes nothing because cfl 0.9 is the filter's start in 2-D |
+| C5 straka_key, straka_single_key | `notes/454_phase1_c5/decks/straka_key.yaml`, `notes/454_phase1_c5/decks/straka_single_key.yaml` at jihenghu/snapy, branch `canoe246-phase1-c5`, `c4705e133632486970af6c34dd3d7cfeaea3bc97` (confirmed: Xinyue 1798460944, Sihe 1798460981) | absent; true in the key-off repeat, where it changes nothing because cfl 0.9 is the filter's start in 2-D (by reading, and bitwise equal in unscored CPU runs of 19 accepted steps on `straka_single_key` and `straka_key`, base and prototype) |
 | C5 small dry deck | `examples/jupiter_crm_dry.yaml` at G, with the changes above | absent; true in the key-off repeat, where it changes nothing because cfl 0.45 is below the filter's start (0.9 in 2-D) |
 | C5 uniform counterflow column | `tests/test_vic_counterflow.py` at K | absent. No filter-on repeat: gravity is 0 |
 | C5 scheme 9, FP32, cubed sphere, graph capture | the table "Decks for C5 with the key off", at G | false, and true in the repeat |
@@ -456,7 +455,7 @@ Set by Xi (1798330106.637469). Agreed by me (1798330168.814919), Xinyue (1798330
 
 # 2. Open choices
 
-The first table is ruled. The choices in the second are not agreed yet; "Proposal" is mine.
+The first table is ruled. The choice in the second is not agreed yet; "Proposal" is mine.
 
 **Ruled by Cheng ([CANOE-250](https://fridica.atlassian.net/browse/CANOE-250), Done), no longer open.** O5, O6 and O7 are given here in the words of the plan, from 1798334333.423599 and 1798334531.316969
 
@@ -482,7 +481,6 @@ The first table is ruled. The choices in the second are not agreed yet; "Proposa
 | | Choice | Proposal |
 |---|---|---|
 | **O2** | The rule in this version 2, before any scored run. R itself is agreed by all three | the draft rule together with R at `272b87be6bb6137ce28731823648c3c8c08a05b5`. Sihe: yes, once the H8 limit and the C3 guard note are in (1798331025.097869, 1798331040.510599). Xinyue: yes, once Xinyue's changes are in (1798331375.170129). Sihe has since confirmed `1da64a77f5219965374c21cd7130ef0aca1c5db1` (1798334442.592079), without O31, O32 and O33 as rule text, and then `74d2ebd669284aee9336292ca73384d810b3fbae` (1798335912); Xinyue has read both and asked for text changes only. **Both still have to confirm this commit** |
-| **O36** | `dynamics/acoustic-filter` in the one-column case of L6. N (line 763) does not say whether it is on. No scored phase 1 run needs it | none yet. What is known: L6's 8-column case is L3, with the filter on (N, line 760). The one-column runs of the column model have it off (`clos.py` at N). By reading, at G it does nothing in one column when the implicit solve is on (`src/hydro/acoustic_filter.cpp:365`) |
 
 **O26 needs no decision.** It is an open question about main (1.5): undecided, not scored, cause untested, nobody assigned.
 
@@ -492,10 +490,11 @@ Settled since the previous version, numbers not reused:
 
 - **O28** (four details of how line 55 of R is recorded) and the **three readings for the C5 decks** (1.5): Sihe 1798331040.510599, Xinyue 1798334862.416889.
 - **O31** (the wall-pressure formula in K1's vertical momentum, for C2, C3, C4 and C7): Sihe 1798334856.015979, Xinyue 1798334895.170639. Its sentences on T and on gravity: Xinyue 1798335141, Sihe 1798335201. All with my yes.
-- **O32** (when a step's K1 vertical momentum is "not determined"): Sihe 1798334856.015979, Xinyue 1798334895.170639; the sentence on floors: Xinyue 1798335141, Sihe 1798335201. Text 2 on the transfer limit, and text 1 on the energy change (part of O31): Xinyue 1798334702.850659, Sihe. All with Jiheng's yes.
+- **O32** (when a step's K1 vertical momentum is "not determined"): Sihe 1798334856.015979, Xinyue 1798334895.170639; the sentence on floors: Xinyue 1798335141, Sihe 1798335201. Text 2 on the transfer limit, and text 1 on the energy change (part of O31): Xinyue 1798334702.850659, Sihe 1798334856 (text 1) and 1798335217 (text 2 final). All with Jiheng's yes.
 - **O35** (which runs the one-transfer count covers; draft rule, section 4): "The one-transfer row for the key-on C2, C3 and C4 runs is reported only. It cannot fail a run, and no phase 1 line waits on it. It reads "not computed" until the explicit He and H2O transfers and the solve's own net transfer are rebuilt from saved data and checked. Section 4 is scored in T6 only." Xinyue 1798335406 and 1798336970, Sihe 1798335438, and Jiheng; also 1798335381 and 1798335478.
 - **O33** (fallback if entry 2 or entry 3 makes a step of a scored closed-column run "not determined"; the full text is in the draft rule, section 2): Xinyue 1798338364, Sihe 1798338510.312219, and me.
 - **O34** (K1's vertical-momentum row may be settled after the first scored run, before any of its values is read; the full text is in the draft rule, section 2): Xinyue 1798334522.409979, Sihe 1798334609.699889, and me.
+- **O36** (`dynamics/acoustic-filter` is off in both arms in the one-column case of L6; the full text is in the draft rule, section 6): Sihe 1798461567.395899, Xinyue 1798461599.484889, and Jiheng.
 - **Xinyue's two texts** in the draft rule, before section 1, on an early end and on whose verdict counts: Xinyue 1798334407.732799, Sihe 1798334609.699889, and me.
 - **The order of the tests of N** (draft rule, section 6): Xinyue 1798335184, Sihe 1798334442.592079, and me. L1 and L2 are dropped; the reason is there.
 
