@@ -1,0 +1,82 @@
+{
+ "mark": "TEST ONLY, UNSCORED",
+ "run": "J1000-false",
+ "build": "T",
+ "commit": "035400903936f79ec3ab66840d4259c2657db6f6",
+ "snapy": "3.2.18.dev19+g0354009",
+ "kintera": "2.7.8",
+ "torch": "2.10.0+cu128",
+ "numpy": "2.4.6",
+ "libraries_sha256": {
+  "snapy.cpython-311-x86_64-linux-gnu.so": "5445cd65079e6bb9157488aea6ffdbacc2a1004aabf2a115a8612bb287eab3ac",
+  "lib/libsnap_release.so": "fbccc2b65e5aa131fc6fd23c4f488373c9837349c4770ab4c3ddbef3537f8c51"
+ },
+ "result": {
+  "attempts_list": [
+   {
+    "dt": 0.5,
+    "redo": 0,
+    "returned": [
+     2.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finite": true,
+    "restored": false
+   },
+   {
+    "dt": 20.0,
+    "redo": 1,
+    "returned": [
+     3.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finite": false,
+    "restored": true
+   },
+   {
+    "dt": 0.5,
+    "redo": 0,
+    "returned": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finite": true,
+    "restored": false
+   },
+   {
+    "dt": 100.0,
+    "redo": 1,
+    "returned": [
+     4.0,
+     1.0,
+     0.0,
+     1.0
+    ],
+    "finite": true,
+    "restored": true
+   },
+   {
+    "dt": 0.5,
+    "redo": 0,
+    "returned": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "finite": true,
+    "restored": false
+   }
+  ],
+  "cuts_total": 0.0,
+  "short_total": 1.0,
+  "attempts": 5,
+  "attempts_rejected": 2
+ }
+}

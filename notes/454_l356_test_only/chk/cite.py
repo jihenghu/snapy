@@ -1,0 +1,11 @@
+"""Checks each citation: python cite.py DIR_F0816A77 DIR_3AB83656 TEST_VIC_COUNTERFLOW"""
+import sys
+f,p,t=sys.argv[1:]; n=p+'/notes/454_net_flux_solve/'; F={'DR':f+'/rule-draft-454-v2.md','PL':f+'/prototype-plan-454-v2.md','P2':p+'/PART2.md','test':t}
+bad=0
+for q in '''DR 168 0.65, 0.80, 0.90 over 0.05|DR 169 8 columns|DR 170 0.65/0.05, -40 m/s, 1.25 s|DR 171 384 layers, 8 cases|DR 172 27.5 and 44 s|DR 175 L3 to L8|DR 205 a limit-on rejection is a miss|DR 205 every step attempt|DR 205 not covered, not as passed|DR 206 largest transient over the 12 starts|DR 206 1.01 times limit-off, both|DR 206 only 9 of the 12|DR 206 for each step length and set-up separately|DR 206 both rejected is undecided|PL 178 L3 and L6|PL 179 `true` in both arms|PL 187 one-column case of L6|PL 497 O36
+P2 26 32 layers around|P2 28 500 m layers|P2 306 1e-4 K|P2 314 0.80, 110 and 250 s|P2 553 384 layers, 2200 s|P2 706 section 6, all 8 cases|P2 617 0.1 and 0.02 m/s|P2 618 0.02 m/s|P2 619 0.005 m/s|P2 564 new seeds 21-23|P2 697 closure, gate 0|P2 703 5e-5 m/s|P2 704 8 columns|P2 707 set-up and validity rule of STAGE4|P2 756 proposed|P2 760 seeds 1-2|P2 762 bitwise|P2 763 384 layers, 110 and 27.5 s
+two.py 11 N=48|two.py 23 cfl=1.2|two.py 27 1200.*dt|two.py 30 .15*|two.py 30 w[4]=1e5|two.py 31 balance_column|two.py 178 def noise|two.py 181 noise(100+i|two.py 190 return|two.py 191 def growth|filt.py 5 nc=8 if filt else 1|filt.py 12 range(4)|filt.py 13 900+sd|clos.py 9 cfl=.3|clos.py 11 .15*MW|clos.py 12 1e5|clos.py 15 rtol=1e-13,max_iter=2000|clos.py 18 uniform in +-amp|rule_k/filt2d.py 7 g=-10.|rule_k/filt2d.py 7 default_rng|rule_k/filt2d.py 9 b+X|rule_k/cases.py 7 n=384|rule_k/cases.py 8 ns=20|rule_k/cases.py 10 2200/dt|rule_k/cases.py 11 g=-10.|rule_k/dry.txt 1 110:1|rule_k/dry.txt 6 27.5:3|rule_k/fpart.py 11 [:50]|RULE4.md 14 0.02 and 0.1 m/s; 27.5 and 110 s|STAGE2.md 182 110, 150, 200, 250 s|STAGE4.md 57 seeds 12-14|wind.py 12 dx=8e5|wind.py 12 cfl=.3|wind.py 16 5e-5*torch.randn|wind.py 37 5000. if wd==.1
+test 33 limiter: true|test 35 weno5|test 37 hllc|test 40 reflecting'''.replace('\n','|').split('|'):
+    a,l,s=q.split(' ',2); x=open(F.get(a,n+a)).read().split('\n')[int(l)-1]
+    if s not in x: bad+=1; print('NOT THERE',a,l,s,'->',x[:120])
+print('citations checked, not found:',bad)

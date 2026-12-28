@@ -1,0 +1,20 @@
+{"call": "stage", "attempt": 0, "stage": 0, "dt": 0.5, "before": [1000.0, 1000.0, 1000.0, 1000.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "96a59a020cfaf2e041669ed998d4c841e92a4f4f5f6e7b498ce0760f22143213"}
+{"call": "stage", "attempt": 0, "stage": 1, "dt": 0.5, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "fc5844d864b84a8273d947bd7d432278843e9b21e84c0a4ab76bfa8cf03820e2"}
+{"call": "stage", "attempt": 0, "stage": 2, "dt": 0.5, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "bec2d5993b4352abf23acb6ec96960880ae1e5bb8d9428e24cc4f43fb796877d"}
+{"call": "answer", "attempt": 0, "redo": 0, "state": "bec2d5993b4352abf23acb6ec96960880ae1e5bb8d9428e24cc4f43fb796877d"}
+{"call": "stage", "attempt": 1, "stage": 0, "dt": 20.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [3.0, 0.0, 0.0, 0.0], "state": "7ab21df286e49aeb3c28dfd1bd9c49a3cdb0bd1228fe8649b6dd0cb4cebfbab0"}
+{"call": "stage", "attempt": 1, "stage": 1, "dt": 20.0, "before": [3.0, 0.0, 0.0, 0.0], "after": [3.0, 0.0, 0.0, 0.0], "state": "4bd8f00a394f816544c2da92b9b1f251373d7b774929b7502bcb835e80c5e488"}
+{"call": "stage", "attempt": 1, "stage": 2, "dt": 20.0, "before": [3.0, 0.0, 0.0, 0.0], "after": [3.0, 0.0, 0.0, 0.0], "state": "0489d37fb9c30e5b0d02ae3c98c69f62b8948e0c142330f8854fc5b152753efa"}
+{"call": "answer", "attempt": 1, "redo": 1, "state": "bec2d5993b4352abf23acb6ec96960880ae1e5bb8d9428e24cc4f43fb796877d"}
+{"call": "stage", "attempt": 2, "stage": 0, "dt": 0.5, "before": [3.0, 0.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "bd946143a69ace4763c0f4cf4dd028ee35bcfab42af02c3d4bf37d886bc53ddf"}
+{"call": "stage", "attempt": 2, "stage": 1, "dt": 0.5, "before": [1.0, 0.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "0c601f0c8cfd51162b9ce907d0feab775b3ce0ace45832c743807a7108f68d4e"}
+{"call": "stage", "attempt": 2, "stage": 2, "dt": 0.5, "before": [1.0, 0.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "b416c1e723f26f7d573394a644c2a5d42cceb0f2311ff037e6582702f7acb8e9"}
+{"call": "answer", "attempt": 2, "redo": 0, "state": "b416c1e723f26f7d573394a644c2a5d42cceb0f2311ff037e6582702f7acb8e9"}
+{"call": "stage", "attempt": 3, "stage": 0, "dt": 100.0, "before": [1.0, 0.0, 0.0, 0.0], "after": [3.0, 1.0, 0.0, 0.0], "state": "25f2923cf5ac72b253c34989e760af48db143d0077e3bb1dc0db439781034591"}
+{"call": "stage", "attempt": 3, "stage": 1, "dt": 100.0, "before": [3.0, 1.0, 0.0, 0.0], "after": [3.0, 1.0, 0.0, 0.0], "state": "bd6ac55f8f7498907f101ff3378ab49f2ec55f493c3e34ffa0767792d8bab409"}
+{"call": "stage", "attempt": 3, "stage": 2, "dt": 100.0, "before": [3.0, 1.0, 0.0, 0.0], "after": [3.0, 1.0, 0.0, 0.0], "state": "8c635558a9fe04d57dd7d3e1f0268df124c44b0680b375b0c3b6e4c7fb0ae801"}
+{"call": "answer", "attempt": 3, "redo": 1, "state": "b416c1e723f26f7d573394a644c2a5d42cceb0f2311ff037e6582702f7acb8e9"}
+{"call": "stage", "attempt": 4, "stage": 0, "dt": 0.5, "before": [3.0, 1.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "3a3dc8bd3a7f67a1b11b304cc249cd7e6f65ff6f1162ffd122b0585bc3b15de2"}
+{"call": "stage", "attempt": 4, "stage": 1, "dt": 0.5, "before": [1.0, 0.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "df96640e1bec8c28eb68d7837d7dba91eabca3d5e12e1454e32e7b38e8bd358d"}
+{"call": "stage", "attempt": 4, "stage": 2, "dt": 0.5, "before": [1.0, 0.0, 0.0, 0.0], "after": [1.0, 0.0, 0.0, 0.0], "state": "a23a0c26ec6fd7e486d858f79bf83a5dc904ff426ef8b09a4dfeb1f6d00336b4"}
+{"call": "answer", "attempt": 4, "redo": 0, "state": "a23a0c26ec6fd7e486d858f79bf83a5dc904ff426ef8b09a4dfeb1f6d00336b4"}

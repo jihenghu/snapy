@@ -1,0 +1,4 @@
+{"call": "stage", "attempt": 0, "stage": 0, "dt": 0.5, "before": [1000.0, 1000.0, 1000.0, 1000.0], "after": [2.0, 0.0, 53.0, 0.0], "state": "4aa2bd8588ef06c19307019b6751efc220897fe0c23de896ac33ffacc0212741"}
+{"call": "stage", "attempt": 0, "stage": 1, "dt": 0.5, "before": [2.0, 0.0, 53.0, 0.0], "after": [2.0, 0.0, 112.0, 0.0], "state": "94e56d7a1b3f3f0aa9677f287a879f0d802bb29d31c4f3b19c60533693068770"}
+{"call": "stage", "attempt": 0, "stage": 2, "dt": 0.5, "before": [2.0, 0.0, 112.0, 0.0], "after": [2.0, 0.0, 172.0, 0.0], "state": "e05370e63cd5ab6f6c79d5e3b22927ed55254030262a6f38563a978ed2db8932"}
+{"call": "answer", "attempt": 0, "redo": 1, "state": "5f5711fc357ea806a4351131176b1c61309e4f94843eb45fac950fa5ab8cfb52"}

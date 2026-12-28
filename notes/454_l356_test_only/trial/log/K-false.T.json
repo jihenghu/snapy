@@ -1,0 +1,46 @@
+{
+ "mark": "TEST ONLY, UNSCORED",
+ "run": "K-false",
+ "build": "T",
+ "commit": "035400903936f79ec3ab66840d4259c2657db6f6",
+ "snapy": "3.2.18.dev19+g0354009",
+ "kintera": "2.7.8",
+ "torch": "2.10.0+cu128",
+ "numpy": "2.4.6",
+ "libraries_sha256": {
+  "snapy.cpython-311-x86_64-linux-gnu.so": "5445cd65079e6bb9157488aea6ffdbacc2a1004aabf2a115a8612bb287eab3ac",
+  "lib/libsnap_release.so": "fbccc2b65e5aa131fc6fd23c4f488373c9837349c4770ab4c3ddbef3537f8c51"
+ },
+ "result": {
+  "case": "K-false",
+  "dt": 0.5,
+  "steps_asked": 3,
+  "ended": "rejected at step 1",
+  "seconds": 0.0,
+  "rows": [
+   [
+    1.0,
+    1.0,
+    NaN,
+    NaN,
+    -0.6666480432130023,
+    -5.860343124960184,
+    0.0,
+    0.0,
+    0.0,
+    11.0
+   ]
+  ],
+  "marks": [
+   "5f5711fc357ea806a4351131176b1c61309e4f94843eb45fac950fa5ab8cfb52",
+   "6e7b5d90a61430520a17d1ac5082d5c8056b8bd208a2ab81256757a19481a379",
+   "052c5875786f6d41ca227a06178da0ee0a4707831488549b42380d58f04d12f0",
+   "01d95a0808f2753feed555744c330693d8efeaf286b831ce05393b81f333aad7",
+   "77da584aba9d703410b4fb1e4464e64eb76dd8d9d4ba7523200fa466db6b1af9"
+  ],
+  "cuts_total": 0.0,
+  "short_total": 0.0,
+  "attempts": 1,
+  "attempts_rejected": 1
+ }
+}

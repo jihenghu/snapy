@@ -1,0 +1,78 @@
+{
+ "mark": "TEST ONLY, UNSCORED",
+ "run": "M",
+ "build": "T",
+ "commit": "035400903936f79ec3ab66840d4259c2657db6f6",
+ "snapy": "3.2.18.dev19+g0354009",
+ "kintera": "2.7.8",
+ "torch": "2.10.0+cu128",
+ "numpy": "2.4.6",
+ "libraries_sha256": {
+  "snapy.cpython-311-x86_64-linux-gnu.so": "5445cd65079e6bb9157488aea6ffdbacc2a1004aabf2a115a8612bb287eab3ac",
+  "lib/libsnap_release.so": "fbccc2b65e5aa131fc6fd23c4f488373c9837349c4770ab4c3ddbef3537f8c51"
+ },
+ "result": {
+  "case": "M",
+  "dt": 2000.0,
+  "steps_asked": 3,
+  "ended": "all steps taken",
+  "seconds": 0.1,
+  "rows": [
+   [
+    1.0,
+    0.0,
+    0.37698818947711743,
+    0.37698818947711743,
+    0.00021839353747257778,
+    0.00021839353747257778,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    2.0,
+    0.0,
+    0.22068917011648637,
+    0.22068917011648637,
+    0.0005698613450715958,
+    0.0008747854725072041,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    3.0,
+    0.0,
+    0.20074363102901316,
+    0.20074363102901316,
+    0.0008910824885053437,
+    0.0009009425246968048,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "marks": [
+   "deea93674a589626ae30dc1d8c9fa207aeab6e7fec3f44a6bcffca22dc3a0dde",
+   "5a13da954a74fa239295436606397cbbca1a2f51e988579c4f62bae3cdc9f3db",
+   "9561f3e6320d88c92fb1f51424ab007385b38a632395f22eea75feb40a957c58",
+   "649908e80f2a58d5e62663cedcbd312e301013a683837874f1d98e2f820a5747",
+   "4dedc91d30be1a777d1a31a44bb7055fb26530656f8ecc2e3a32dffd3ad1b3de",
+   "6815b91d7a84020d1307b3c7dace65b26be4eedfddae88520a85e5bd4a166693",
+   "6e0f587b7a32ad72a14de97d7794725bc81b8518bcf18f65622e6e159515441d",
+   "d3f93045ed18a7082378d4b43440d29ed257948ffab13407db34aa295aa18f1e",
+   "2082c9167970ddfad1fe5d30e574e94dde574e571dfa52f926d33ccf770a5cce",
+   "69f716d0383981339ada2f04126e5281a897071e0f35077fb3e7b29e20f41078",
+   "d418a9df59519f5b5df83ee970693e72ad74d533922c72fd22c913d3683d738d",
+   "d69ae6c7e88261eee3c11aa6f48c5b1dcc53f362c9a6833938187bd9b26ce65a",
+   "c0ac89c760d95fc5bb0b5ce45b310c5c4477f389ffd210b77e42ceb4fec8a501"
+  ],
+  "cuts_total": 0.0,
+  "short_total": 0.0,
+  "attempts": 3,
+  "attempts_rejected": 0
+ }
+}

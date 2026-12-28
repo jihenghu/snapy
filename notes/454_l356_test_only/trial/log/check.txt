@@ -1,0 +1,126 @@
+A-true  N CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+A-true  T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+A-true  5 first stage with a cut None, first stage in which N and T differ None: equal
+A-false N CutSum {'cuts_total': 1.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          log    {'cuts_total': 1.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          cuts per stage [[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+A-false T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 6, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+A-false 5 first stage with a cut 0, first stage in which N and T differ 0: equal
+M       N CutSum {'cuts_total': 1.0, 'short_total': 0.0, 'attempts': 3, 'attempts_rejected': 0}
+          log    {'cuts_total': 1.0, 'short_total': 0.0, 'attempts': 3, 'attempts_rejected': 0}
+          cuts per stage [[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
+M       T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 3, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 3, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
+M       5 first stage with a cut 0, first stage in which N and T differ 0: equal
+B       N CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
+B       T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
+B       5 first stage with a cut None, first stage in which N and T differ None: equal
+W       N CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
+W       T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 4, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
+W       5 first stage with a cut None, first stage in which N and T differ None: equal
+G       N CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True}
+G       T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: all steps taken
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '4 zero': True}
+J300-trueN CutSum {'cuts_total': 3.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 3.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[2.0, 0.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J300-trueT CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J300-true5 first stage with a cut 0, first stage in which N and T differ 0: equal
+J300-falseN CutSum {'cuts_total': 29.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 29.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[4.0, 0.0, 1.0], [0.0, 24.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J300-falseT CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 0}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 0, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J300-false5 first stage with a cut 0, first stage in which N and T differ 0: equal
+J1000-trueN CutSum {'cuts_total': 410.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 1}
+          log    {'cuts_total': 410.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 1}
+          cuts per stage [[13.0, 8.0, 15.0], [40.0, 71.0, 45.0], [0.0, 0.0, 0.0], [53.0, 75.0, 90.0], [0.0, 0.0, 0.0]] redo [0, 0, 0, 1, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J1000-trueT CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 2}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 2}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 1, 0, 1, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J1000-true5 first stage with a cut 0, first stage in which N and T differ 0: equal
+J1000-falseN CutSum {'cuts_total': 317.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 2}
+          log    {'cuts_total': 317.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 2}
+          cuts per stage [[18.0, 11.0, 20.0], [41.0, 0.0, 0.0], [7.0, 4.0, 5.0], [51.0, 85.0, 75.0], [0.0, 0.0, 0.0]] redo [0, 1, 0, 1, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J1000-falseT CutSum {'cuts_total': 0.0, 'short_total': 1.0, 'attempts': 5, 'attempts_rejected': 2}
+          log    {'cuts_total': 0.0, 'short_total': 1.0, 'attempts': 5, 'attempts_rejected': 2}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [0, 1, 0, 1, 0] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J1000-false5 first stage with a cut 0, first stage in which N and T differ 0: equal
+J3000-trueN CutSum {'cuts_total': 990.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          log    {'cuts_total': 990.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          cuts per stage [[53.0, 59.0, 60.0], [81.0, 81.0, 78.0], [53.0, 59.0, 60.0], [87.0, 79.0, 68.0], [53.0, 59.0, 60.0]] redo [1, 1, 1, 1, 1] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J3000-trueT CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [1, 1, 1, 1, 1] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J3000-true5 first stage with a cut 0, first stage in which N and T differ 0: equal
+J3000-falseN CutSum {'cuts_total': 351.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          log    {'cuts_total': 351.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          cuts per stage [[57.0, 0.0, 0.0], [90.0, 0.0, 0.0], [57.0, 0.0, 0.0], [90.0, 0.0, 0.0], [57.0, 0.0, 0.0]] redo [1, 1, 1, 1, 1] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True}
+J3000-falseT CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 5, 'attempts_rejected': 5}
+          cuts per stage [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] redo [1, 1, 1, 1, 1] ended: -
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '6 restored': True, '4 zero': True}
+J3000-false5 first stage with a cut 0, first stage in which N and T differ 0: equal
+K-true  N CutSum {'cuts_total': 172.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          log    {'cuts_total': 172.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          cuts per stage [[53.0, 59.0, 60.0]] redo [1] ended: rejected at step 1
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
+K-true  T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          cuts per stage [[0.0, 0.0, 0.0]] redo [1] ended: rejected at step 1
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
+K-true  5 first stage with a cut 0, first stage in which N and T differ 0: equal
+K-false N CutSum {'cuts_total': 57.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          log    {'cuts_total': 57.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          cuts per stage [[57.0, 0.0, 0.0]] redo [1] ended: rejected at step 1
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True}
+K-false T CutSum {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          log    {'cuts_total': 0.0, 'short_total': 0.0, 'attempts': 1, 'attempts_rejected': 1}
+          cuts per stage [[0.0, 0.0, 0.0]] redo [1] ended: rejected at step 1
+          {'1 sums': True, '2 stages': True, '3 cleared': True, '2 returned': True, '4 zero': True}
+K-false 5 first stage with a cut 0, first stage in which N and T differ 0: equal
+ALL CHECKS PASS

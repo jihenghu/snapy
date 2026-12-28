@@ -1,0 +1,25 @@
+{
+ "mark": "TEST ONLY, UNSCORED",
+ "run": "G",
+ "build": "N",
+ "commit": "f3ced0af4fbdfe593174af89bb7ae1f2b8123c47",
+ "snapy": "3.2.18.dev18+gf3ced0a",
+ "kintera": "2.7.8",
+ "torch": "2.10.0+cu128",
+ "numpy": "2.4.6",
+ "libraries_sha256": {
+  "snapy.cpython-311-x86_64-linux-gnu.so": "ae24576380185233e327806a5bf82cfbdc150a1f5f4b07cdf148bc81fb34df99",
+  "lib/libsnap_release.so": "d3860032c96c0e03317cbeec8c922426cf2ec063e0239bf9120ca0f5ad7a8918"
+ },
+ "result": {
+  "case": "G",
+  "dt": 20.0,
+  "ended": "all steps taken",
+  "seconds": 0.1,
+  "low": 0.0013743378177492837,
+  "cuts_total": 0.0,
+  "short_total": 0.0,
+  "attempts": 5,
+  "attempts_rejected": 0
+ }
+}

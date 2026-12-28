@@ -1,0 +1,12 @@
+{"call": "stage", "attempt": 0, "stage": 0, "dt": 2000.0, "before": [1000.0, 1000.0, 1000.0, 1000.0], "after": [2.0, 0.0, 1.0, 0.0], "state": "a046f7fc5c0452b61a29b18aa87f6bb940958fc8e62d652252c5ea0b2393a05e"}
+{"call": "stage", "attempt": 0, "stage": 1, "dt": 2000.0, "before": [2.0, 0.0, 1.0, 0.0], "after": [2.0, 0.0, 1.0, 0.0], "state": "3fb947bd9f3ac9c7999fd0df556120ae4e183cd7d98f8273fcb49491a2212c88"}
+{"call": "stage", "attempt": 0, "stage": 2, "dt": 2000.0, "before": [2.0, 0.0, 1.0, 0.0], "after": [2.0, 0.0, 1.0, 0.0], "state": "deb13378d6c1b344efa9a760434d20fe53c7131b7353cd07028ec6e8277cbf1e"}
+{"call": "answer", "attempt": 0, "redo": 0, "state": "deb13378d6c1b344efa9a760434d20fe53c7131b7353cd07028ec6e8277cbf1e"}
+{"call": "stage", "attempt": 1, "stage": 0, "dt": 2000.0, "before": [2.0, 0.0, 1.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "4329bf81828e5d36aef0eb50bf58bc15cb48096e4479e1014a631b2e4ab2d711"}
+{"call": "stage", "attempt": 1, "stage": 1, "dt": 2000.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "4c4d90ae0445e6c5026c0140c8d0b90769cee88e03c7a9c5cd97ebdb7f9ad461"}
+{"call": "stage", "attempt": 1, "stage": 2, "dt": 2000.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "062c537b486ee56b74c36978b947259aa5ac7434465ef7c1d71fb669246feb56"}
+{"call": "answer", "attempt": 1, "redo": 0, "state": "062c537b486ee56b74c36978b947259aa5ac7434465ef7c1d71fb669246feb56"}
+{"call": "stage", "attempt": 2, "stage": 0, "dt": 2000.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "4ba8ec51c1d8bd5c8a44be31c0c818a81bf94a8a7a788d8373be60ef1f9ad56f"}
+{"call": "stage", "attempt": 2, "stage": 1, "dt": 2000.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "a1a79888e947a92d833cc717dcb9a3788f432dc5643ee6e8dfb3c7b865560268"}
+{"call": "stage", "attempt": 2, "stage": 2, "dt": 2000.0, "before": [2.0, 0.0, 0.0, 0.0], "after": [2.0, 0.0, 0.0, 0.0], "state": "e8e0f5f4607eda3cbb87ba4b7ede29a12797dd9a8a2b4de972d1b74438a9525e"}
+{"call": "answer", "attempt": 2, "redo": 0, "state": "e8e0f5f4607eda3cbb87ba4b7ede29a12797dd9a8a2b4de972d1b74438a9525e"}
