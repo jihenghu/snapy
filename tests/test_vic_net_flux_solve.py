@@ -5,7 +5,9 @@ One stage of snapy with the key on is compared with this file's own solution.
 Its explicit increment L and explicit x1 transfers A, A_n, G_A come from a twin
 block with implicit-scheme 0. The reference states the balance of each cell as
 a function of (drho, dm, dp), reads the matrix off by unit vectors and solves
-it densely; nothing of it is shared with the C++ solve.
+it densely; nothing of it is shared with the C++ solve. With full=True the
+changes of the two tangential momenta are unknowns too (five rows a cell, the
+form of implicit-scheme 9) and are not eliminated.
 
   A, A_n, G_A, L   moved or added in the full step dt
   h = w2 dt        the implicit step of the stage, w2 = 1, 1/4, 2/3
@@ -34,14 +36,18 @@ T0 = 348.0
 class Pair:
     """A block with the key on and its explicit twin, stepped stage by stage."""
 
-    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, **entries):
-        self.n, self.nc, self.dz, self.g, self.rule = n, nc, dz, g, rule
+    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, **entries):
+        self.n, self.nc, self.dz, self.g, self.rule = n, nc * n3, dz, g, rule
+        self.n2, self.n3, self.full = nc, n3, full  # columns in x2 and in x3
+        self.dx = dx
         cfg = deck(**{
+            "integration__implicit-scheme": scheme,
             "integration__vic-net-flux": rule,
             "forcing__const-gravity__grav1": g,
             "geometry__cells__nx1": n,
             "geometry__cells__nx2": nc,
-            "geometry__bounds": {"x1min": 0.0, "x1max": n * dz, "x2min": 0.0, "x2max": nc * dx, "x3min": 0.0, "x3max": 1.0},
+            "geometry__cells__nx3": n3,
+            "geometry__bounds": {"x1min": 0.0, "x1max": n * dz, "x2min": 0.0, "x2max": nc * dx, "x3min": 0.0, "x3max": n3 * dx if n3 > 1 else 1.0},
         }, **entries)
         self.ng = len(cfg["species"])
         for i, off in enumerate(u0 or ()):
@@ -64,13 +70,17 @@ class Pair:
     def buffer(self, mesh, name):
         return dict(mesh.blocks[0].named_buffers())[name]
 
+    def columns(self, t):
+        """The owned columns, x3 and x2 in one index."""
+        t = t[..., G:-G, :] if self.n2 > 1 else t
+        t = t[..., G:-G, :, :] if self.n3 > 1 else t
+        return t.flatten(-3, -2).numpy().copy()
+
     def cells(self, t):
-        t = t[..., G:-G]
-        return (t[..., G:-G, :] if self.nc > 1 else t).numpy().copy()[:, 0]
+        return self.columns(t[..., G:-G])
 
     def faces(self, t):
-        t = t[..., G : G + self.n + 1]
-        return (t[..., G:-G, :] if self.nc > 1 else t).numpy().copy()[..., 0, :, :]
+        return self.columns(t[..., G : G + self.n + 1])
 
     def cons(self, w):
         y = np.concatenate((1 - w[5:].sum(0, keepdims=True), w[5:]))
@@ -91,9 +101,10 @@ class Pair:
 
     def load(self, mesh, u):
         r, rho, v, _, p = self.prim(u)
-        w = torch.from_numpy(np.concatenate((rho[None], v, p[None], r[1:] / rho)))[:, None]
-        pad = (G, G) + ((G, G) if self.nc > 1 else (0, 0))
-        full = torch.nn.functional.pad(w, pad, mode="replicate")
+        w = torch.from_numpy(np.concatenate((rho[None], v, p[None], r[1:] / rho)))
+        w = w.reshape(-1, self.n3, self.n2, self.n)
+        ghosts = [np.pad(np.arange(m), G if m > 1 else 0, mode="edge") for m in (self.n3, self.n2)] + [np.pad(np.arange(self.n), G, mode="edge")]
+        full = w[:, ghosts[0]][:, :, ghosts[1]][..., ghosts[2]]
         return mesh.initialize([{"hydro_w": full}])[0]
 
     def fill(self, state):
@@ -112,6 +123,28 @@ class Pair:
         for q in (L, F):
             q[4] -= np.tensordot(self.u0, q[self.gas], 1)
         return L, F
+
+    def eased(self, dt):
+        """What the block's own horizontal fluxes add to L beyond the twin's.
+
+        With a column solve, the filter on and cfl above 1.2, snapy eases the
+        pressure of a horizontal velocity jump (docs/user_guide/acoustic_filter
+        .rst, Horizontal momentum at large CFL). The twin has neither, so call
+        this after the stage of both: x2 and x3 fluxes, which no column solve
+        changes. Only normal momentum and energy may differ."""
+        add = 0.0
+        for d, n, axis in ((2, self.n2, -2), (3, self.n3, -3)):
+            if n == 1:
+                continue
+            a, b = [self.buffer(m, f"hydro.F{d}").narrow(axis, G, n + 1) for m in (self.mesh, self.twin)]
+            more = (a - b)[..., G:-G]
+            other = -3 if axis == -2 else -2
+            if (self.n3 if axis == -2 else self.n2) > 1:
+                more = more.narrow(other, G, more.size(other) - 2 * G)
+            kept = [i for i in range(more.size(0)) if i not in (d, 4)]
+            assert abs(more[kept]).max() < 1e-13 * abs(b[kept]).max()
+            add = add - dt / self.dx * (more.narrow(axis, 1, n) - more.narrow(axis, 0, n)).flatten(-3, -2).numpy()
+        return add
 
     #### ---- the reference ---- ####
 
@@ -169,7 +202,7 @@ class Pair:
             A1 = np.where(d == dA, A, A * rho[d] / rho[dA])
 
             def net(x):
-                dr, dm, dp = x[:n], x[n : 2 * n], x[2 * n :]
+                dr, dm, dp = x[:n], x[n : 2 * n], x[2 * n : 3 * n]
                 dv = (dm - v[0] * dr) / rho
                 dS = (ZL * dv[:-1] + ZR * dv[1:] + dp[:-1] - dp[1:]) / (ZL + ZR)
                 dP = (ZR * dp[:-1] + ZL * dp[1:] + ZL * ZR * (dv[:-1] - dv[1:])) / (ZL + ZR)
@@ -180,7 +213,7 @@ class Pair:
             def balance(x):
                 """The cells' new (drho, dm, dp) from the fluxes of x."""
                 F, dM, dv = net(x)
-                dr, dp = x[:n], x[2 * n :]
+                dr, dp = x[:n], x[2 * n : 3 * n]
                 drn = L[gas] - out(yf * F - a)
                 mt = L[2:4] - out(vt * F - At)
                 m = L[1] - out(dM) + h * g * dr
@@ -188,15 +221,18 @@ class Pair:
                 m[0] += h / dz * (dp[0] - Z[0] * dv[0])
                 m[-1] -= h / dz * (dp[-1] + Z[-1] * dv[-1])
                 E = L[4] - out(Hf * F - GA) + g * mean(F - A) + self.W @ (dr - L[gas].sum(0))
-                pr = k * (E - v[0] * x[n : 2 * n] - (v[1:] * mt).sum(0) + ke * dr)
+                mx = x[3 * n :].reshape(2, n) if self.full else mt
+                pr = k * (E - v[0] * x[n : 2 * n] - (v[1:] * mx).sum(0) + ke * dr)
                 pr = pr + T * ((R[:, None] - k * cv[:, None]) * drn).sum(0)
-                return np.concatenate((L[gas].sum(0) - out(F - A), m, pr))
+                rows = (L[gas].sum(0) - out(F - A), m, pr)
+                return np.concatenate(rows + ((mt[0], mt[1]) if self.full else ()))
 
-            size = np.concatenate((rho, Z, p))
-            rhs = balance(np.zeros(3 * n))
-            M = np.eye(3 * n)
-            for j in range(3 * n):
-                x = np.zeros(3 * n)
+            size = np.concatenate((rho, Z, p) + ((Z, Z) if self.full else ()))
+            nx = len(size)
+            rhs = balance(np.zeros(nx))
+            M = np.eye(nx)
+            for j in range(nx):
+                x = np.zeros(nx)
                 x[j] = size[j]
                 M[:, j] -= (balance(x) - rhs) / size
             x = np.linalg.solve(M, rhs / size) * size
@@ -254,8 +290,10 @@ class Pair:
         return np.array(rows), np.array(scale)
 
 
-def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, upper=0.05):
-    """An isothermal vapour contact in hydrostatic balance, with noise [m/s]."""
+def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, upper=0.05, shear=(0.0, 0.0), jump=0.0, add=0.0):
+    """An isothermal vapour contact in hydrostatic balance, with noise [m/s].
+    The tangential wind gets shear [m/s] from the bottom to the top, jump at
+    the contact (x2 only) and add everywhere (x2 only)."""
     n, nc = s.n, s.nc
     w = np.zeros((4 + s.ng, nc, n))
     if s.ng == 3:
@@ -270,12 +308,15 @@ def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, up
     w[1] = wind + noise * rng.standard_normal((nc, n))
     for i in (0, 1):
         w[2 + i] = tangential[i] * (1 + 0.3 * rng.standard_normal((nc, n)))
+        w[2 + i] += shear[i] * np.arange(n) / (n - 1)
+    w[2, :, n // 2 :] += jump
+    w[2] += add
     w[0] *= 1 + 1e-5 * noise * rng.standard_normal((nc, n))
     return s.cons(w)
 
 
 def filtered(s, u, X, cfl):
-    """The acoustic filter's change of the increment X, periodic in x2."""
+    """The acoustic filter's change of the increment X, periodic in x2 and x3."""
     r, rho, v, T, p = s.prim(u)
     y = r / rho
     C, Rg = np.tensordot(s.cv, y, 1), np.tensordot(s.R, y, 1)
@@ -286,16 +327,27 @@ def filtered(s, u, X, cfl):
     held = np.where(y > 0, rho + d / np.where(y > 0, y, 1), rho).min(0)
     held = np.minimum(rho, held).clip(0)
     out = np.zeros_like(X)
-    strength = (1 - (0.9 / cfl) ** 2) / (1 - (0.9 / 1.8) ** 2)
-    for weight, k in ((82, 1), (47, 2), (-30, 3)):
-        for x in (k, -k):
-            j = lambda f: np.roll(f, -x, -2)
-            sign = 1.0 if weight > 0 else -1.0
-            de = np.clip(sign * (j(q) - q), -held, j(held))
-            f = strength * abs(weight) / 512 * de
-            out[s.gas] += f * np.where(de > 0, j(y), y)
-            out[1:4] += 0.5 * f * (v + j(v))
-            out[4] += f * np.where(de > 0, j(cpT + K), cpT + K)
+    box = s.n2 > 1 and s.n3 > 1
+    start = 0.7 if box else 0.9
+    strength = (1 - (start / cfl) ** 2) / (1 - (start / 1.8) ** 2)
+    # the columns x cells further along an axis of (x3, x2)
+    to = lambda f, x, axis: np.roll(f.reshape(f.shape[:-2] + (s.n3, s.n2, s.n)), -x, axis - 3).reshape(f.shape)
+    if box:  # three smoothing passes over the 4 neighbours, then the exchange
+        near = [(1, 0), (-1, 0), (1, 1), (-1, 1)]
+        q0 = q
+        for _ in range(3):
+            q = q0 + q + 9 / 64 * sum(to(q, *a) - q for a in near)
+        pairs = [(0.9 * 9 / 64, a) for a in near]
+    else:
+        pairs = [(m / 512, (x, 1)) for m, k in ((82, 1), (47, 2), (-30, 3)) for x in (k, -k)]
+    for weight, (x, axis) in pairs:
+        j = lambda f: to(f, x, axis)
+        sign = 1.0 if weight > 0 else -1.0
+        de = np.clip(sign * (j(q) - q), -held, j(held))
+        f = strength * abs(weight) * de
+        out[s.gas] += f * np.where(de > 0, j(y), y)
+        out[1:4] += 0.5 * f * (v + j(v))
+        out[4] += f * np.where(de > 0, j(cpT + K), cpT + K)
     return out
 
 
@@ -311,23 +363,28 @@ CASES = {
     "driver-filled ends": ({"boundary-condition__external__x1-inner": "custom", "boundary-condition__external__x1-outer": "custom"}, {"wind": 5.0, "noise": 2.0}, 40.0, None),
     "one gas": ({"species": None}, {"noise": 15.0, "tangential": (20.0, 10.0)}, 60.0, "reversed"),
     "three cells": ({"n": 3}, {"noise": 10.0}, 60.0, None),
+    "sheared wind": ({"n": 24}, {"noise": 15.0, "shear": (100.0, -60.0)}, 60.0, "reversed"),
+    "wind jump": ({"n": 24}, {"wind": -40.0, "noise": 2.0, "jump": 100.0}, 5.0, None),
+    "sheared, outflow cut": ({"n": 96}, {"wind": 100.0, "upper": 0.0, "noise": 2.0, "shear": (100.0, -60.0), "jump": 50.0}, 16.0, "cut"),
 }
+NINE = {"scheme": 9, "full": True}  # the block's scheme; the reference's five rows
+FILTER = {"dynamics__acoustic-filter": True, "integration__cfl": 1.5}
 
 
-def pair(name, rule):
+def pair(name, rule, **more):
     kw, start, dt, shows = CASES[name]
-    kw = dict(kw)
+    kw = dict(kw, **more)
     if "species" in kw:
         kw["species"] = [{"name": "H2", "composition": {"H": 2}, "cv_R": 2.5, "phase": "gas"}]
     s = Pair(rule, **kw)
     return s, contact(s, **start), dt, shows
 
 
-def test_matches_the_equations():
+def matches_the_equations(rules, **kw):
     """Every rule and case, each of the three stages: 1e-11 of the state's scale."""
-    for rule in RULES:
+    for rule in rules:
         for name in CASES:
-            s, u, dt, shows = pair(name, rule)
+            s, u, dt, shows = pair(name, rule, **kw)
             state = s.load(s.mesh, u)
             u = s.cells(state[0]["hydro_u"])
             seen, worst = {}, []
@@ -352,6 +409,62 @@ def test_matches_the_equations():
             assert shows is None or seen[shows] > 0, (rule, name, seen)
 
 
+def test_matches_the_equations():
+    matches_the_equations(RULES)
+
+
+def test_scheme_9_matches_five_rows():
+    """Scheme 9 against the reference that solves for all five rows of a cell."""
+    matches_the_equations(("donor",), **NINE)
+
+
+def same_run(start, dt, steps, **kw):
+    """Schemes 1 and 9 side by side: states, x1 fluxes and kept mass bitwise."""
+    pairs = [Pair("donor", scheme=scheme, **kw) for scheme in (1, 9)]
+    states = [s.load(s.mesh, contact(s, **start)) for s in pairs]
+    first = states[0][0]["hydro_u"].clone()
+    for _ in range(steps):
+        for s in pairs:
+            s.mesh.set_cycle(1)
+        for stage in range(3):
+            for s, state in zip(pairs, states):
+                s.mesh.forward(state, dt, stage)
+            a, b = states[0][0], states[1][0]
+            assert a["hydro_u"].isfinite().all()
+            assert torch.equal(a["hydro_u"], b["hydro_u"]) and torch.equal(a["hydro_w"], b["hydro_w"])
+            one, nine = [dict(s.mesh.blocks[0].named_buffers()) for s in pairs]
+            for name in one:
+                if name == "hydro.F1" or name == "hydro.icorr.net_flux_stats" or ("vic" in name and "total" in name):
+                    assert torch.equal(one[name], nine[name]), name
+    assert float(nine["hydro.icorr.net_flux_stats"][0]) > 0
+    assert not torch.equal(first, a["hydro_u"])
+
+
+def test_schemes_1_and_9_are_one_solve():
+    """Vapour and vertical wind shear, without the filter and with it at cfl
+    1.5, one and two horizontal directions."""
+    start = {"noise": 5.0, "shear": (100.0, -60.0), "jump": 50.0, "wind": 10.0}
+    for kw in ({}, {"nc": 8, **FILTER}, {"nc": 5, "n3": 4, **FILTER}):
+        same_run(start, 30.0, 5, n=32, **kw)
+
+
+def test_uniform_wind_changes_no_temperature():
+    """A sheared contact, and the same with 200 m/s added to all of it. A wind
+    term in the momentum rows alone, without its energy, changes T by 0.09 K."""
+    T = []
+    for add in (0.0, 200.0):
+        s = Pair("donor", n=64, g=-10.0, scheme=9)
+        state = s.load(s.mesh, contact(s, wind=-40.0, jump=100.0, add=add, lower=0.65))
+        for _ in range(20):
+            s.mesh.set_cycle(1)
+            for stage in range(3):
+                s.mesh.forward(state, 1.25, stage)
+        T.append(s.prim(s.cells(state[0]["hydro_u"]))[3])
+    gap = abs(T[1] - T[0]).max()
+    print(f"uniform wind, largest temperature change {gap:.1e} K")
+    assert gap < 1e-3
+
+
 def test_face_states():
     """The kept face states are the Riemann solver's: where no species is cut,
     the explicit flux carries the composition of its upwind state."""
@@ -372,25 +485,26 @@ def test_face_states():
 def test_closed_column():
     """Mass of each gas, tangential momentum and E + P over 20 steps, with a
     limited outflow in the run; no gas falls below zero."""
-    for rule in RULES:
-        for nc, filt in ((1, False), (8, True)):
-            kw = {"dynamics__acoustic-filter": True, "integration__cfl": 1.2} if filt else {}
-            s = Pair(rule, n=96, nc=nc, **kw)  # the ends do not stop the middle at once
-            u = contact(s, wind=100.0, noise=2.0, upper=0.0, tangential=(20.0, 10.0))
-            state = s.load(s.mesh, u)
-            before, scale = s.totals(s.cells(state[0]["hydro_u"]))
-            low, cut = 0.0, 0.0
-            for _ in range(20):
-                s.mesh.set_cycle(1)
-                for stage in range(3):
-                    s.mesh.forward(state, 16.0, stage)
-                    now = s.cells(state[0]["hydro_u"])
-                    low = min(low, (now[s.gas] / now[s.gas].sum(0)).min())
-                cut += float(s.buffer(s.mesh, "hydro.icorr.net_flux_stats")[2])
-            drift = abs(s.totals(now)[0] - before) / scale
-            print(f"{rule:10s} columns {nc} drift {drift.max():.1e} lowest {low:.1e} cut {cut:.0f}")
-            assert np.isfinite(now).all() and drift.max() < 1e-13, (rule, nc, drift)
-            assert low > -1e-14 and cut > 0, (rule, nc, low, cut)
+    sheared = {"shear": (100.0, -60.0), "jump": 50.0}
+    runs = [(rule, nc, kw, {}) for rule in RULES for nc, kw in ((1, {}), (8, dict(FILTER, integration__cfl=1.2)))]
+    runs += [("donor", nc, dict(kw, scheme=9), sheared) for nc, kw in ((1, {}), (8, FILTER), (4, dict(FILTER, n3=3)))]
+    for rule, nc, kw, more in runs:
+        s = Pair(rule, n=96, nc=nc, **kw)  # the ends do not stop the middle at once
+        u = contact(s, wind=100.0, noise=2.0, upper=0.0, tangential=(20.0, 10.0), **more)
+        state = s.load(s.mesh, u)
+        before, scale = s.totals(s.cells(state[0]["hydro_u"]))
+        low, cut = 0.0, 0.0
+        for _ in range(20):
+            s.mesh.set_cycle(1)
+            for stage in range(3):
+                s.mesh.forward(state, 16.0, stage)
+                now = s.cells(state[0]["hydro_u"])
+                low = min(low, (now[s.gas] / now[s.gas].sum(0)).min())
+            cut += float(s.buffer(s.mesh, "hydro.icorr.net_flux_stats")[2])
+        drift = abs(s.totals(now)[0] - before) / scale
+        print(f"{rule:10s} scheme {kw.get('scheme', 1)} columns {s.n2}x{s.n3} drift {drift.max():.1e} lowest {low:.1e} cut {cut:.0f}")
+        assert np.isfinite(now).all() and drift.max() < 1e-13, (rule, nc, drift)
+        assert low > -1e-14 and cut > 0, (rule, nc, low, cut)
 
 
 def test_one_transfer_per_face():
@@ -418,24 +532,31 @@ def test_one_transfer_per_face():
 def test_second_solve():
     """With the filter on the solve is repeated with the filtered increment and
     replaces the first one: X = solve(L + filter(solve(L)))."""
-    for rule in RULES:
-        s = Pair(rule, n=16, nc=8, **{"dynamics__acoustic-filter": True, "integration__cfl": 1.2})
-        state = s.load(s.mesh, contact(s, noise=10.0, tangential=(20.0, 10.0)))
+    sheared = {"noise": 10.0, "shear": (100.0, -60.0), "jump": 50.0}
+    runs = [(rule, 1.2, {"nc": 8}, {"noise": 10.0, "tangential": (20.0, 10.0)}) for rule in RULES]
+    runs += [("donor", 1.5, dict(kw, **NINE), sheared) for kw in ({"nc": 8}, {"nc": 5, "n3": 4})]
+    for rule, cfl, kw, start in runs:
+        s = Pair(rule, n=16, **kw, **dict(FILTER, integration__cfl=cfl))
+        state = s.load(s.mesh, contact(s, **start))
         u = s.cells(state[0]["hydro_u"])
-        errs, size = [], 0.0
+        errs, size, eased = [], 0.0, 0.0
         for stage, (w0, w1, w2) in enumerate(RK3):
             b = s.cells(state[0]["hydro_u"])
             L, F1 = s.explicit(b, 60.0)
             s.mesh.forward(state, 60.0, stage)
+            more = s.eased(60.0)
+            eased = max(eased, (abs(more) / s.size(b)).max())
+            L = L + more
             wlr = s.faces(s.buffer(s.mesh, "hydro.icorr.net_flux_wlr")) if rule != "donor" else None
             first, _ = s.solve(b, L, F1, w2 * 60.0, 60.0, wlr)
-            change = filtered(s, b, first, 1.2)
+            change = filtered(s, b, first, cfl)
             X, _ = s.solve(b, L + change, F1, w2 * 60.0, 60.0, wlr)
             got = s.cells(state[0]["hydro_u"])
             errs.append((abs(got - (w0 * u + w1 * b + w2 * X)) / s.size(u)).max())
             size = max(size, (abs(X - first) / s.size(u)).max())
-        print(f"{rule:10s} second solve {max(errs):.1e} of a change {size:.1e}")
+        print(f"{rule:10s} cfl {cfl} columns {s.n2}x{s.n3} second solve {max(errs):.1e} of a change {size:.1e}")
         assert max(errs) < 1e-11 and size > 1e-6, (rule, errs, size)
+        assert (eased > 1e-9) == (cfl > 1.2), (cfl, eased)
 
 
 def test_contact_at_rest_stays():

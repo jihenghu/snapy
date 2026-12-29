@@ -65,8 +65,13 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   // Every check below names a configuration without a derivation or a test.
 
   //// ---- the column solve and where it runs ---- ////
-  require(icorr->scheme() == 1, "integration/implicit-scheme 1, got ",
-          icorr->scheme());
+  // The net flux carries the tangential momentum at a face velocity set before
+  // the solve, so the two tangential rows drop out of the 5x5 system exactly:
+  // schemes 1 and 9 are the same solve. Scheme 9 is tested with donor only.
+  require(icorr->scheme() == 1 ||
+              (icorr->scheme() == 9 && icorr->net_flux() == "donor"),
+          "integration/implicit-scheme 1, or 9 with vic-net-flux donor, got ",
+          icorr->scheme(), " with ", icorr->net_flux());
   require(block.execution() != "cuda-graph",
           "integration/execution eager: graph capture (cuda-graph) is not "
           "tested");

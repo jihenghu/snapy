@@ -86,7 +86,18 @@ ImplicitOptions
         the donor cell's;
       - ``recon``: the reconstructed face state on every face.
 
-      It requires ``implicit-scheme: 1`` with ``type: rk3``, a uniform
+      ``donor`` runs with ``implicit-scheme`` 1 or 9, the other two with 1
+      only. **Schemes 1 and 9 are then the same solve and give the same
+      result.** The tangential velocity of a face is fixed before the solve, so
+      the two tangential momentum rows of the 5x5 system drop out exactly. This
+      differs from scheme 9 with the key off, which moves the horizontal wind
+      with the mean vertical flow implicitly: here that transport is explicit.
+      In column tests it is stable up to a vertical Courant number
+      ``|w| dt / dx1`` of 1.43. The default ``implicit-advection-cfl`` of 1
+      keeps the step below that; a larger value than 1.43 is not refused. This
+      choice is provisional.
+
+      The solve requires ``type: rk3``, a uniform
       Cartesian x1 grid with one block in x1, FP64 total-state dynamics,
       ``ideal-moist`` with gas species of constant heat capacity only, HLLC,
       reflecting or driver-filled (``custom``) x1 ends, constant gravity as the

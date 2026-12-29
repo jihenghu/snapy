@@ -216,8 +216,9 @@ transfer only.
 
 Each filtered stage therefore solves every column twice, with the same matrix.
 With ``implicit-scheme: 9`` the first solve keeps its factors, and the second
-only substitutes its own right-hand side. With ``implicit-scheme: 1`` the
-second solve assembles and factors the matrix again. Each solve decides on its
+only substitutes its own right-hand side. With ``implicit-scheme: 1``, or with
+``vic-net-flux`` on, the second solve assembles and factors the matrix again.
+Each solve decides on its
 own which columns need the FP64 retry of an FP32 solve, and a retried column
 always builds its own factors.
 

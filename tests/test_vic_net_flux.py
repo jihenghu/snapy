@@ -113,9 +113,10 @@ CLOUD = {"name": "H2O(l)", "composition": {"H": 2, "O": 1}, "cv_R": 9.0, "phase"
 # name, deck entries, the failed setting as the message names it, and whether
 # the matching deck with the key and the closure off loads
 REFUSED = [
-    ("scheme 9", {"integration__implicit-scheme": 9}, "integration/implicit-scheme 1, got 9"),
-    ("scheme 0", {"integration__implicit-scheme": 0}, "integration/implicit-scheme 1, got none or 0"),
-    ("no scheme", {"integration__implicit-scheme": None}, "integration/implicit-scheme 1, got none or 0"),
+    ("scheme 9 with flux-recon", {"integration__implicit-scheme": 9, "integration__vic-net-flux": "flux-recon"}, "integration/implicit-scheme 1, or 9 with vic-net-flux donor, got 9 with flux-recon"),
+    ("scheme 9 with recon", {"integration__implicit-scheme": 9, "integration__vic-net-flux": "recon"}, "integration/implicit-scheme 1, or 9 with vic-net-flux donor, got 9 with recon"),
+    ("scheme 0", {"integration__implicit-scheme": 0}, "integration/implicit-scheme 1 or 9, got none or 0"),
+    ("no scheme", {"integration__implicit-scheme": None}, "integration/implicit-scheme 1 or 9, got none or 0"),
     ("graph capture", {"integration__execution": "cuda-graph"}, "integration/execution eager"),
     ("strict auto", {"integration__execution": "auto", "integration__execution-strict": True}, "integration/execution-strict false"),
     ("fp32", {"dynamics__precision": "float32"}, "dynamics/precision float64, got float32"),
@@ -189,7 +190,7 @@ for row in REFUSED:
 def test_refuses_perturbation():
     with open(os.path.join(os.path.dirname(__file__), "test_reference_column.yaml")) as f:
         cfg = yaml.safe_load(f)
-    cfg["integration"]["implicit-scheme"] = 1
+    cfg["integration"]["implicit-scheme"] = deck()["integration"]["implicit-scheme"]
     build(cfg)
     cfg["integration"]["vic-net-flux"] = "donor"
     said = message(build, cfg)
@@ -295,6 +296,23 @@ def test_refuses_embedded_boundary():
     build(off(deck(**plain))).blocks[0].set_embedded_boundary(g)
 
 
+def test_every_refusal_holds_for_scheme_9():
+    """The refusals above once more, their decks with implicit-scheme 9."""
+    global DECK
+    kept, ran = DECK, 0
+    DECK = DECK.replace("implicit-scheme: 1", "implicit-scheme: 9")
+    try:
+        assert DECK != kept and deck()["integration"]["implicit-scheme"] == 9
+        build(deck())  # accepted: a refusal below is the changed setting's
+        for name, test in list(globals().items()):
+            if name.startswith("test_refuses_"):
+                test()
+                ran += 1
+    finally:
+        DECK = kept
+    assert ran >= len(REFUSED) + 9, ran
+
+
 def test_values():
     for value in ("on", True, "Donor", ""):
         said = message(options, deck(**{"integration__vic-net-flux": value}))
@@ -362,6 +380,23 @@ def test_supported_decks_run():
     one = deck(**{"geometry__cells__nx1": 1, "geometry__cells__nx2": 16})
     said = message(step, build(one))
     assert "implicit scheme requires nb1 = 1" in said and message(step, build(off(one))) == said, said
+
+
+def test_scheme_9_runs_the_same_solve():
+    """With the key on, schemes 1 and 9 are one solve; with it off they are not."""
+    nine = {"integration__implicit-scheme": 9}
+    for entries in ({}, {"dynamics__acoustic-filter": True, "integration__cfl": 1.5, "geometry__cells__nx2": 16}):
+        mesh = build(deck(**nine, **entries))
+        assert mesh.blocks[0].options.hydro().icorr().scheme() == 9
+        u = step(mesh)
+        assert solves(mesh) > 0 and u.isfinite().all()
+        assert torch.equal(u, step(build(deck(**entries))))
+        plain = [step(build(off(deck(**{"integration__implicit-scheme": s}, **entries)))) for s in (1, 9)]
+        assert not torch.equal(plain[0], plain[1]) and not torch.equal(u, plain[1])
+        # off, said or left out, is the present scheme 9
+        cfg = off(deck(**nine, **entries))
+        cfg["integration"]["vic-net-flux"] = "off"
+        assert torch.equal(step(build(cfg)), plain[1])
 
 
 def test_options_changed_after_the_build():

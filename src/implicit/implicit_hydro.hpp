@@ -198,7 +198,8 @@ class ImplicitHydroImpl : public torch::nn::Cloneable<ImplicitHydroImpl> {
   torch::Tensor _a64, _b64, _c64, _delta64, _du064, _corr64, _mass_corr64,
       _stage_status64;
   void swap_scratch_();
-  //! the kept factors: the pivots and row scales, and the Woodbury solves.
+  //! the kept factors: the pivots and row scales, and the Woodbury solves
+  //! (full matrix with the acoustic filter; never with the net-flux solve).
   //! _factored: _a, _b, _c hold the last solve's factors, not yet used
   bool keeps_factors() const;
   void ensure_factors_();

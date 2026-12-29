@@ -185,7 +185,9 @@ time-step bound, set an implicit scheme under ``integration``:
       shear-cfl: 0.0              # optional, >= 0; 0 switches it off
       vic-net-flux: off           # net-flux solve (prototype, CPU only)
 
-See :class:`~snapy.ImplicitOptions` for what each key does.
+With ``vic-net-flux: donor``, schemes 1 and 9 are the same solve, and
+``implicit-advection-cfl`` should stay at 1 or below. See
+:class:`~snapy.ImplicitOptions` for what each key does.
 
 Output Configuration
 --------------------

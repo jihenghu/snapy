@@ -54,7 +54,7 @@ ImplicitOptions ImplicitOptionsImpl::from_yaml(const std::string& filename,
                 "implicit direction: set implicit-scheme or remove them");
     TORCH_CHECK(net_flux == "off",
                 "integration/vic-net-flux requires integration/implicit-scheme "
-                "1, got none or 0");
+                "1 or 9, got none or 0");
     return nullptr;
   }
   op->net_flux() = net_flux;
@@ -178,8 +178,10 @@ void ImplicitHydroImpl::reset() {
 }
 
 bool ImplicitHydroImpl::keeps_factors() const {
+  // the net-flux matrix depends on the donor sides, which the second solve
+  // can change: it keeps nothing
   return phydro->options->acoustic_filter() &&
-         options->matrix() == VicMatrix::full;
+         options->matrix() == VicMatrix::full && !options->net_flux_on();
 }
 
 void ImplicitHydroImpl::prepare(torch::Device device, torch::Dtype dtype,
