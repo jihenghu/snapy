@@ -42,6 +42,7 @@ class BudgetOutput : public OutputType {
                double dt) override;
   void write_output_file(MeshBlockImpl* pmb, Variables const& vars, double time,
                          bool final_write) override;
+  bool writes_in_final() const override { return true; }
   void save_carry(MeshBlockImpl const* pmb, Variables const& vars,
                   bool fires_now, Variables& out) const override;
   void load_carry(MeshBlockImpl const* pmb, Variables const& data) override;

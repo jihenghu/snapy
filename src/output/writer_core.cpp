@@ -555,7 +555,7 @@ GriddedWriter::GriddedWriter(OutputOptions const& options_,
 
 void GriddedWriter::write_output_file(MeshBlockImpl* pmb, Variables const& vars,
                                       double time, bool final_write) {
-  if (final_write) return;
+  if (final_write && !writes_in_final()) return;
   auto fr = LoadOutputData(pmb, vars);
   std::tie(fr->is, fr->ie, fr->js, fr->je, fr->ks, fr->ke) =
       output_range(pmb, options->include_ghost_zones());

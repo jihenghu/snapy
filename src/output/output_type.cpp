@@ -1,6 +1,8 @@
 // C/C++ headers
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 
@@ -12,6 +14,27 @@
 #include "writer_core.hpp"
 
 namespace snap {
+SchedulePoints schedule_points(double point, double dt, double time) {
+  while (true) {
+    double a = point + dt;
+    if (!(dt > 0.) || a == point)  // the schedule does not move
+      return {point, std::nextafter(time, std::numeric_limits<double>::max())};
+    if (a > time) return {point, a};
+    // While point stays in one binade each addition moves it by the same
+    // amount d, so many of them are one exact step. d is taken after a first
+    // addition in that binade: a tie rounds to even only from there on.
+    double b = a + dt, d = b - a;
+    bool skip =
+        point > 0. && d > 0. && b <= time && std::ilogb(point) == std::ilogb(b);
+    point = a;
+    if (skip) {
+      double end = std::min(time, std::ldexp(1., std::ilogb(a) + 1));
+      double m = std::floor((end - a) / d) - 1.;
+      if (m > 0.) point = a + m * d;
+    }
+  }
+}
+
 int64_t OutputType::schedule_key() const {
   std::string id = options->file_type() + "|" + std::to_string(options->dt());
   for (auto const &v : options->variables()) id += "|" + v;

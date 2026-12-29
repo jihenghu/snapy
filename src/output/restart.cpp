@@ -97,25 +97,31 @@ void RestartOutput::write_output_file(MeshBlockImpl* pmb, Variables const& vars,
   std::vector<double> output_next_times;
   std::vector<int64_t> output_keys;
 
-  // make_outputs advances an output's schedule only after writing it. Save the
-  // advanced schedule for this restart and the outputs after it that fire in
-  // the same pass, so a resume does not write their t0 files again.
-  //
-  // One dt is not always enough. When an output's dt is below the model step,
-  // its schedule fires on every pass and next_time falls behind the model
-  // time; make_outputs catches up by one dt per write. A saved next_time at or
-  // below the dump time would make the resumed run write the dump-time record
-  // again under the next file number (#430). Save the first schedule point
-  // strictly above the dump time instead.
+  // The saved schedule must neither repeat nor lose the record of the dump
+  // time on a resume. make_outputs advances a schedule by one dt per write, so
+  // a due next_time (<= current_time) does not say whether that record exists:
+  // with dt below the model step the schedule stays behind on every pass
+  // (#430), and an output may not have been written at this time at all.
+  //  - Written at this time, or about to be in this pass: save the first
+  //    schedule point above current_time.
+  //  - Not written, as a gridded output in a run that only makes the final
+  //    write: save the last point at or below current_time. The resumed run
+  //    writes this time once, then returns to the schedule. With dt <= 0 the
+  //    schedule is left alone, which does the same.
   bool firing = false;
   for (auto out : pmb->output_types) {
     if (out.get() == this) firing = !final_write;
     bool advance = firing && current_time >= out->next_time;
     out->save_carry(pmb, vars, advance, out_vars);
     output_file_numbers.push_back(out->file_number + (advance ? 1 : 0));
-    double dt = out->options->dt();
-    double next_time = out->next_time + (advance ? dt : 0.0);
-    while (dt > 0.0 && next_time <= current_time) next_time += dt;
+    bool written = advance || out->last_write_time == current_time ||
+                   (final_write && out->writes_in_final());
+    double next_time = out->next_time;
+    if (next_time <= current_time) {
+      auto points =
+          schedule_points(next_time, out->options->dt(), current_time);
+      next_time = written ? points.next : points.last;
+    }
     output_next_times.push_back(next_time);
     output_keys.push_back(out->schedule_key());
   }

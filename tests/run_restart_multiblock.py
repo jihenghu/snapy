@@ -145,7 +145,12 @@ def main() -> int:
       shutil.rmtree(restart_dir)
     restart_dir.mkdir(parents=True)
     restart_yaml = restart_dir / yaml_path.name
-    shutil.copy2(yaml_path, restart_yaml)
+    # dt 0 writes every step, and the base run wrote the resume time, so the
+    # resumed run takes no step and writes nothing again. An output the restart
+    # does not know writes at the resume time: the state the restart restored
+    config = yaml.safe_load(yaml_path.read_text())
+    config["outputs"].append({"type": "netcdf", "variables": ["prim"], "dt": 0.0})
+    restart_yaml.write_text(yaml.safe_dump(config))
 
     run(
         [
@@ -162,6 +167,9 @@ def main() -> int:
         cwd=restart_dir,
         env=env,
     )
+    written = sorted(f.name for f in restart_dir.glob("*.nc"))
+    if len(written) != 1 or ".out2." not in written[0]:
+      raise ValueError(f"the resumed run wrote {written}, expected the new output only")
     restarted_nc = combine_output(restart_dir)
     compare_netcdf(base_nc, restarted_nc)
 

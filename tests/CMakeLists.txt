@@ -273,6 +273,12 @@ target_compile_definitions(test_combine_parts.${buildl}
 setup_test(test_restart_bundle)
 target_compile_definitions(test_restart_bundle.${buildl}
                            PRIVATE SNAPY_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# the output schedule a restart saves (#430): no record of the dump time is
+# repeated or lost on a resume, and the skip equals adding dt one by one
+setup_test(test_restart_schedule)
+setup_test(test_schedule_points)
+set_tests_properties(test_restart_schedule.${buildl}
+                     test_schedule_points.${buildl} PROPERTIES TIMEOUT 120)
 # lane O, O8 budget part: the budget consumer and G-4's BudgetCarry cases
 setup_test(test_budget)
 add_test(NAME test_budget_cuda.${buildl} COMMAND test_budget.${buildl})

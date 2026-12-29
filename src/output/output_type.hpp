@@ -2,6 +2,7 @@
 
 // C/C++
 #include <initializer_list>
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -64,6 +65,17 @@ using OutputOptions = std::shared_ptr<OutputOptionsImpl>;
 struct Field;
 struct Frame;
 
+//! the schedule points on either side of `time`: last <= time < next
+struct SchedulePoints {
+  double last;
+  double next;
+};
+
+//! the points that adding `dt` to `point` (<= `time`) over and over reaches,
+//! with the same rounding. `next` is the first double after `time` when dt
+//! does not move the schedule (dt <= 0, or below the spacing of doubles).
+SchedulePoints schedule_points(double point, double dt, double time);
+
 //! one scheduled output: its options, schedule and running statistics
 class OutputType {
  public:
@@ -71,6 +83,9 @@ class OutputType {
 
   int file_number = 0;
   double next_time = 0.0;
+  //! model time of the last write in an ordinary (not final) pass of
+  //! make_outputs, NaN before the first; not saved to the restart
+  double last_write_time = std::numeric_limits<double>::quiet_NaN();
 
   //! Legacy restart identity; retained so older readers can load new files.
   int64_t schedule_key() const;
@@ -99,6 +114,10 @@ class OutputType {
   torch::Tensor ScalarStatStd(torch::Tensor const &current) const;
   virtual void write_output_file(MeshBlockImpl *pmb, Variables const &vars,
                                  double time, bool flag) {}
+  //! true when the final pass of make_outputs writes a record at its time.
+  //! A restart then moves the saved schedule past that time, so a type whose
+  //! write_output_file does write when `final_write` is set overrides this.
+  virtual bool writes_in_final() const { return false; }
   virtual void combine_blocks(MeshBlockImpl *pmb, bool) {}
 
   //! the budget output's hooks (O8; nothing for the other writers): bind
@@ -143,6 +162,7 @@ class RestartOutput : public OutputType {
   explicit RestartOutput(OutputOptions const &options_);
   void write_output_file(MeshBlockImpl *pmb, Variables const &vars, double time,
                          bool final_write) override;
+  bool writes_in_final() const override { return true; }
   void combine_blocks(MeshBlockImpl *pmb, bool) override;
 };
 }  // namespace snap

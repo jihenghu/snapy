@@ -39,6 +39,7 @@ void MeshBlockImpl::make_outputs(Variables const &vars, double current_time,
     } else if (current_time >= output_type->next_time) {
       output_type->write_output_file(this, vars, current_time, final_write);
       output_type->ResetStats(current_time);
+      output_type->last_write_time = current_time;
       output_type->next_time += output_type->options->dt();
       output_type->file_number += 1;
     }
