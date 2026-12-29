@@ -110,14 +110,14 @@ def at(key, index, value):
     return lambda a: a[key].__setitem__(index, value)
 
 
-def floor(name, arm="on", kept=0, change=1e-14, amount=0.0, partial=None, value=None, lost=0.0):
+def floor(name, arm="on", kept=0, change=1e-14, amount=1e-15, partial=None, value=None, lost=0.0, own_lost=None):
     """A floor `name` that acted once, with its largest sum per cell over a step."""
     i = NAMES.index(name)
 
     def edit(a):
         a[f"floor_totals_{arm}"][kept, 1, i] += 1
         a[f"floor_amount_totals_{arm}"][kept, 1, i] += amount
-        a[f"floor_step_totals_{arm}"][kept, i] = [1.0, change, change if value is None else value, lost, lost]
+        a[f"floor_step_totals_{arm}"][kept, i] = [1.0, change, change if value is None else value, *[lost if own_lost is None else own_lost] * 2]
         if name in ORIGINAL.PARTIAL:
             a[f"floor_partial_totals_{arm}"][kept] = [1.0, change if partial is None else partial, lost]
     return edit
@@ -365,7 +365,7 @@ def test_invalid_does_not_use_up_the_repeat(t):
 # ------------------------------------------------------------------ the driver, with a stand-in for snapy
 class Stub:
     """Stands in for run.py's Column: no snapy, no stage."""
-    warm_up_floor = False
+    warm_up, timed = None, None  # edits of the floor record in the 5th warm-up step and in the 10th round, closure on
 
     def __init__(self, cfg, path, test_only, w, args):
         with open(path, "w") as f:
@@ -373,6 +373,7 @@ class Stub:
         self.arm, self.steps, self.mesh = os.path.basename(path)[10:-5], 0, self
         self.state = [{k: w.clone() for k in ("hydro_u", "hydro_w")}]
         self.buf = {f"floor_{k}": torch.from_numpy(np.zeros(s, np.int64 if k in ("totals", "attempts") else float)) for k, s in ORIGINAL.FLOORS.items()}
+        self.buf["floor_reference"][:] = 1.0
         self.buf.update({f"floor_{k}": torch.zeros(1) for k in ("size_totals", "cell_totals")})
 
     set_cycle = fill = stage = lambda self, *a: None
@@ -382,8 +383,9 @@ class Stub:
 
     def check_redo(self, state):
         self.buf["floor_attempts"][0] += 1
-        if Stub.warm_up_floor and self.arm == "on" and self.buf["floor_attempts"][0] == 5:  # the 5th of 10 warm-up steps
-            self.buf["floor_totals"][0, 1, NAMES.index("dry_clamp")] += 1
+        edit = {5: Stub.warm_up, 21: Stub.timed}.get(int(self.buf["floor_attempts"][0])) if self.arm == "on" else None
+        if edit:
+            edit({f"{k}_on": q.numpy() for k, q in self.buf.items()})  # shares the memory
         return 0
 
 
@@ -418,14 +420,77 @@ def test_driver_saves_the_load(t):
     expect(14, "is above 4.0", drive(t, [1.5] + [1.0] * 20 + [4.5]))
 
 
-def test_warm_up_floor_marks(t):
-    Stub.warm_up_floor = True
+def warm(t, code, edit=None, timed=None):
+    """A session of the driver with a made-up floor in the warm-up, and maybe one in a round."""
+    Stub.warm_up, Stub.timed = edit, timed
     try:
         path = drive(t, [0.5] * 22)
     finally:
-        Stub.warm_up_floor = False
-    out = expect(12, "C7 MARKED, not a pass", path)
-    assert "{'on': {'dry_clamp': 1}}" in out, out
+        Stub.warm_up = Stub.timed = None
+    out = expect(code, "C7 PASS" if code == 0 else "C7 MARKED, not a pass", path)
+    assert code or "(F3): {" in out, out
+
+
+NEVER = ("nan", "temperature", "forcing", "dry_clamp", "species_clamp")
+EXEMPTIBLE = [k for k in NAMES if k not in NEVER]
+
+
+def test_warm_up_exempt(t):
+    for name in EXEMPTIBLE:
+        warm(t, 0, floor(name, change=1e-13))
+
+
+def test_warm_up_over_the_limit(t):
+    for name in EXEMPTIBLE:
+        warm(t, 12, floor(name, change=1.01e-13))
+
+
+def test_warm_up_never_exempt(t):
+    for name in NEVER:
+        for change in (1e-300, 1.0):
+            warm(t, 12, floor(name, change=change, amount=1e-300))
+
+
+def test_warm_up_counts_in_the_run_total(t):
+    part = 0.6e-13 * 31  # each alone is within 1e-13 x 31 steps, both together are not
+    for one, two in (("w_density", "w_density"), ("w_pressure", "w_pressure"), ("species", "w_species")):
+        warm(t, 0, floor(one, amount=part))
+        warm(t, 0, None, floor(two, amount=part))
+        warm(t, 12, floor(one, amount=part), floor(two, amount=part))
+    warm(t, 12, floor("w_density", amount=1.01e-13 * 31))
+    warm(t, 0, floor("w_density", amount=1e-13 * 31))
+
+
+# incomplete records, by the gap of 4e7b2d9c they show
+def no_own_record(name, arm="on"):
+    """The sum of the four partial densities is there, this floor's own size is not."""
+    return floor(name, arm, change=np.inf, partial=1e-14, own_lost=-1.0)
+
+
+def test_warm_up_incomplete_flagged(t):
+    for name in EXEMPTIBLE:
+        warm(t, 12, floor(name, change=np.inf, lost=-1.0))
+
+
+def test_warm_up_incomplete_own_record(t):
+    for name in ORIGINAL.PARTIAL:
+        warm(t, 12, no_own_record(name))
+        warm(t, 12, floor(name, own_lost=-1.0))
+        warm(t, 12, floor(name, lost=-1.0, own_lost=0.0))  # the sum of the four is not recorded
+
+
+def test_warm_up_incomplete_zero_size(t):
+    for name in EXEMPTIBLE:
+        warm(t, 12, floor(name, change=0.0))
+        if not name.startswith("face"):
+            warm(t, 12, floor(name, amount=0.0))
+    warm(t, 12, both(floor("species", amount=0.0), floor("w_species")))  # one of two has no amount
+
+
+def test_warm_up_incomplete_start(t):
+    for name, k in (("species", 0), ("w_density", 0), ("w_pressure", 2)):
+        for scale in (np.inf, np.nan, 0.0):
+            warm(t, 12, both(floor(name), at("floor_reference_on", k, scale)))
 
 
 def test_driver_does_not_start_at_load_2(t):
@@ -465,14 +530,21 @@ def test_floor_marks(t):
 
 
 def test_floor_exemption(t):
-    never = ("nan", "temperature", "forcing", "dry_clamp", "species_clamp")
     for name in NAMES:
-        (marks if name in never else exempt)(t, floor(name, change=1e-13))
-        if name not in never:
+        (marks if name in NEVER else exempt)(t, floor(name, change=1e-13))
+        if name not in NEVER:
             marks(t, floor(name, change=1.01e-13))
             marks(t, floor(name, lost=1.0))  # no scale
             marks(t, floor(name, lost=-1.0))  # not recorded
             marks(t, floor(name, change=float("nan")))
+            marks(t, floor(name, change=0.0))  # a size of zero is no size
+
+
+def test_floor_incomplete_in_each_arm(t):
+    for arm in ARMS:
+        marks(t, no_own_record("species", arm))
+        marks(t, floor("w_species", arm, amount=0.0))
+        marks(t, both(floor("w_pressure", arm), at(f"floor_reference_{arm}", 2, np.inf)))
 
 
 def test_floor_scales(t):
@@ -532,12 +604,16 @@ SWAPS = [
     ("np.vstack([m[\"load_start\"], a[\"load\"], m[\"load_end\"]])", "np.vstack([m[\"load_start\"], a[\"load\"]])"),
     ("floors(a, arm) for arm in ARMS}", "floors(a, arm) for arm in ARMS[1:]}"),  # the warm-up is run with arm "on"
     ("self.invalid = load_problem(self.load)", "self.invalid = load_problem(self.load); a[\"stage_ns\"].min() > 0 or need(False, \"stage_ns read early\")"), ('get("totals")[0].sum(0)', 'get("totals").sum((0, 1))'),
-    ("ROUND_OFF = 1e-13", "ROUND_OFF = 1e-12"), ("0 <= x <= bound", "0 <= x < bound"), ("ROUND_OFF * steps", "ROUND_OFF"),
-    ("return small(partial[1])", "return True"), ("and partial[2] == 0", ""), ("small(step[i, 1]) and step[i, 3] == 0", "small(step[i, 1])"),
-    ("small(step[i, 1]) and", "small(step[i, 2]) and"), ("small(step[i, 2]) and step[i, 4] == 0", "small(step[i, 2])"),
-    ("small(step[i, 2]) and", "small(step[i, 1]) and"), ("work if name", "mass if name"),
-    ("sum(amount[COLUMNS.index(k)] for k in PARTIAL)", "amount[i]"), ("bool(scale > 0) and", ""),
-    ("return False  # nan", "return True  # nan"), ('name.startswith("face") or', ""),
+    ("ROUND_OFF = 1e-13", "ROUND_OFF = 1e-12"), ("0 < x <= bound", "0 < x < bound"), ("ROUND_OFF * steps", "ROUND_OFF"),
+    ("small(partial[1])", "True"), ("and partial[2] == 0", ""), ("small(step[i, 1]) and step[i, 3] == 0", "small(step[i, 1])"),
+    ("small(step[i, 1]) and", ""), ("small(step[i, 2]) and step[i, 4] == 0", "small(step[i, 2])"), ("small(step[i, 2]) and", ""),
+    ("return by_density and four", "return four"), ("four and amount[i] > 0", "four"), ("0 < x <= bound", "0 <= x <= bound"),
+    ("small(np.divide(x, scale), ROUND_OFF * steps)", "bool(x / scale <= ROUND_OFF * steps)"),
+    ("            return by_density\n", "            return by_value\n"), ("            return by_value\n", "            return by_density\n"),
+    ("            return by_value\n", "            return by_value and whole(amount[i], mass)\n"), ("return by_value and whole", "return by_density and whole"),
+    ("by_value and whole(amount[i], work if name == \"w_pressure\" else mass)", "by_value"), ("work if name", "mass if name"),
+    ("sum(amount[COLUMNS.index(k)] for k in PARTIAL)", "amount[i]"),
+    ("return False  # nan", "return True  # nan"),
 ]
 
 

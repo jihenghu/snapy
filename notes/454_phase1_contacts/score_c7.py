@@ -8,9 +8,10 @@ run. Those invalid by their load are reported and passed over; the first valid o
 is scored, and a second valid one is the one repeat that R line 37 may ask for.
 The slab is reported, never scored.
 R = notes/454_net_flux_solve/rule-text-454.md at
-cshsgy/snapy 1c5baffb5b4365cf1d99574cc988b9d203dfab9d.
-Choices that R does not make are marked "agreed" or "proposed" below; "agreed" is
-by Sihe (1798501071), Xinyue (1798501069) and Jiheng. SCORE_C7.md explains.
+cshsgy/snapy ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c, SHA-256
+64efe95e6309193bcbf81d5d9f9f741ed2af1f49d8b31e589056eb66cf0a9833, agreed by Sihe,
+Xinyue and Jiheng. C7 is its line 37, the test for floors its lines 53 to 66 (F3).
+SCORE_C7.md quotes F3 and explains.
 
 exit: 0 pass, 10 fail, 11 undecided (not passed), 12 marked (not a pass),
 13 the repeat session is needed, 14 no valid session: run it again,
@@ -34,8 +35,8 @@ ROUNDS = 20
 LIMIT = Fraction(15, 100)  # closure on within +15 % of closure off
 COPIES = Fraction(2, 100)  # the medians of the two closure-off copies
 
-# Agreed: a session starts only when the 1-minute load is below START_LOAD, the load
-# samples are saved with it, and any recorded value above MAX_LOAD makes it invalid.
+# R line 37: a session starts only when the 1-minute load is below START_LOAD, the load
+# samples are saved with it, and any recorded value above MAX_LOAD makes it invalid
 START_LOAD, MAX_LOAD = 2.0, 4.0
 
 # run.py as in the commit of this script; the decks are those of
@@ -82,17 +83,14 @@ def median(values):
 
 
 def copies_difference(a, b):
-    """Agreed (R line 37 does not say of what the 2 % is):
-    the difference of the two closure-off medians divided by the smaller one."""
+    """R line 37: the difference of the two closure-off medians divided by the smaller one."""
     return abs(a - b) / min(a, b)
 
 
 def load_problem(load):
-    """Why a session is invalid, or None. The limits are agreed. load: the samples at the
-    start, before each round and after the last one.
-    PROPOSED until Sihe answers (Xinyue 1798501432, Jiheng agrees): this is decided before
-    the session's times are read; an invalid session is run again and does not count as
-    the one repeat."""
+    """Why a session is invalid, or None. load: the samples at the start, before each
+    round and after the last one. R line 37: this is decided before the session's times
+    are read; an invalid session is run again and does not count as the repeat."""
     if not load[0, 0] < START_LOAD:
         return f"the 1-minute load at the start, {float(load[0, 0])!r}, is not below {START_LOAD!r}"
     if load[:, 0].max() > MAX_LOAD:
@@ -109,29 +107,40 @@ def arm_deck(deck, arm):
 
 
 def floors(data, arm):
-    """Names of the floors that mark this arm (R lines 51 to 66), and of those exempt.
-    Agreed: a floor in the untimed warm-up marks C7 like any other.
-    The totals run over all accepted steps of the arm and cannot leave the warm-up out."""
+    """Names of the floors that mark this arm (F2), and of those exempt (F3).
+    Agreed by Sihe (1798501946), Xinyue (1798501942) and Jiheng: F3 covers a floor in the
+    untimed warm-up exactly as a timed one; any other warm-up floor marks C7 (R line 37),
+    and so does a floor whose record cannot show that it meets F3. The totals run over all
+    accepted steps of the arm, warm-up included, for the sums and for the step count."""
     get = lambda name: data[f"floor_{name}_{arm}"]
     count, amount = get("totals")[0].sum(0), get("amount_totals")[0].sum(0)
     step, partial = get("step_totals")[0], get("partial_totals")[0]
     steps, (mass, _, work) = get("attempts")[0], get("reference")
-    small = lambda x, bound=ROUND_OFF: bool(0 <= x <= bound)
-    whole = lambda x, scale: bool(scale > 0) and small(x / scale, ROUND_OFF * steps)
+    # The recorder gives every floor that acted a size above zero, so a zero is no size.
+    # A scale that is zero, negative, infinite or NaN leaves no ratio within these limits.
+    small = lambda x, bound=ROUND_OFF: bool(0 < x <= bound)
+    whole = lambda x, scale: small(np.divide(x, scale), ROUND_OFF * steps)
 
     def exempt(name):
         i = COLUMNS.index(name)
-        if name in PARTIAL:
-            return small(partial[1]) and partial[2] == 0 and whole(sum(amount[COLUMNS.index(k)] for k in PARTIAL), mass)
-        if name == "face_species":  # by the face's total density
-            return small(step[i, 1]) and step[i, 3] == 0
-        if name in ("face_density", "face_pressure", "w_density", "w_pressure"):  # by the value before the floor
-            held = small(step[i, 2]) and step[i, 4] == 0
-            return held and (name.startswith("face") or whole(amount[i], work if name == "w_pressure" else mass))
+        by_density = small(step[i, 1]) and step[i, 3] == 0  # the total density of the cell or face
+        by_value = small(step[i, 2]) and step[i, 4] == 0  # the value before the floor
+        if name in PARTIAL:  # its own record, then the sums of the four
+            four = small(partial[1]) and partial[2] == 0
+            return by_density and four and amount[i] > 0 and whole(sum(amount[COLUMNS.index(k)] for k in PARTIAL), mass)
+        if name == "face_species":
+            return by_density
+        if name in ("face_density", "face_pressure"):  # a face holds no mass: no run total
+            return by_value
+        if name in ("w_density", "w_pressure"):
+            return by_value and whole(amount[i], work if name == "w_pressure" else mass)
         return False  # nan, temperature, forcing, dry_clamp, species_clamp
 
     hit = [k for k, n in zip(COLUMNS, count) if n]
-    return {k: int(count[COLUMNS.index(k)]) for k in hit if not exempt(k)}, {k: int(count[COLUMNS.index(k)]) for k in hit if exempt(k)}
+    with np.errstate(all="ignore"):
+        free = [k for k in hit if exempt(k)]
+    number = {k: int(count[COLUMNS.index(k)]) for k in hit}
+    return {k: n for k, n in number.items() if k not in free}, {k: n for k, n in number.items() if k in free}
 
 
 class Session:
@@ -265,7 +274,7 @@ def score(paths):
     for i, path in enumerate(paths, 1):
         s = open_session(f"session {i}", path, "c7.yaml")
         if s.invalid:
-            print(f"session {i} INVALID, its times are not read and it does not count as the repeat (proposed): {s.invalid}")
+            print(f"session {i} INVALID, its times are not read and it does not count as the repeat: {s.invalid}")
             print(f"  cost.npz SHA-256 {s.sha['cost.npz']}; floors that would mark it: {s.marked() or 'none'}")
         else:
             valid.append((f"session {i}", s))
