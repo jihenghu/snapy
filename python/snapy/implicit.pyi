@@ -86,7 +86,8 @@ class ImplicitOptions:
         (default), ``"donor"``, ``"flux-recon"`` or ``"recon"``. CPU only;
         a prototype. With ``"donor"``, schemes 1 and 9 are the same solve, and
         the vertical transport of the horizontal wind is explicit (stable to a
-        Courant number of 1.43 in column tests)."""
+        Courant number of 1.43 in column tests). ``"donor"`` also runs on a
+        cubed sphere, the other two on Cartesian grids only."""
         ...
 
     @overload

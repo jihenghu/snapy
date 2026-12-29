@@ -81,10 +81,18 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   require(block.layout()->nb(1) == 1,
           "one block in x1 (distribute/nb1 1), got nb1 ", block.layout()->nb(1),
           ": the solve does not couple blocks");
-  require(block.coord()->type() == "cartesian", "geometry/type cartesian, got ",
-          block.coord()->type(),
-          ": non-Cartesian grids and face areas that vary with height are not "
-          "derived");
+  // On the sphere the angle between the horizontal axes is constant along a
+  // column, so one orthonormal frame serves it and the tangential rows drop
+  // out as above. Tested with donor on whole spheres only.
+  bool const sphere = block.coord()->type() == "gnomonic-equiangle";
+  require(block.coord()->type() == "cartesian" ||
+              (sphere && block.layout()->is_cubed_sphere() &&
+               icorr->net_flux() == "donor"),
+          "geometry/type cartesian, or gnomonic-equiangle with distribute/"
+          "layout cubed-sphere and vic-net-flux donor, got ",
+          block.coord()->type(), " with ", icorr->net_flux(),
+          ": other grids and face areas that vary with height are not derived "
+          "or not tested");
   require(block.layout()->device() != "cuda",
           "a CPU block (a distribute/backend on CPU): the solve has no CUDA "
           "kernel yet");
@@ -170,10 +178,12 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
 
   // the ends across the columns: periodic ones, like block seams, are null
   char const *side[] = {"x2-inner", "x2-outer", "x3-inner", "x3-outer"};
+  // the edges of a sphere's panels are custom: the exchange fills them
   for (int f = 2; f < std::min<int>(block.bfuncs().size(), 6); ++f)
-    require(!block.bfuncs()[f] || is_reflecting(block.bfuncs()[f]),
+    require(!block.bfuncs()[f] || (sphere ? is_custom_noop(block.bfuncs()[f])
+                                          : is_reflecting(block.bfuncs()[f])),
             "boundary-condition/external/", side[f - 2],
-            " periodic or reflecting");
+            sphere ? " custom on a cubed sphere" : " periodic or reflecting");
 
   //// ---- the face closure, at gate 0 ---- ////
   std::string const vertical =
@@ -275,18 +285,40 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
                post_dt.value());
 
   //// ---- per-column inputs ---- ////
+  // On the sphere the kernel takes horizontal velocity and momentum in the
+  // cell's orthonormal frame, one for the whole column: from contravariant
+  // velocity and covariant momentum, and back to covariant momentum
+  bool const sphere = pcoord->options->type() == "gnomonic-equiangle";
+  torch::Tensor cth, sth;
+  if (sphere) {
+    cth = pcoord->cosine_cell_kj.index({in[1], in[2]});
+    sth = pcoord->sine_cell_kj.index({in[1], in[2]});
+  }
+  auto to_frame = [&](torch::Tensor const &m) {  // rows 2, 3, covariant
+    return sphere ? torch::stack({m[0], (m[1] - cth * m[0]) / sth}) : m;
+  };
+  auto from_frame = [&](torch::Tensor const &m) {
+    return sphere ? torch::stack({m[0], cth * m[0] + sth * m[1]}) : m;
+  };
+
   auto wi = w.index(in);
   auto yfrac = [&](torch::Tensor const &p) {
     auto y = ny > 0 ? p.narrow(0, ICY, ny) : p.narrow(0, 0, 0);
     return torch::cat({1. - y.sum(0, true), y}, 0);
   };
   auto rho = columns(yfrac(wi) * wi[IDN]);
-  auto vel = columns(wi.narrow(0, IVX, 3));
+  auto vel = columns(
+      sphere ? torch::stack({wi[IVX], wi[IVY] + cth * wi[IVZ], sth * wi[IVZ]})
+             : wi.narrow(0, IVX, 3));
   auto pres = columns(wi.narrow(0, IPR, 1));
   auto Li = _nf_du0.index(in);
-  auto Lr = columns(gases(Li)), Lm = columns(Li.narrow(0, IVX, 3)),
+  auto Lr = columns(gases(Li)),
+       Lm = columns(sphere ? torch::cat({Li.narrow(0, IVX, 1),
+                                         to_frame(Li.narrow(0, IVY, 2))},
+                                        0)
+                           : Li.narrow(0, IVX, 3)),
        Le = columns(Li.narrow(0, IPR, 1));
-  auto Ar = columns(gases(x1)), At = columns(x1.narrow(0, IVY, 2)),
+  auto Ar = columns(gases(x1)), At = columns(to_frame(x1.narrow(0, IVY, 2))),
        Ae = columns(x1.narrow(0, IPR, 1));
 
   auto *moist = dynamic_cast<IdealMoistImpl *>(hydro.peos.get());
@@ -336,6 +368,23 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
     kt1 = _gw.k_t1().item<double>();
   }
 
+  // the grid's factors (NetFluxColumn): the solid angle cancels, so one
+  // column's hold for all
+  auto factor = torch::ones({4, nx1}, torch::kFloat64);
+  if (sphere) {
+    int const k0 = pcoord->kl(), j0 = pcoord->jl();
+    auto Af = pcoord->face_area1()[k0][j0].narrow(0, is, nx1 + 1);
+    auto per_vol = 1. / pcoord->cell_volume()[k0][j0].narrow(0, is, nx1);
+    auto rf = pcoord->x1f.narrow(0, is, nx1 + 1);
+    auto rc = pcoord->x1v.narrow(0, is, nx1);
+    auto lo = Af.narrow(0, 0, nx1) * per_vol,
+         hi = Af.narrow(0, 1, nx1) * per_vol;
+    factor[0].copy_(lo * pcoord->dx1f[is]);
+    factor[1].copy_(hi * pcoord->dx1f[is]);
+    factor[2].copy_(2. * lo * (rc - rf.narrow(0, 0, nx1)));
+    factor[3].copy_(2. * hi * (rf.narrow(0, 1, nx1) - rc));
+  }
+
   //// ---- solve ---- ////
   auto dr = torch::empty_like(Lr), dm = torch::empty_like(Lm),
        de = torch::empty_like(Le);
@@ -359,6 +408,8 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   q0.klo = rows.data_ptr<double>(), q0.kmid = q0.klo + nx1;
   q0.khi = q0.kmid + nx1, q0.kt0 = kt0, q0.kt1 = kt1;
   q0.rule = rule;
+  q0.alo = factor.data_ptr<double>(), q0.ahi = q0.alo + nx1;
+  q0.wlo = q0.ahi + nx1, q0.whi = q0.wlo + nx1;
   auto at_column = [](torch::Tensor const &t, int64_t c) {
     return t.data_ptr<double>() + c * t.size(1) * t.size(2);
   };
@@ -423,18 +474,24 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
     if (ny > 0) r.push_back(rho_rows.narrow(0, 1, ny));
     return torch::cat(r, 0);
   };
-  auto solved = put(grid(dr), grid(dm), grid(de));
+  auto mom = grid(dm);
+  if (sphere)
+    mom = torch::cat({mom.narrow(0, 0, 1), from_frame(mom.narrow(0, 1, 2))}, 0);
+  auto solved = put(grid(dr), mom, grid(de));
   // what du holds now: the explicit increment, or the filter's change on top
-  // of the first solution
+  // of the first solution. On the sphere base also holds the metric source
+  // added after the first solve, which the second must not take out again
   _du0.copy_(du);
-  if (again) _du0.add_(base);
+  if (again) _du0.add_(sphere ? _nf_first : base);
   du.copy_(_du0);
   du.index_put_(in, solved);
+  if (sphere) _nf_first = du.clone();
   _corr.copy_(du).sub_(_du0);
 
   // the transfers beyond those already posted
   auto net =
-      put(grid(Fr), torch::cat({grid(torch::zeros_like(Ge)), grid(Ft)}, 0),
+      put(grid(Fr),
+          torch::cat({grid(torch::zeros_like(Ge)), from_frame(grid(Ft))}, 0),
           grid(Ge));
   auto extra = net - _nf_net;
   _nf_net = net;
@@ -452,7 +509,9 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   _mass_corr[IVZ].copy_(_mass_corr[IVX]);
   _mass_corr[IVY].copy_(spread(extra.narrow(0, IDN, 1))[0] * a);
   auto below = extra.narrow(-1, 0, nx1), above = extra.narrow(-1, 1, nx1);
-  auto cell = (below - above) / pcoord->dx1f.narrow(0, is, nx1);
+  auto cell = sphere
+                  ? (below * factor[0] - above * factor[1]) / pcoord->dx1f[is]
+                  : (below - above) / pcoord->dx1f.narrow(0, is, nx1);
   _mass_corr[IDN].index_put_({in[1], in[2], in[3]}, cell[IDN]);
   if (ny > 0)
     _mass_corr.narrow(0, ICY, ny).index_put_(in, cell.narrow(0, ICY, ny));

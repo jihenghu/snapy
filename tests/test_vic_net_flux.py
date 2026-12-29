@@ -216,7 +216,8 @@ def test_refuses_sedimentation():
 
 
 def test_refuses_curved_grids():
-    # the face areas grow with height as r^2: the message names the grid and the areas
+    # the face areas grow with height as r^2: the message names the grid and the areas.
+    # A gnomonic grid is accepted on the cubed-sphere layout only (test_vic_net_flux_sphere.py)
     for kind, bounds in (
         ("spherical-polar", {"x1min": 1.0e6, "x1max": 1.1e6, "x2min": 1.0, "x2max": 1.1, "x3min": 0.0, "x3max": 0.1}),
         ("gnomonic-equiangle", {"x1min": 1.0e6, "x1max": 1.1e6, "x2min": -0.7, "x2max": 0.7, "x3min": -0.7, "x3max": 0.7}),
@@ -226,7 +227,8 @@ def test_refuses_curved_grids():
         r = dict(block.named_buffers())["coord.x1f"]
         assert float(r[-4] / r[3]) ** 2 > 1.1, (kind, r)
         said = message(build, cfg)
-        assert KEY + " requires geometry/type cartesian, got " + kind in said, said
+        assert KEY + " requires geometry/type cartesian, or gnomonic-equiangle with distribute/layout cubed-sphere" in said, said
+        assert "got " + kind + " with donor" in said, said
         assert "face areas that vary with height" in said, said
         print("refused  " + kind + ":", said)
 

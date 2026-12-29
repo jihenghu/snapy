@@ -97,15 +97,23 @@ ImplicitOptions
       keeps the step below that; a larger value than 1.43 is not refused. This
       choice is provisional.
 
+      With ``donor`` it also runs on a cubed sphere (``gnomonic-equiangle``
+      with ``layout: cubed-sphere``). The face areas and cell volumes enter the
+      transfers, the limit on the outflow and the gravity work, and the solve
+      works in one orthonormal frame per column. The centrifugal force and the
+      metric source ``-rho w v / r`` stay outside the solve.
+
       The solve requires ``type: rk3``, a uniform
-      Cartesian x1 grid with one block in x1, FP64 total-state dynamics,
+      x1 grid with one block in x1, FP64 total-state dynamics,
       ``ideal-moist`` with gas species of constant heat capacity only, HLLC,
       reflecting or driver-filled (``custom``) x1 ends, constant gravity as the
       only forcing, and
       ``dynamics/reconstruct/vertical/consistent-temperature: true`` with
       ``consistent-temperature-umin: 0``. ``weno5`` reconstruction,
       ``flux-covariance`` and ``wb-wall-clamp`` on, and periodic or reflecting
-      x2 and x3 ends are required too. Passive scalars, sedimentation,
+      x2 and x3 ends (``custom`` on the cubed sphere, where the panels exchange
+      their edges) are required too. Other curved grids, Coriolis, passive
+      scalars, sedimentation,
       chemistry, diffusion, embedded boundaries, graph capture and CUDA blocks
       are refused, as is every other setting without a test. At driver-filled
       ends the explicit flux is kept and the implicit change sees a wall.

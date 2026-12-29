@@ -213,8 +213,9 @@ class ImplicitHydroImpl : public torch::nn::Cloneable<ImplicitHydroImpl> {
                                   StepDt dt, FluxRegister* reg, StepDt post_dt,
                                   torch::Tensor const& base);
   //! the stage's explicit x1 transfers and face states (set_explicit_x1), and
-  //! the first solve's explicit increment and net transfers
-  torch::Tensor _nf_total, _nf_wlr, _nf_du0, _nf_net;
+  //! the first solve's explicit increment, solution (cubed sphere) and net
+  //! transfers
+  torch::Tensor _nf_total, _nf_wlr, _nf_du0, _nf_first, _nf_net;
   //! [4] since the last reset_status(): the most repeats of a solve, the
   //! solves whose donor sides did not settle, the (cell, gas) outflows cut to
   //! what the cell held, and the ones short before the vertical transfer
