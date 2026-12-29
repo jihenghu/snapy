@@ -42,7 +42,7 @@ CPU, FP64, Release build. "Before" is an install of the base commit run with the
 | Every other refusal, with scheme 9 | scheme 9 refused first | each still fires with its own message |
 | Key off: 15 decks (schemes 0, 1, 9; 1 to 3 dimensions; filter off and on), 6 steps | reference | bitwise equal |
 | Key on, scheme 1, `donor` and `recon`: 10 decks | reference | bitwise equal |
-| Full CPU suite | 328 passed, 0 failed, 27 skipped, 9 disabled | 322 passed, 6 did not pass (see below), 27 skipped, 9 disabled |
+| Full CPU suite | 328 passed, 0 failed, 27 skipped, 9 disabled | 322 passed, 6 did not pass under load (rerun by hand, see below), 27 skipped, 9 disabled |
 
 The base commit fails 11 tests of the new files: 6 in `test_vic_net_flux.py` and 5 in `test_vic_net_flux_solve.py`, all because it refuses scheme 9 or names only scheme 1 in its message.
 
@@ -60,17 +60,22 @@ Run at `f199d42b16e0a493c9ec0e776355dfa60f2c8271` (364 tests registered), on a b
 | `test_eb_moist_gravity` | over its 300 s | passes, 576 s | passes, 425 s |
 | `test_bryan_balance_ic` | over its 21 s | passes, 27 s | not run |
 | `test_gloo_invalid_interface` | failed | passes 5 of 10 | passes 4 of 9 |
-| `test_axial_momentum_flux_form` | over its 1200 s | **not finished after 38 min** | not run |
-| `test_shallow_xy_decomp` | over its 1200 s | **not finished** | not run |
+| `test_axial_momentum_flux_form` | over its 1200 s | **passes, 3825 s** | passes, 3753 s |
+| `test_shallow_xy_decomp` | over its 1200 s | **passes, 2434 s** | passes, 2406 s |
 
 - A second ctest run of the first four, with their limits: the Gloo test passed, the other three timed out again.
 - None of the six turns the net-flux key on. In the base record they take 36, 97, 6, 3, 255 and 230 s.
 - `test_gloo_invalid_interface` expects both ranks to report an error. In the failed run only one had done so when `torchrun` ended the other.
-- **So the last two are open, and there is no single run in which all 328 pass on this branch.** Machine load is the likely cause, not a proven one. Repeat the suite on a quiet machine.
+- **Five of the six now pass by hand without their time limits. The sixth, the Gloo test, fails on and off on both builds.** There is still no single run in which all 328 pass on this branch. The suite was not repeated, because the load had not dropped. Repeat it on a quiet machine.
+
+**The last two tests, 2026-12-29.** One-minute load 38 to 47 on 32 cores (64 hardware threads), low priority (`nice 15`, idle I/O class), `OMP_NUM_THREADS=1`. The axial test also runs six mesh threads. The base commit's build ran at the same time, so both saw much the same load.
+
+- **Axial momentum:** 3825 s on this branch and 3753 s on the base build (2 % apart), with the same 43 printed result lines. The long time is therefore not from this change. One part takes 16,000 very small steps handed between six threads; a short timing of a similar step gave 77 to 110 ms on this branch and 62 to 149 ms on the base build. The record is 255 s for the whole test.
+- **Shallow water:** 2434 s on this branch and 2406 s on the base build (1 % apart). All 42 comparisons between the four block layouts are exactly 0, on both builds. The four output files of this branch are also equal, value for value, to those the base build saved on 12-26. The record is 230 s.
 
 ## Scheme 9 before and after, with shear
 
-A vapour contact (H2O mass fraction 0.65 below, 0.05 above) that moves down at the speed `w`, with a 100 m/s jump of horizontal wind on it. 192 layers of 500 m, no gravity, driver-filled ends, 25 s. T should stay at 348 K. The wind is compared with an explicit run at 0.3125 s. Mean and largest over all layers.
+A vapour contact (H2O mass fraction 0.65 below, 0.05 above) that moves at the vertical speed `w`, with a 100 m/s jump of horizontal wind on it. T should stay at 348 K. 25 s, no gravity, driver-filled (open) ends, 500 m layers. **Every run in this table has 192 layers, a 96 km domain**, so the settings match from row to row; only `w`, the step and the solver change. The wind is compared with an explicit run at 0.3125 s. Mean and largest over all layers.
 
 | w (m/s) | dt (s) | `abs(w) dt/dz` | Run | Peak T error (K) | Wind error, mean / largest (m/s) |
 |---:|---:|---:|---|---:|---:|
@@ -83,9 +88,50 @@ A vapour contact (H2O mass fraction 0.65 below, 0.05 above) that moves down at t
 | -200 | 1.25 | 0.50 | scheme 9, key off | 45.1 | 0.637 / 32.0 |
 | | | | scheme 9, `donor` | **3.09** | 0.021 / 1.88 |
 
-- The two rows differ in the solve **and** in the consistent-temperature closure, which snapy refuses with the key off. The gain is not split between them.
-- `donor` still has a larger error than the explicit run, and it grows with the step. Its cause is open.
+- The two scheme 9 rows differ in the solve **and** in the consistent-temperature closure, which snapy refuses with the key off. The gain is not split between them.
 - This is one case, not a general accuracy statement.
+
+### Controls: no wind jump, and a domain twice as high
+
+Peak T error (K) over all layers, runs in snapy at `f199d42b`.
+
+| w (m/s), dt (s) | Run | 192 layers (96 km), jump | 192 layers, no jump | 384 layers (192 km), jump | 384 layers, no jump |
+|---|---|---:|---:|---:|---:|
+| -40, 0.3125 | explicit | 0.1510 | 0.0000 | 0.1510 | 0.0000 |
+| -40, 1.25 | key off | 8.8323 | 8.9551 | 8.8323 | 8.9551 |
+| -40, 1.25 | `donor` | 0.2637 | 0.1370 | 0.2637 | 0.1370 |
+| -40, 5 | key off | 25.2626 | 25.3543 | 25.2626 | 25.3543 |
+| -40, 5 | `donor` | 0.7056 | 0.6852 | 0.7056 | 0.6852 |
+| -200, 0.3125 | explicit | 0.1717 | 0.0000 | 0.1717 | 0.0000 |
+| -200, 1.25 | key off | 45.0552 | 45.1611 | 45.0552 | 45.1611 |
+| -200, 1.25 | `donor` | 3.0908 | 3.2051 | 3.0908 | 3.2051 |
+
+- **The top wall is not in these numbers.** Doubling the height changes no digit shown, every peak is within 8 layers of the contact, and one gas mixture without a jump gives 0.0000 K in all eight run types at both heights.
+- **Most of the `donor` error is not the wind jump.** At -40 m/s and 1.25 s, 0.137 K is there without a jump; at 5 s and at -200 m/s nearly all of it is.
+
+### The wall effect, with closed walls
+
+The earlier column runs had closed walls and gravity -10 m/s2. The same set-up in snapy, `donor`, 1.25 s, peak T error (K) in the middle 32 layers:
+
+| Layers | w (m/s) | Contact, 100 m/s jump | Contact, no jump | One mixture, no jump |
+|---:|---:|---:|---:|---:|
+| 192 | -40 | 0.852 | 0.852 | 0.815 |
+| 192 | -200 | 4.970 | 4.970 | 4.815 |
+| 384 | -40 | **0.326** | 0.199 | 0.000 |
+| 384 | -200 | 3.019 | 3.119 | 0.000 |
+
+- At 192 layers a pressure wave from the wall reaches the middle of the column. The one-mixture values match the column scripts' 0.8150 and 4.8147 K.
+- **At 384 layers and -40 m/s, snapy gives 0.326 K with the jump, above the recorded 0.3 K limit.** The column scripts gave 0.286 K. Explicit runs at 192 layers differ in the same direction (0.201 against 0.151 K). The reason for this difference is not known.
+
+### Cause of the contact error
+
+Corrected: **the wind jump is not the main cause**, as was first reported for the column runs (0.76 and 4.87 K). Three things were mixed there:
+
+1. **The top wall**, in 192-layer runs with closed walls only.
+2. **Design A's mass flux.** Its term `(h/dt) A1 drho_d/rho_d` (`src/implicit/vic_net_flux_impl.h:190`) follows density. At a moving contact density changes but pressure does not, so it moves extra mass at the old mixture and heat. In the column scripts, taking the term out cuts the error without a jump from 0.172 to 0.011 K. The snapy controls agree with this: the error is there without a jump, and the explicit run has none. The term was not changed in snapy, so there the cause is inferred.
+3. **The wind's kinetic energy turning into heat** at the smeared jump. The explicit run has it too (0.151 K).
+
+**A changed density term is column-tested only and not adopted.** It lowers the column error from 0.286 to 0.156 K with the jump, but at a vertical Courant number of 1 one early step is worse (1.05 against 0.71 K). This branch keeps the present term.
 
 ## Not covered
 
