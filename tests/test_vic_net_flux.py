@@ -144,7 +144,8 @@ REFUSED = [
     ("scalars", {"scalar": {"nvar": 1}}, "no passive scalars (scalar/nvar 0), got 1"),
     ("nasa9 heat capacity", {"reference-state__use-nasa9-cp": True}, "constant heat capacities"),
     ("H2 heat capacity", {"reference-state__use-h2-cp": True}, "constant heat capacities"),
-    ("condensate", {"species": yaml.safe_load(DECK)["species"] + [CLOUD]}, "gas species only"),
+    ("condensate with flux-recon", {"species": yaml.safe_load(DECK)["species"] + [CLOUD], "integration__implicit-scheme": 1, "integration__vic-net-flux": "flux-recon"}, "vic-net-flux donor with condensates"),
+    ("condensate with recon", {"species": yaml.safe_load(DECK)["species"] + [CLOUD], "integration__implicit-scheme": 1, "integration__vic-net-flux": "recon"}, "vic-net-flux donor with condensates"),
     ("inner end", {"boundary-condition__external__x1-inner": "outflow"}, "boundary-condition/external/x1-inner reflecting or custom"),
     ("outer end", {"boundary-condition__external__x1-outer": "outflow"}, "boundary-condition/external/x1-outer reflecting or custom"),
     ("periodic ends", {"boundary-condition__external__x1-inner": "periodic", "boundary-condition__external__x1-outer": "periodic"}, "boundary-condition/external/x1-inner reflecting or custom"),
@@ -212,6 +213,9 @@ def test_refuses_sedimentation():
     said = message(build, cfg)
     assert KEY + " requires no sedimentation block" in said, said
     build(off(cfg))
+    # the block is refused, not the settling speed: without it the deck runs
+    del cfg["sedimentation"]
+    build(cfg)
     print("refused  sedimentation:", said)
 
 
@@ -270,8 +274,9 @@ def test_refuses_chemistry():
         yaml.safe_dump({k: yaml.safe_load(DECK)[k] for k in ("reference-state", "species")}, f)
         f.flush()
         kinetics = kintera.KineticsOptions.from_yaml(f.name)
-    said = message(build(deck()).blocks[0].set_chemistry, kinetics)
-    assert KEY + " requires no chemistry" in said, said
+    for species in (yaml.safe_load(DECK)["species"], yaml.safe_load(DECK)["species"] + [CLOUD]):
+        said = message(build(deck(species=species)).blocks[0].set_chemistry, kinetics)
+        assert KEY + " requires no chemistry" in said, said
     build(off(deck())).blocks[0].set_chemistry(kinetics)
     print("refused  chemistry:", said)
 

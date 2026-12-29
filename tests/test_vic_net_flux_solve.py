@@ -36,7 +36,9 @@ T0 = 348.0
 class Pair:
     """A block with the key on and its explicit twin, stepped stage by stage."""
 
-    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, **entries):
+    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, table=None, **entries):
+        # table: the molar mass, cv/R, u0/R and phase (1 gas, 0 condensate) of the
+        # deck's species, for decks other than H2, He, H2O
         self.n, self.nc, self.dz, self.g, self.rule = n, nc * n3, dz, g, rule
         self.n2, self.n3, self.full = nc, n3, full  # columns in x2 and in x3
         self.dx = dx
@@ -52,8 +54,12 @@ class Pair:
         self.ng = len(cfg["species"])
         for i, off in enumerate(u0 or ()):
             cfg["species"][i]["u0_R"] = off
-        self.R, self.cv = (RU / MU)[: self.ng], (CVR * RU / MU)[: self.ng]
-        self.u0 = np.array(u0 or [0.0] * self.ng) * self.R
+        if table is None:
+            self.R, self.cv = (RU / MU)[: self.ng], (CVR * RU / MU)[: self.ng]
+            self.u0 = np.array(u0 or [0.0] * self.ng) * self.R
+        else:
+            mu, cvr, off, gas = np.array(table).T
+            self.R, self.cv, self.u0 = RU / mu * gas, cvr * RU / mu, off * RU / mu
         self.open = cfg["boundary-condition"]["external"]["x1-inner"] == "custom"
         self.mesh = build(cfg)
         cfg["integration"].update({"implicit-scheme": 0, "vic-net-flux": "off"})
@@ -324,7 +330,11 @@ def filtered(s, u, X, cfl):
     dr, K, cpT = d.sum(0), 0.5 * (v**2).sum(0), (C + Rg) * T
     comp = T * (C / Rg * np.tensordot(s.R, d, 1) - np.tensordot(s.cv, d, 1))
     q = (X[4] - (v * X[1:4]).sum(0) + K * dr + comp) / cpT
-    held = np.where(y > 0, rho + d / np.where(y > 0, y, 1), rho).min(0)
+    # a share below 2^-52 (an evaporated cloud's) must not close the donor
+    # (docs/user_guide/acoustic_filter.rst); dry gas has no such floor
+    least = np.where(np.arange(len(y)) > 0, 2.0**-52, 0.0)[:, None, None]
+    held = np.where(y > 0, rho + d / np.where(y > 0, np.maximum(y, least), 1), rho).min(0)
+    y = np.where((y < least) & (d < 0), np.maximum(0, y + d / rho), y)
     held = np.minimum(rho, held).clip(0)
     out = np.zeros_like(X)
     box = s.n2 > 1 and s.n3 > 1
@@ -380,11 +390,11 @@ def pair(name, rule, **more):
     return s, contact(s, **start), dt, shows
 
 
-def matches_the_equations(rules, **kw):
+def matches_the_equations(rules, cases=CASES, make=pair, **kw):
     """Every rule and case, each of the three stages: 1e-11 of the state's scale."""
     for rule in rules:
-        for name in CASES:
-            s, u, dt, shows = pair(name, rule, **kw)
+        for name in cases:
+            s, u, dt, shows = make(name, rule, **kw)
             state = s.load(s.mesh, u)
             u = s.cells(state[0]["hydro_u"])
             seen, worst = {}, []

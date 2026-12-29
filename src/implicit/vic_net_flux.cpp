@@ -148,11 +148,14 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   require(!block.scalar() || block.scalar()->nvar() == 0,
           "no passive scalars (scalar/nvar 0), got ",
           block.scalar() ? block.scalar()->nvar() : 0);
+  // A condensate that moves with the gas is one more species of the solve, with
+  // gas constant 0. Settling (above) and kinetics (set_chemistry) stay refused.
   auto const &thermo = hydro.eos()->thermo();
-  require(!thermo || thermo->cloud_ids().empty(),
-          "gas species only: condensates (species with a condensed phase) are "
-          "not supported yet, got ",
-          thermo ? thermo->cloud_ids().size() : 0);
+  require(!thermo || thermo->cloud_ids().empty() ||
+              icorr->net_flux() == "donor",
+          "vic-net-flux donor with condensates (species with a condensed "
+          "phase): only donor is tested with them, got ",
+          icorr->net_flux(), " with ", thermo ? thermo->cloud_ids().size() : 0);
 
   require(!thermo || (!thermo->use_nasa9_cp() && !thermo->use_h2_cp()),
           "constant heat capacities (no nasa9 or H2 heat capacity)");

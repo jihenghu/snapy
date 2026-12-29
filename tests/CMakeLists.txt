@@ -611,6 +611,7 @@ snapy_add_python_test(test_consistent_temperature TIMEOUT 300 LABELS "python;hyd
 # solve against the equations written out a second time (#454 study)
 snapy_add_python_test(test_vic_net_flux TIMEOUT 300 LABELS "python;hydro;implicit")
 snapy_add_python_test(test_vic_net_flux_solve TIMEOUT 300 LABELS "python;hydro;implicit")
+snapy_add_python_test(test_vic_net_flux_clouds TIMEOUT 600 LABELS "python;hydro;implicit")
 # axial angular momentum in flux form on six cubed-sphere panels (#314)
 # FaceFloor counts on the FP32 split path (V3 C5)
 snapy_add_python_test(test_fp32_face_floor_counts TIMEOUT 300
