@@ -19,7 +19,7 @@ Common to all runs:
 
 - One commit, build and deck. Only the key changes. Exception: the L tests use a second build only for the limit-off arm, which is never a scored arm of its own (line 204).
 - Pass, fail, or invalid; or marked, by section 2b of R (section 5). The full-stage cost check has one more outcome of its own, "returned to Cheng" (O11, section 8). A rejected or stopped run is reported, not left out.
-- A scored run of C1, C2, C3 or C4 that is rejected or ends before its last step does not pass its line. If C3's closure-off arm ends before step 20, the case reads "not scorable, closure-off arm rejected at step n": not a pass, and not counted as a failure of the closure. If C3's closure-off arm has a value that is not finite in an accepted step without a floor, the case reads: "not scorable, closure-off arm not finite at step n". It is not a pass and not a failure of the closure. K1 and K2 are then reported for the accepted steps and are not a pass for that run. Main decides none of these lines. *(Agreed: Xinyue 1798334407.732799, Sihe 1798334609.699889, and me. C1: Sihe 1798503601, Xinyue 1798503642, and me. C3's closure-off arm not finite in an accepted step: Sihe 1798504663, confirmed in 1798504882.925649; Xinyue 1798504597 and 1798504949.931919; and me.)*
+- A scored run of C1, C2, C3 or C4 that is rejected or ends before its last step does not pass its line. If C3's closure-off arm ends before step 20, the case reads "not scorable, closure-off arm rejected at step n": not a pass, and not counted as a failure of the closure. If C3's closure-off arm has a value that is not finite in an accepted step in which no floor that marks the run acted, the case reads: "not scorable, closure-off arm not finite at step n". It is not a pass and not a failure of the closure. K1 and K2 are then reported for the accepted steps and are not a pass for that run. Main decides none of these lines. *(Agreed: Xinyue 1798334407.732799, Sihe 1798334609.699889, and me. C1: Sihe 1798503601, Xinyue 1798503642, and me. C3's closure-off arm not finite in an accepted step: Xinyue 1798516081.464619, Sihe 1798515988.694219, and me.)*
 - Every scored run of the prototype uses G (jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`) or later, which records the sizes of floor changes. Floors: section 5.
 - No tuning between runs. **All three of us agree to a line's texts before any scored run of that line, and those texts do not change after its first scored run** (R section 4). The only exception is K1's vertical-momentum row, under the conditions in O34. *(Xinyue 1798335184.)*
 - Results are posted unrounded, with the full SHA, build options and package versions.
@@ -55,7 +55,7 @@ R asks a build to state its P before the first scored run if it differs from mai
 - `E + rho |g| z` is reported beside it and not scored.
 - Use `torch.sum` or better for the sums (L, A8).
 - **Not run:** the vertical momentum part of K1. The Q7 wall-pressure formula covers only design A with its key on, so K1's vertical-momentum row reads "not run" for the main rows (key off) of C2 to C4, whether or not they are rejected.
-- **K1's vertical momentum. Agreed, except where marked.** The row stays "not run" for every run until Sihe, Xinyue and I all confirm it.
+- **K1's vertical momentum. Agreed, except where marked.** The row stays "not run" for every run until Sihe, Xinyue and I all confirm it. Scales, the C5 decks and their gas constants: section 11.
   - **Formula (O31), agreed for C2, C3, C4 and C7** (Sihe 1798334856.015979, Xinyue 1798334895.170639, and me). Posted in 1798333865.482499, for `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`. Per unit area of one column, x1 upward, SI units. Each stage has weights w0, w1, w2 and the implicit step h = w2 dt. X = (u_out - w0 u0 - w1 u_in) / w2, with u0 the step's start, u_in the state the stage starts from and u_out the state after it. dr_s, drho, dm and dE_state are X's parts, in the lowest cell (b) and the highest cell (t). F is row 1 of `stage_f1` at the end faces, the explicit wall pressure included; g is negative (`notes/454_phase1_contacts/README.md`, line 157, at jihenghu/snapy `b5e7f6d1bde874696659804cf96f7d3b82bd3413`):
 
         k   = sum_s(R_s r_s) / sum_s(c_s r_s),   Z = sqrt((1 + k) p rho)
@@ -271,3 +271,31 @@ Bitwise equal to the prototype's base on every deck in the list, each as it is, 
 
 - The rule is fixed when Sihe, Xinyue and I have agreed to all of it in the study thread. For R that is done; for this draft it is not: Sihe and Xinyue still have to confirm this commit, and a line is scored only after its texts are confirmed by Sihe, Xinyue and me. The commit SHA and the SHA-256 of this file and of R are posted when the rule is fixed.
 - **Limits chosen after results were seen:** C7's 15 %, H8, L9, and T1 to T5 (N, V1 section 2.8); the 2 % of the Cartesian cloud case (L, line 98). The line for #496 was set after the reference runs, and before any run of design A on that deck. Section 2b of R was written after the unscored runs at S, before any scored run. The 1e-6 m/s guard of C3 and its start at step 15 (R line 25) are judgements made with the part-3 decay rates, Xinyue's made-up 5.7e-9 m/s example and Sihe's seed-1 per-step log known; that log is from the #454 build, not the prototype, and its two arms are bitwise identical, so it shows the guard's numbers, not the false failure.
+
+## 11. K1's vertical momentum: scales, and the C5 decks
+
+This section adds to section 2, lines 57-78. The formula lines there are unchanged.
+
+- **C3 and C4, scales.** [TEXT TO INSERT, word for word: post 1798620894.747159. Agreed by Jiheng, Sihe and Xinyue (1798621070.089939). Do not push before it is in.]
+- **Where two scales apply:** pass on both scales is a pass; pass on the sound-speed scale with a miss on the case's own scale is OPEN; a miss on the sound-speed scale is a miss, even if the own scale passes.
+- **C5 decks, sum:** the row is summed over all columns and all blocks of the run. For `straka_key`, read the cut counters (entries 2 and 3 of `net_flux_stats`, O32) of both blocks, and add the saved x2 wall fluxes of vertical momentum to the sum.
+- **C5 decks, scale:**
+
+| Deck | Scale for vertical momentum |
+|---|---|
+| `counterflow_uniform` | initial total mass times the smallest initial sound speed |
+| `straka_key`, `straka_single_key` | initial total mass times the smallest initial sound speed; the result on the normal scale is reported beside it, as a diagnosis only |
+| `jupiter_crm_dry_small` | the normal scale of R line 43, with the absolute gravity impulse. **Open:** Sihe's 1798620410.475999 asks for both scales, OPEN if they split |
+
+- **C5 decks, filter:** All 24 key-on C5 comparisons ran with the filter off (`run_c5.py` at `04253071dc96c288b1d8708df6e1c89e68d34127`, lines 505-506, refuses a design A key run with the filter on), so K1 has no filter wall impulse to add. Whether the key-on C5 results change with the filter on was not tested.
+- **C5 decks with one gas, constants:** the script reads `gas_inv_mu`, `gas_cv0` and `gas_u0` from each run file. It stops if `gas_inv_mu` or `gas_cv0` differs from this table by more than 1e-8 relative, or if `gas_u0` is not 0.
+
+| Deck | `gas_inv_mu`, mol/kg | `gas_cv0`, J/(kg K) | `gas_u0`, J/kg |
+|---|---|---|---|
+| `straka_key` | 34.48275862068965 | 716.7640188063137 | 0 |
+| `straka_single_key` | 34.48275862068965 | 716.7640188063137 | 0 |
+| `jupiter_crm_dry_small` | 473.39736411400867 | 9840.111718645509 | 0 |
+
+  - `gas_inv_mu` is 1/mu, with mu the molar mass; R_s = 8.31446261815324 J/(mol K) times `gas_inv_mu`. `gas_cv0` is c_s, per mass. `gas_u0` is e0_s, per mass.
+  - Formula: mu = 0.001 sum(count x atomic mass in g/mol), `gas_cv0` = (c_v/R) x 8.31446261815324 / mu. c_v/R is 2.5 in all three decks; the composition is N 2.070393374741201 (straka) and H 1.5, He 0.15 (Jupiter).
+  - Sources: kintera 2.7.8 (`da49cf575683f6ef59931ef47bb090eb994c9f33`), `src/thermo/thermo_y.cpp:43-44`, 57 and 60, `src/constants.h:6`, and `src/species.cpp:178-181` (`u0_R` is 0 if the deck does not set it); atomic masses H 1.008, He 4.002602 and N 14.007 in pyharp 2.9.0 (`b44a70adef9dd4d977679e7f879e48887d5d0e59`), `src/element.cpp:54`, 55 and 60; decks `straka_key.yaml:7`, `straka_single_key.yaml:7` and `jupiter_crm_dry_small.yaml:5` in `notes/454_phase1_c5/decks` at XinyueWang05/snapy `187566f5953b934e8e89a3cb468f86158ab63be0`.
