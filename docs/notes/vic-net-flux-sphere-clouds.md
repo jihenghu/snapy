@@ -61,7 +61,7 @@ New: `tests/test_vic_net_flux_sphere_clouds.py`, 8 tests in two ctest entries. T
 | metric source ignores the second solve | second-solve test fails, 1.3e-7 |
 | outflow limit without the area factors | five-row test fails in the cloud-cut case, 2.8e-4 |
 
-**A start state that no solve accepts.** The first conservation deck had one-column holes in the cloud under a 100 m/s updraught. snapy rejected its first step, and did the same with the key off. The likely cause is an undershoot of the explicit horizontal reconstruction at the holes; I did not trace it further. That test now varies the cloud amount smoothly between columns. The five-row tests keep the holes.
+**A start state whose step is too long.** The first conservation deck had one-column holes in the cloud under a 100 m/s updraught, with steps of 16 s. snapy rejected its first step, with the key on and off. *Corrected on 2026-12-30 after a trace; an earlier version of this note blamed the holes.* The step is 3.2 times snapy's own limit for this wind, 5.0 s (a layer of 500 m over 100 m/s). With the key off, the same start with a smooth cloud and no holes is rejected at 16 s too. The check that triggers first there is the clamp on dry gas at the sharp vapour jump, in every column, holes or not. With the key on, the smooth cloud is accepted at 16 s and the holes are not: there a cloud falls below zero at a hole column in the third stage. Steps of 5 and 6 s are accepted with the holes, key on, and on plain main `7ddb9ebdf75aac21648f09f9c62f1cfaa1d79880`. So this is no defect of the solve. The conservation test varies the cloud amount smoothly between columns. The five-row tests keep the holes.
 
 ## Bitwise comparisons
 

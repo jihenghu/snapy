@@ -169,8 +169,9 @@ def test_second_solve_keeps_the_source():
 def test_conservation():
     """Every species and E + P over the six panels, 20 steps with cloud outflow
     cut and clouds crossing the seams; no species below zero. The cloud amount
-    varies smoothly between columns: at one-column holes under this updraught
-    the explicit horizontal step undershoots and is redone, key off too."""
+    varies smoothly between columns: the step is 3.2 times snapy's own limit for
+    this updraught, and at that length one-column holes are rejected. Key off,
+    the smooth cloud is rejected too, at the vapour jump."""
     for species, scheme, kw in ((WATER, 1, {}), (JUPITER, 9, {"cfl": 1.5, **FILTER})):
         s = cloudy(species, n=48, scheme=scheme, **kw)
         state = s.load(s.mesh, clouds_at(s, wind=100.0, noise=2.0, spin=50.0, shear=100.0, cover="smooth"))
