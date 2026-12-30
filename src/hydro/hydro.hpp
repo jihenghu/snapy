@@ -352,13 +352,14 @@ class HydroImpl : public torch::nn::Cloneable<HydroImpl> {
   /*!
    * \param[in] u      stored departures
    * \param[in] wp     cell primitives with rho', p' in rows IDN, IPR
-   * \param[in] faces  their x1 reconstruction; not changed
+   * \param[in,out] faces  their x1 reconstruction; only the mass fractions
+   *                   of a face that takes the mean of its two cells change
    * \return           the faces' total density in FP64, undefined with the
    *                   closure off
    */
   torch::Tensor _close_perturbation_faces(torch::Tensor const& u,
                                           torch::Tensor const& wp,
-                                          torch::Tensor const& faces) const;
+                                          torch::Tensor faces) const;
 
   //! O(dx1^2) covariance correction to one horizontal energy flux (#289)
   /*!

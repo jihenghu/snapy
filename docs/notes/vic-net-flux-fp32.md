@@ -32,6 +32,7 @@ Open to objection by Cheng and Xi. Each is in one place.
 | The solve is FP64: `implicit-precision: auto` means `float64` | `MeshBlockImpl::_reset_policy` |
 | The closure's threshold is 1e-14 in FP64 and, provisionally, 1e-6 in FP32 | `ReconstructImpl::closure_threshold`, no deck key |
 | Rule D's almost-no-flux limit is still 1e-10 | `vic_net_flux_impl.h`, not touched |
+| A face below 0.5 of its smaller cell takes the mean of its two cells (added later, decided) | `kFaceMeanBelow` in `hydro_forward.cpp` |
 
 ## Pass limits, set before the runs
 
@@ -122,6 +123,8 @@ The contact's own error is the same in P32 and P64 at every threshold: 0.49 K (s
 1e-10 caused no problem in FP32 at rest. From 5e-5 m/s noise over 10 steps, 51 to 53 % of the resting faces lie below the limit and the rest above, in both precisions; the largest is 7.5e-8. The kept ratios stay good, because the HLLC mass, species and enthalpy transfers carry the same small factor: the enthalpy ratio is within 2.2e-5 of the donor cell's and the shares within 3.2e-7, the same as in P64. With no noise at all, all transfers are below 2e-16 and rule D does not keep their ratios. The hypothesis in the list, that a limit near 1e-6 is needed, is not supported. Not tested: rest on the sphere face by face, and rest with clouds present.
 
 ## Open problem: a contact that leaves its own jump in the reference column
+
+**Solved since, on the branch `design-a-fp32-cuda`:** a face below half of its smaller cell takes the mean of its two cells, see `vic-net-flux-mean-and-cutoff.md`. The text below is kept as it was written.
 
 A face's density is the mean of its two reference cells plus a reconstructed departure. If the reference column itself holds a contact and the contact moves away, the departure at the old position is as large as the reference, and the sum can be zero or negative. Today's closure leaves such a face as it is, and the Riemann solver returns a NaN. The step is rejected, not accepted wrongly. It happens in P32 and P64 alike: contact 0.8 to 0.05 falling at 40 m/s, at step 12, after about 1.1 cells. It did not happen upward at 40 m/s in 20 steps, at 5 m/s in 60 steps, or with a smooth reference column.
 

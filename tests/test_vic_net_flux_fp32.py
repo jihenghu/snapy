@@ -130,6 +130,10 @@ class Split(Pair):
     def stats(self):
         return self.buffer(self.mesh, "hydro.icorr.net_flux_stats")
 
+    def face_means(self):
+        """Replaced faces of the last step by face, 0 the lower end."""
+        return self.buffer(self.mesh, "hydro.icorr.net_flux_face_means")[G : G + self.n + 1].cpu().numpy().copy()
+
 
 STORM = {"noise": 5.0, "shear": (100.0, -60.0), "jump": 50.0}
 CLOUDS = {"lower": 0.6, "upper": 0.05}
@@ -306,6 +310,128 @@ def test_closure_acts_on_the_perturbation_faces():
     gap = abs(peak["float32", True][1] - peak["float64", True][1]).max()
     print(f"P32 from P64, closure on: {gap:.1e} K")
     assert gap < 0.05
+
+
+def test_contact_leaves_the_reference_jump():
+    """A contact carried down and off the reference column's own jump, 2 cells:
+    the faces there take the mean of their two cells, no other face does, and
+    the temperature is as good as with a smooth reference column. Without the
+    means the step is rejected."""
+    for p in BOTH:  # advance() fails on a rejected step
+        moving_contact(p, wind=-40.0, reference="contact")
+    kept, Split.advance = Split.advance, counted_advance
+    try:
+        for p in BOTH:
+            for wind in (-40.0, 40.0):
+                for smooth in (False, True):
+                    counted.clear()
+                    peak = moving_contact(p, wind=wind, reference="even" if smooth else "contact")[0]
+                    faces = sum(counted)
+                    print(f"{p} wind {wind:g} {'smooth' if smooth else 'sharp'} reference: {peak:.4f} K, faces replaced {faces.sum()}", flush=True)
+                    assert np.delete(faces, len(faces) // 2).sum() == 0, faces
+                    assert (faces.sum() > 0) == (wind < 0 and not smooth), faces
+                    if smooth:
+                        assert sharp < 1.02 * peak, (p, wind, sharp, peak)
+                    sharp = peak
+    finally:
+        Split.advance = kept
+
+
+def upward_contact(p):
+    """The balanced contact of a 384-layer column, all of it moving up."""
+    s = Split(p, None, n=384, dz=250.0, reference="contact", scheme=9)
+    w = s.load(s.mesh, contact(s))[0]["hydro_w"][..., G:-G].cpu().double()
+    w = snapy.balance_column(w, torch.full((s.n,), s.dz, dtype=torch.float64), -s.g)[0]
+    w[1] = 40.0
+    s = Split(p, None, n=384, dz=250.0, reference="contact", scheme=9)
+    return s, begin(s.mesh, [{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])
+
+
+def test_upward_contact_on_a_fine_grid():
+    """The contact carried up from the reference column's jump at Courant 0.8 on
+    384 layers, 40 steps. Without the mean step 26 is rejected. Only the jump's
+    own face is replaced, and the totals are kept."""
+    for p in BOTH:
+        s, state = upward_contact(p)
+        for n in range(1, 41):
+            s.mesh.set_cycle(1)
+            for stage in range(3):
+                s.mesh.forward(state, 5.0, stage)
+            assert int(s.mesh.check_redo(state)) == 0, f"{p}: step {n} rejected"
+    for p in BOTH:
+        s, state = upward_contact(p)
+        before, scale = s.totals(s.now(state))
+        faces = np.zeros(s.n + 1, int)
+        for _ in range(40):
+            s.advance(state, 5.0)
+            faces += s.face_means()
+        drift = abs(s.totals(s.now(state))[0] - before) / scale
+        drift = max(drift[: s.ng].max(), drift[-1])
+        print(f"{p}: 40 steps accepted, faces replaced {faces.sum()}, drift {drift:.1e}", flush=True)
+        assert faces[s.n // 2] > 0 and np.delete(faces, s.n // 2).sum() == 0, faces
+        assert drift < KEPT[p]
+
+
+counted = []
+
+
+def counted_advance(self, state, dt, steps=1):
+    for _ in range(steps):
+        Split_advance(self, state, dt)
+        counted.append(self.face_means())
+
+
+Split_advance = Split.advance
+
+
+def test_face_mean_is_one_value():
+    """The replaced face carries every species in the proportions of the mean of
+    its two cells' partial densities: one weight for all, the same on both
+    sides, or the HLLC flux would mix two values. This is without the species
+    limiter, which may cut a species the donor cell holds too little of. With
+    it, the totals are kept."""
+    share = lambda q: q / q.sum()
+    for p, limit in (("float64", 1e-12), ("float32", 1e-6)):
+        for limiter in (False, True):
+            s = Split(p, None, n=192, scheme=9, **{"dynamics__equation-of-state__limiter": limiter})
+            state = s.load(s.mesh, contact(s, wind=-40.0))
+            before, scale = s.totals(s.now(state))
+            m, faces, gaps, sides = s.n // 2, 0, [], []
+            for _ in range(20):
+                s.mesh.set_cycle(1)
+                count = 0
+                for stage in range(3):
+                    r = s.now(state)[s.gas][:, 0]
+                    s.mesh.forward(state, 1.25, stage)
+                    if s.face_means()[m] > count:
+                        count = s.face_means()[m]
+                        F = s.faces(s.buffer(s.mesh, "hydro.icorr.net_flux_total"))[s.gas][:, 0, m]
+                        mean = share(r[:, m - 1] + r[:, m])
+                        gaps.append(abs(share(F) - mean).max())
+                        sides.append(min(abs(share(r[:, i]) - mean).max() for i in (m - 1, m)))
+                assert int(s.mesh.check_redo(state)) == 0
+                faces += s.face_means().sum()
+            drift = abs(s.totals(s.now(state))[0] - before) / scale
+            drift = max(drift[: s.ng].max(), drift[-1])
+            print(f"{p}, limiter {limiter}: shares of the face's transfer from the mean's {max(gaps):.1e} (one cell's own shares are up to {max(sides):.1e} off); 20 steps, {faces} faces replaced, drift {drift:.1e}", flush=True)
+            assert gaps and max(sides) > 1e-3 and drift < KEPT[p]
+            assert limiter or max(gaps) < limit
+
+
+def test_no_face_mean_at_rest():
+    """No face is replaced in a resting column, with the contact in the
+    reference column or as a departure from it."""
+    for p in BOTH:
+        for species, more in ((None, {}), (JUPITER, VAPOUR)):
+            for reference in ("contact", "even"):
+                s = Split(p, species, n=48, reference=reference, **more)
+                state = s.load(s.mesh, clouds_at(s, amount=0.0, noise=5e-5, **CLOUDS) if species else contact(s, noise=5e-5))
+                faces = 0
+                for _ in range(20):
+                    s.advance(state, 250.0)
+                    faces += s.face_means().sum()
+                print(f"{p} {s.ng} species, reference {reference}: faces replaced {faces}", flush=True)
+                assert faces == 0
 
 
 def test_refusals():

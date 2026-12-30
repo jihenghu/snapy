@@ -284,10 +284,17 @@ torch::Tensor HydroImpl::_flux_covariance(
   return dflx;
 }
 
-torch::Tensor HydroImpl::_close_perturbation_faces(
-    torch::Tensor const& u, torch::Tensor const& wp,
-    torch::Tensor const& faces) const {
+// integration/vic-net-flux with dynamics/perturbation: an x1 face takes the
+// mean of its two cells where either side's density is below this share of the
+// smaller cell's (docs/notes/vic-net-flux-mean-and-cutoff.md)
+constexpr double kFaceMeanBelow = 0.5;
+
+torch::Tensor HydroImpl::_close_perturbation_faces(torch::Tensor const& u,
+                                                   torch::Tensor const& wp,
+                                                   torch::Tensor faces) const {
   if (!options->recon1()->consistent_temperature()) return {};
+  // Past this line integration/vic-net-flux is on: the constructor refuses the
+  // closure of the perturbation form without it.
   // The closure takes temperatures from totals. The stage holds departures;
   // their totals are formed here and nowhere else, in FP64 from the FP64
   // column: rho = rho_ref + rho', p = p_ref + p', and in a cell
@@ -311,6 +318,37 @@ torch::Tensor HydroImpl::_close_perturbation_faces(
   auto lr = faces.to(wide, /*non_blocking=*/false, /*copy=*/true);
   lr.select(1, IDN) += 0.5 * (rho + below);
   lr.select(1, IPR) += column_faces().narrow(0, 0, n);
+  // Where the reference column holds a jump that the state has left, the
+  // departure at the jump is as large as the reference, and a face's total can
+  // come out near zero or below it. Such a face takes the mean of its two
+  // cells' partial densities, one weight for all of them, and both sides take
+  // that one value. Velocities and pressure stay as reconstructed.
+  auto const& pc = pmb->pcoord;
+  int const il = pc->il(), nface = pc->iu() + 2 - il;
+  auto mean = [&](torch::Tensor const& t) {
+    return 0.5 * (t.narrow(-1, il - 1, nface) + t.narrow(-1, il, nface));
+  };
+  auto cell = w[IDN];
+  auto least = kFaceMeanBelow * torch::minimum(cell.narrow(-1, il - 1, nface),
+                                               cell.narrow(-1, il, nface));
+  auto side = lr.select(1, IDN).narrow(-1, il, nface);
+  auto low = (side >= least).all(0).logical_not();  // a NaN is low too
+  auto density = mean(cell);
+  side.copy_(torch::where(low, density, side));
+  if (ny > 0) {
+    auto y = mean(w.narrow(0, ICY, ny) * cell) / density;
+    for (auto const& t : {lr, faces}) {
+      auto s = t.narrow(1, ICY, ny).narrow(-1, il, nface);
+      s.copy_(torch::where(low, y.to(s.scalar_type()), s));
+    }
+  }
+  // the faces replaced in the owned columns, by x1 index, since the last
+  // reset_status()
+  picorr->named_buffers(/*recurse=*/false)["net_flux_face_means"]
+      .narrow(0, il, nface)
+      .add_(low.slice(0, pc->kl(), pc->ku() + 1)
+                .slice(1, pc->jl(), pc->ju() + 1)
+                .sum(at::IntArrayRef{0, 1}));
   auto recon = precon1;  // the module holder; its const form has no call
   recon->consistent_faces(w, 3, lr);
   return lr.select(1, IDN);

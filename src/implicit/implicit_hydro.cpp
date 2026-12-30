@@ -172,6 +172,12 @@ void ImplicitHydroImpl::reset() {
   if (options->net_flux_on()) {
     _nf_stats =
         register_buffer("net_flux_stats", torch::zeros({4}, torch::kFloat64));
+    // x1 faces that took the mean of their two cells (perturbation form), by
+    // x1 index, since the last reset_status()
+    auto pc = phydro ? phydro->pmb->pcoord : nullptr;
+    register_buffer(
+        "net_flux_face_means",
+        torch::zeros({pc ? pc->options->nc1() + 1 : 0}, torch::kInt64));
     // what the stage's last solve started from, FP64: the explicit increment
     // (with the filter's change after a second solve) and x1 transfers
     _nf_du0 =
@@ -323,7 +329,10 @@ void ImplicitHydroImpl::build_grid_constants() {
 void ImplicitHydroImpl::reset_status() {
   if (_status.defined()) _status.zero_();
   if (_stage_failed.defined()) _stage_failed.zero_();
-  if (_nf_stats.defined()) _nf_stats.zero_();
+  if (_nf_stats.defined()) {
+    _nf_stats.zero_();
+    named_buffers(/*recurse=*/false)["net_flux_face_means"].zero_();
+  }
 }
 
 void ImplicitHydroImpl::swap_scratch_() {
