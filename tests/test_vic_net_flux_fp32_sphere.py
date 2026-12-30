@@ -11,7 +11,7 @@ import numpy as np
 import test_vic_net_flux_sphere as sphere_tests
 import torch
 from test_vic_net_flux_clouds import ATOM, JUPITER, WATER
-from test_vic_net_flux_fp32 import BOTH, KEPT, LOWEST, MISSED, ONE_STEP, PROPOSED, REST, SOLVE, TEN_STEPS, closure_at, limit_of, round_start, split, totals_of
+from test_vic_net_flux_fp32 import BOTH, KEPT, LOWEST, MISSED, OLD, ONE_STEP, REST, SOLVE, TEN_STEPS, closure_at, limit_of, round_start, split, totals_of
 from test_vic_net_flux_solve import RK3, T0
 from test_vic_net_flux_sphere import FILTER, G, Sphere, atmosphere, run, some_columns
 from test_vic_net_flux_sphere_clouds import clouds_at, species_block
@@ -24,7 +24,7 @@ class SplitSphere(Sphere):
     """Six panels on the perturbation form about the column of `atmosphere`, or
     of `clouds_at` without its clouds. The solve's input is read back."""
 
-    def __init__(self, precision, species=None, n=16, r0=1.0e6, dz=500.0, threshold=None, vapour=(0.6, 0.05), temperature=T0, **kw):
+    def __init__(self, precision, species=None, n=16, r0=1.0e6, dz=500.0, threshold=None, vapour=(0.6, 0.05), temperature=T0, closed=True, ramp=0.0, **kw):
         table = None
         if species is None:
             fractions = {"He": (0.2595 * 0.2, 0.2595 * 0.95), "H2O": (0.8, 0.05)}
@@ -32,7 +32,7 @@ class SplitSphere(Sphere):
             table = [(sum(ATOM[a] * m for a, m in c.items()) * 1e-3, cv, u0, p == "gas") for _, c, cv, u0, p in species]
             kw["species"] = species_block(species)
             fractions = {"He": (0.1, 0.1), "H2O": vapour} if species is WATER else {"H2O": vapour, "NH3": (0.02, 0.02), "H2S": (0.01, 0.01)}
-        with closure_at(sphere_tests, threshold):
+        with closure_at(sphere_tests, threshold, closed, ramp):
             super().__init__(table=table, n=n, r0=r0, dz=dz, **dict(split(precision, n * dz, fractions, r0, temperature), **kw))
         self.cloud = np.array([4 + i for i, row in enumerate(species or ()) if row[4] != "gas"], dtype=int)
 
@@ -117,14 +117,14 @@ def test_second_solve_keeps_the_source():
 def test_fp32_follows_fp64():
     """1 and 10 steps, the filter off, and on at cfl 1.5. Where outflow is cut
     the closure's switch alone moves the state by more than FP32 does, so that
-    case is compared with the closure acting on the same faces: at the default
+    case is compared with the closure acting on the same faces: at FP64's
     threshold, FP64 started from the rounded state."""
     runs = [(name, {}) for name in CASES] + [("ten species, wind up", {"cfl": 1.5, **FILTER})]
     for name, more in runs:
         species, kw, start, dt, _ = CASES[name]
         same_faces = name == "cloud outflow cut"
         for steps, limit in ((1, ONE_STEP), (10, TEN_STEPS)):
-            for threshold in (None,) if same_faces else (None, PROPOSED):
+            for threshold in (OLD,) if same_faces else (OLD, None):
                 ends, cuts = [], []
                 for precision in BOTH:
                     s = SplitSphere(precision, species, threshold=threshold, **dict(kw, **more))
@@ -138,7 +138,7 @@ def test_fp32_follows_fp64():
                     ends.append(s.state(state))
                 gap = (abs(ends[1] - ends[0]) / s.size(ends[0])).max()
                 kelvin = abs(s.prim(ends[1])[3] - s.prim(ends[0])[3]).max()
-                print(f"{name:21s} filter {bool(more)} steps {steps:2d} threshold {threshold or 1e-14:.0e}: {gap:.1e} of the scale, {kelvin:.1e} K, cut {cuts}", flush=True)
+                print(f"{name:21s} filter {bool(more)} steps {steps:2d} threshold {threshold or 1e-6:.0e}: {gap:.1e} of the scale, {kelvin:.1e} K, cut {cuts}", flush=True)
                 bound = MISSED if same_faces else limit_of(limit, True, threshold)
                 assert bound is None or gap < bound, (name, more, steps, gap)
                 assert not same_faces or min(cuts) > 0, cuts
@@ -192,7 +192,7 @@ def test_saturation_adjustment():
     rx = [{"equation": "H2O <=> H2O(l)", "type": "nucleation", "rate-constant": {"formula": "h2o_ideal"}}]
     ends = []
     for precision in BOTH:
-        kw = dict(n=24, cfl=1.5, reactions=rx, vapour=(0.12, 0.01), temperature=280.0, threshold=PROPOSED, **FILTER)
+        kw = dict(n=24, cfl=1.5, reactions=rx, vapour=(0.12, 0.01), temperature=280.0, **FILTER)
         s = SplitSphere(precision, WATER, **kw)
         state = s.load(s.mesh, clouds_at(s, amount=0.0, lower=0.12, upper=0.01, T=280.0, noise=1.0, spin=20.0))
         before, scale = s.totals(s.state(state))

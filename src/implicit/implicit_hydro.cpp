@@ -178,6 +178,9 @@ void ImplicitHydroImpl::reset() {
         register_buffer("net_flux_du0", torch::empty({0}, torch::kFloat64));
     _nf_total =
         register_buffer("net_flux_total", torch::empty({0}, torch::kFloat64));
+    // the net x1 transfers both cells of a face are updated with
+    _nf_net =
+        register_buffer("net_flux_net", torch::empty({0}, torch::kFloat64));
     if (options->net_flux() != "donor")
       _nf_wlr =
           register_buffer("net_flux_wlr", torch::empty({0}, torch::kFloat64));

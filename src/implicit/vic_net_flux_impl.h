@@ -40,6 +40,9 @@ struct NetFluxColumn {
   //! V of a cell's lower and upper face; wlo, whi: 2 A (r_c - r_lo) / V and 2 A
   //! (r_hi - r_c) / V. Transfers are per unit face area
   double const *alo, *ahi, *wlo, *whi;
+  //! an FP32 stage: round each net transfer to FP32 once, before the two cells
+  //! of its face are updated with it
+  bool narrow = false;
 };
 
 //! the solved increments and the net transfers of the full step. The end
@@ -347,6 +350,18 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
       out.dm[f] -= q.alo[f] * w * q.vel[d] / dz;
     }
   }
+
+  if (q.narrow)
+    for (int f = 1; f < n; ++f) {
+      auto once = [](double& x) { x = static_cast<float>(x); };
+      F[f] = 0.;
+      for (int s = 0; s < ng; ++s) {
+        once(out.Fr[s * nm + f]);
+        F[f] += out.Fr[s * nm + f];
+      }
+      for (int t = 0; t < 2; ++t) once(out.Ft[t * nm + f]);
+      once(out.Ge[f]);
+    }
 
   //// ---- the increments, from the transfers ---- ////
   auto change = [&](double const* f, double const* a, int i) {

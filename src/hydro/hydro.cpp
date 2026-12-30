@@ -67,12 +67,19 @@ void HydroImpl::reset() {
     // the x1 faces form the totals in FP64 (_close_perturbation_faces)
     bool const x1_totals =
         net_flux && options->perturbation() && recon == options->recon1();
-    TORCH_CHECK(!recon || recon->test_only_closure_threshold() == 1.e-14 ||
-                    (x1_totals && fp32()),
+    double const ramp = recon ? recon->test_only_closure_ramp() : 0.;
+    TORCH_CHECK(!recon || recon->test_only_closure_threshold() == 0. ||
+                    (x1_totals && (fp32() || ramp > 0.)),
                 "[Hydro] ReconstructOptions.test_only_closure_threshold (TEST "
                 "ONLY) requires integration/vic-net-flux on, "
-                "dynamics/perturbation true and dynamics/precision float32, "
-                "and belongs to dynamics/reconstruct/vertical");
+                "dynamics/perturbation true and dynamics/precision float32 (or "
+                "test_only_closure_ramp), and belongs to "
+                "dynamics/reconstruct/vertical");
+    TORCH_CHECK(ramp == 0. || x1_totals,
+                "[Hydro] ReconstructOptions.test_only_closure_ramp (TEST ONLY) "
+                "requires integration/vic-net-flux on and "
+                "dynamics/perturbation true, and belongs to "
+                "dynamics/reconstruct/vertical");
     TORCH_CHECK(!(recon && recon->consistent_temperature() &&
                   options->perturbation() && !x1_totals),
                 "[Hydro] dynamics/reconstruct consistent-temperature is not "

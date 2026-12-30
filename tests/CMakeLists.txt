@@ -629,7 +629,14 @@ snapy_add_python_test(test_vic_net_flux_sphere_clouds_runs SCRIPT test_vic_net_f
        test_saturation_adjustment)
 # the same solve in FP32 with dynamics/perturbation, against its FP64 twin and
 # the independent solves, on a Cartesian grid and on the sphere
-snapy_add_python_test(test_vic_net_flux_fp32 TIMEOUT 600 LABELS "python;hydro;implicit;fp32")
+snapy_add_python_test(test_vic_net_flux_fp32 TIMEOUT 600 LABELS "python;hydro;implicit;fp32"
+  ARGS test_matches_the_equations test_rest_stays test_schemes_1_and_9_are_one_solve
+       test_closure_acts_on_the_perturbation_faces test_refusals test_threshold_is_fixed_in_fp64
+       test_departures_are_rounded_after_the_subtraction test_one_fp32_transfer_per_face)
+snapy_add_python_test(test_vic_net_flux_fp32_runs SCRIPT test_vic_net_flux_fp32.py TIMEOUT 900
+  LABELS "python;hydro;implicit;fp32"
+  ARGS test_fp32_follows_fp64 test_closed_column test_uniform_rest_is_not_moved_by_the_closure
+       test_donor_flips_at_rest)
 snapy_add_python_test(test_vic_net_flux_fp32_sphere TIMEOUT 900 LABELS "python;hydro;implicit;fp32;cubed-sphere"
   ARGS test_matches_five_rows test_second_solve_keeps_the_source test_schemes_1_and_9_run)
 snapy_add_python_test(test_vic_net_flux_fp32_sphere_runs SCRIPT test_vic_net_flux_fp32_sphere.py TIMEOUT 900

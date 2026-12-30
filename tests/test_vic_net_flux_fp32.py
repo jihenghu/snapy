@@ -26,7 +26,7 @@ SOLVE = {"float64": 1e-11, "float32": 1e-6}  # each stage against the equations
 ONE_STEP, TEN_STEPS = 1e-5, 1e-4  # P32 against P64
 REST = 1e-2  # K and m/s
 KEPT = {"float64": 1e-13, "float32": 1e-6}  # drift of a total in 20 steps
-PROPOSED = 1e-6  # the FP32 threshold the notes propose; the default stays 1e-14
+OLD = 1e-14  # FP64's threshold of the closure; FP32 takes 1e-6 by default
 # Cases that missed ONE_STEP or TEN_STEPS at the first run, for reasons outside
 # the solve (docs/notes/vic-net-flux-fp32.md), are held to this bound instead.
 MISSED = 2e-3
@@ -50,9 +50,10 @@ def split(precision, height, fractions, bottom=0.0, temperature=T0):
 
 
 @contextlib.contextmanager
-def closure_at(module, threshold=None, closed=True):
-    """Blocks built by `module` inside take this threshold of the closure (FP32
-    only, TEST ONLY), or run without the closure."""
+def closure_at(module, threshold=None, closed=True, ramp=0.0):
+    """Blocks built by `module` inside take this threshold of the closure (in
+    FP64 only with a ramp) and this ramp, both TEST ONLY, or run without the
+    closure."""
 
     def built(cfg):
         if not closed:
@@ -60,8 +61,10 @@ def closure_at(module, threshold=None, closed=True):
         opts = options(cfg)
         if not closed:
             opts.block().hydro().icorr().test_only_closure_off(True)
-        if threshold is not None and cfg["dynamics"]["precision"] == "float32":
-            opts.block().hydro().recon1().test_only_closure_threshold(threshold)
+        recon = opts.block().hydro().recon1()
+        recon.test_only_closure_ramp(ramp)
+        if threshold is not None and (cfg["dynamics"]["precision"] == "float32" or ramp > 0):
+            recon.test_only_closure_threshold(threshold)
         return snapy.Mesh(opts)
 
     kept, module.build = module.build, built
@@ -86,7 +89,7 @@ class Split(Pair):
     """A Pair without the explicit twin, on the perturbation form. The solve's
     explicit input is read from the block."""
 
-    def __init__(self, precision, phases=None, reference="contact", vapour=(0.8, 0.05), n=16, dz=500.0, threshold=None, closed=True, **kw):
+    def __init__(self, precision, phases=None, reference="contact", vapour=(0.8, 0.05), n=16, dz=500.0, threshold=None, closed=True, ramp=0.0, **kw):
         table = None
         if phases:
             table = [(sum(ATOM[a] * m for a, m in c.items()) * 1e-3, cv, u0, p == "gas") for _, c, cv, u0, p in phases]
@@ -102,7 +105,7 @@ class Split(Pair):
             fractions = {"H2O": (lo, up), "NH3": (0.02, 0.02), "H2S": (0.01, 0.01)}
         else:
             fractions = {}
-        with closure_at(solve_tests, threshold, closed):
+        with closure_at(solve_tests, threshold, closed, ramp):
             super().__init__("donor", n=n, dz=dz, table=table, twin=False, **dict(split(precision, n * dz, fractions), **kw))
         if phases:
             self.cloud = np.array([4 + i for i, row in enumerate(phases) if row[4] != "gas"])
@@ -185,7 +188,7 @@ def round_start(state):
 
 
 def limit_of(limit, missed, threshold):
-    return None if threshold is None else MISSED if missed else limit
+    return None if threshold == OLD else MISSED if missed else limit
 
 
 def apart(name, steps, **more):
@@ -205,17 +208,17 @@ def apart(name, steps, **more):
 
 
 def test_fp32_follows_fp64():
-    """The same start in both precisions, 1 and 10 steps. With the closure's
-    default threshold, round-off of the mass fractions turns it on in FP32
-    where FP64 leaves it off, so the limits hold only with the proposed one;
-    the default's difference is printed."""
+    """The same start in both precisions, 1 and 10 steps. With FP64's threshold
+    of the closure, round-off of the mass fractions turns it on in FP32 where
+    FP64 leaves it off, so the limits hold only with FP32's own; the difference
+    with FP64's is printed."""
     runs = [(name, {}) for name in CASES]
     runs += [(name, {"nc": 8, **FILTER}) for name in ("gas, strong noise", "dry gas", "ten species")]
     for name, more in runs:
         for steps, limit in ((1, ONE_STEP), (10, TEN_STEPS)):
-            for threshold in (None, PROPOSED):
+            for threshold in (OLD, None):
                 gap, kelvin, cuts = apart(name, steps, threshold=threshold, **more)
-                print(f"{name:25s} filter {bool(more)} steps {steps:2d} threshold {threshold or 1e-14:.0e}: {gap:.1e} of the scale, {kelvin:.1e} K, cut {cuts}", flush=True)
+                print(f"{name:25s} filter {bool(more)} steps {steps:2d} threshold {threshold or 1e-6:.0e}: {gap:.1e} of the scale, {kelvin:.1e} K, cut {cuts}", flush=True)
                 bound = limit_of(limit, more or name == "cloud outflow cut", threshold)
                 assert bound is None or gap < bound, (name, more, steps, gap)
                 assert name != "cloud outflow cut" or steps == 1 or min(cuts) > 0, cuts
@@ -335,18 +338,174 @@ def test_refusals():
 
 
 def test_threshold_is_fixed_in_fp64():
-    """The closure's threshold is a deck setting nowhere, and FP64 keeps 1e-14."""
+    """The closure's threshold and ramp are deck settings nowhere, and FP64
+    keeps 1e-14: a uniform mixture made to vary by 1e-10 or by 1e-7 is closed in
+    FP64 and left alone in FP32."""
     form = split("float32", 8000.0, {"H2O": (0.8, 0.05)})
     for cfg, accepted in ((deck(**form), True), (deck(**dict(form, dynamics__precision="float64")), False), (deck(), False)):
         opts = options(cfg)
-        assert opts.block().hydro().recon1().test_only_closure_threshold() == 1e-14
+        recon = opts.block().hydro().recon1()
+        assert recon.test_only_closure_threshold() == 0 and recon.test_only_closure_ramp() == 0
         opts.block().hydro().recon1().test_only_closure_threshold(1e-6)
         if accepted:
             snapy.Mesh(opts)
         else:
             assert "TEST ONLY" in message(snapy.Mesh, opts)
-    said = message(build, deck(**dict(form, **{"dynamics__reconstruct__vertical__test-only-closure-threshold": 1e-6})))
-    assert "unknown key" in said, said
+    opts = options(deck())
+    opts.block().hydro().recon1().test_only_closure_ramp(1e-3)
+    assert "TEST ONLY" in message(snapy.Mesh, opts)
+    for key in ("threshold", "ramp"):
+        said = message(build, deck(**dict(form, **{"dynamics__reconstruct__vertical__test-only-closure-" + key: 1e-6})))
+        assert "unknown key" in said, said
+    # which threshold a precision takes, from what the closure does
+
+    def end(precision, step, **kw):
+        s = Split(precision, vapour=(0.05 + step, 0.05), reference="even", **kw)
+        state = s.load(s.mesh, contact(s, lower=0.05 + step, noise=15.0))
+        s.advance(state, 20.0)
+        return s.now(state)
+
+    # FP32 acts above 1e-6 and only there: threshold 1e-2 is out of reach
+    for step in (1e-10, 1e-7, 5e-7, 2e-6, 1e-5):
+        own, same, never = [end("float32", step, threshold=th) for th in (None, 1e-6, 1e-2)]
+        assert np.array_equal(own, same) and np.array_equal(own, never) == (step < 1e-6), step
+    # FP64 acts far below it
+    for step in (1e-10, 1e-13):
+        moved = abs(end("float64", step) - end("float64", step, closed=False)).max()
+        assert moved > 1e-3 * 1e-2, (step, moved)
+
+
+def uniform_rest(precision, mixture, noise, steps, **kw):
+    """One mixture at rest in one temperature: the reference column's own, or
+    another one at the column's pressure and density, so at rest too. Returns the largest temperature change and wind of the last state."""
+    make = lambda: Split(precision, None, n=48, vapour=(0.05, 0.05), scheme=9, **kw)
+    s = make()
+    s.load(s.mesh, contact(s, lower=0.05))
+    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].numpy()
+    w = np.zeros((4 + s.ng, 1, s.n))
+    w[0], w[4], w[5:] = c[0], c[1], c[3:, None]
+    if mixture == "another":  # the same pressure and density, so another temperature
+        w[6] += 0.01
+    w[1] = noise * np.random.default_rng(1).standard_normal(w[1].shape)
+    s = make()
+    state = s.load(s.mesh, s.cons(w))
+    T = s.prim(s.now(state))[3]
+    s.advance(state, 250.0, steps)
+    _, _, v, now, _ = s.prim(s.now(state))
+    return abs(now - T).max(), abs(v).max()
+
+
+def test_uniform_rest_is_not_moved_by_the_closure():
+    """A resting column of one mixture drifts no more with the closure on than
+    off, also when it acts on every moving face."""
+    for precision in BOTH:
+        for mixture in ("the reference's", "another"):
+            for noise in (0.0, 5e-5):
+                run = {tag: uniform_rest(precision, mixture, noise, 100, **kw) for tag, kw in (("off", {"closed": False}), ("on", {}), ("everywhere", {"ramp": -1.0}))}
+                print(f"{precision} mixture: {mixture}, noise {noise:g}: " + "; ".join(f"closure {k} {t:.1e} K {v:.1e} m/s" for k, (t, v) in run.items()), flush=True)
+                for tag in ("on", "everywhere"):
+                    assert all(a <= 1.05 * b + 1e-6 for a, b in zip(run[tag], run["off"])), (precision, mixture, noise, run)
+
+
+def test_departures_are_rounded_after_the_subtraction():
+    """The stored departures are FP32(total - reference), both in FP64, bit for
+    bit. FP32(total) - FP32(reference) is not."""
+    states = {}
+    for precision in BOTH:
+        s = Split(precision, None, n=48)
+        states[precision] = s.load(s.mesh, contact(s, noise=5.0))[0]["hydro_u"][..., G:-G]
+    wide, narrow = states["float64"], states["float32"]
+    assert torch.equal(wide.float(), narrow)
+    ref = totals_of(s.mesh.blocks[0], s.buffer(s.mesh, "hydro.F1") * 0)[..., G:-G]
+    early = (wide + ref).float() - ref.float()
+    share = (early != narrow)[[0, 4, 5, 6]].double().mean()
+    print(f"rounding before the subtraction would change {share:.2f} of the stored departures")
+    assert share > 0.5
+
+
+def test_one_fp32_transfer_per_face():
+    """The net transfers of an FP32 stage are FP32 numbers, one per face, and
+    the cells below and above change by those same numbers. The solve works in
+    FP64, so without the rounding they are not."""
+    for name in ("gas, strong noise", "ten species", "cloud outflow cut"):
+        for more in ({}, {"nc": 8, **FILTER}):
+            s, u, dt, _ = make(name, "float32", **more)
+            state = s.load(s.mesh, u)
+            carried = s.gas + [2, 3]  # every gas and the tangential momentum
+            for stage, (_, _, w2) in enumerate(RK3):
+                s.mesh.forward(state, dt, stage)
+                A = s.explicit_input(dt)[1]
+                net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").numpy()
+                N = net.reshape(len(net), -1, s.n + 1)
+                inner = N[..., 1:-1]
+                assert np.array_equal(inner, inner.astype(np.float32)), (name, stage, "not FP32 numbers")
+                assert np.array_equal(N[s.gas][..., [0, -1]], A[s.gas][..., [0, -1]]), (name, stage, "ends")
+                if not more:  # the change beyond the explicit increment, FP64
+                    X = s.cells(s.buffer(s.mesh, "hydro.icorr.corr"))
+                    D = N - A
+                    gap = (abs(X + np.diff(D, axis=-1) / s.dz)[carried] / s.size(u)[carried]).max()
+                    print(f"{name}, stage {stage}: the cells' changes against the faces' transfers {gap:.1e}", flush=True)
+                    assert gap < 1e-12, (name, stage, gap)
+
+
+def rest_flips(precision, steps, noise=5e-5, reference="contact", vapour=(0.8, 0.05), every=1, **kw):
+    """The reference column at rest with its contact. Rows of (flips, flips at
+    the contact, crossings of rule D's limit, effect, change) per step. A flip
+    is an inner face whose net mass transfer changed sign since the stage
+    before. effect: the largest temperature difference a flip at the contact
+    makes, against the same stage solved again (by this file's own solver) with
+    the contact's donor held on its other side; only there do the two sides
+    carry different gas. It is taken in every `every`-th step (0: never). change: the largest temperature change since the
+    start."""
+    make = lambda: Split(precision, None, n=48, reference=reference, vapour=vapour, scheme=9, **kw)
+    s = make()
+    s.load(s.mesh, contact(s, lower=vapour[0], upper=vapour[1]))
+    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].numpy()
+    w = np.zeros((4 + s.ng, 1, s.n))
+    w[0], w[4], w[5:] = c[0], c[1], c[3:, None]
+    w[1] = noise * np.random.default_rng(1).standard_normal(w[1].shape)
+    s = make()
+    state = s.load(s.mesh, s.cons(w))
+    r, rho, _, start, p = s.prim(s.now(state))
+    Z = np.sqrt((1 + np.tensordot(s.R, r, 1) / np.tensordot(s.cv, r, 1)) * p * rho)
+    dt, rows, side, kept = 250.0, [], None, None
+    middle, below = s.n // 2 - 1, np.arange(s.n - 1)
+    for step in range(steps):
+        s.mesh.set_cycle(1)
+        u = s.now(state)
+        flips, there, crossed, effect_K = 0, 0, 0, 0.0
+        for stage, (w0, w1, w2) in enumerate(RK3):
+            b = s.now(state)
+            s.mesh.forward(state, dt, stage)
+            net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").numpy().reshape(4 + s.ng, -1, s.n + 1)
+            L, F1 = s.explicit_input(dt)
+            N, A = [q[s.gas].sum(0)[:, 1:-1] for q in (net, F1)]
+            now, keep = N <= 0, abs(A) > 1e-10 * w2 * dt * (Z[:, 1:] + Z[:, :-1])
+            if side is not None:
+                flips += (now != side).sum()
+                there += (now != side)[0, middle]
+                crossed += (keep != kept).sum()
+                if every and step % every == 0 and (now != side)[0, middle]:
+                    T = []
+                    for turn in (False, True):
+                        s.held_sides = below + now[0]
+                        s.held_sides[middle] += turn * (1 - 2 * now[0, middle])
+                        T.append(s.prim(w0 * u + w1 * b + w2 * s.solve(b, L, F1, w2 * dt, dt)[0])[3])
+                    s.held_sides = None
+                    effect_K = max(effect_K, abs(T[1] - T[0]).max())
+            side, kept = now, keep
+        assert int(s.mesh.check_redo(state)) == 0
+        rows.append((flips, there, crossed, effect_K, abs(s.prim(s.now(state))[3] - start).max()))
+    return np.array(rows, dtype=float)
+
+
+def test_donor_flips_at_rest():
+    """The donor side flips at a resting contact in both precisions, and what
+    the flips there do to the temperature stays below 1e-5 K in sum."""
+    for p in BOTH:
+        q = rest_flips(p, 60)
+        print(f"{p} rest, 60 steps: donor flips {q[:, 0].sum():.0f}, at the contact {q[:, 1].sum():.0f}, limit crossed {q[:, 2].sum():.0f}, a flip there moves T by at most {q[:, 3].max():.1e} K, all of them {q[:, 3].sum():.1e} K, T moves {q[:, 4].max():.1e} K", flush=True)
+        assert q[:, 1].sum() > 0 and q[:, 3].max() > 0 and q[:, 3].sum() < 1e-5 and q[:, 4].max() < 1e-5
 
 
 if __name__ == "__main__":

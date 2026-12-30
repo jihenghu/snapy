@@ -1,4 +1,5 @@
 // C/C++
+#include <cmath>
 #include <limits>
 
 // torch
@@ -330,6 +331,13 @@ torch::Tensor ReconstructImpl::forward(torch::Tensor w, int dim, bool floor) {
   return result;
 }
 
+double ReconstructImpl::closure_threshold() const {
+  double const given = options->test_only_closure_threshold();
+  if (given != 0.) return given;
+  // FP32 mass fractions of one mixture differ by round-off, up to 6e-8
+  return phydro != nullptr && phydro->fp32() ? 1.e-6 : 1.e-14;
+}
+
 void ReconstructImpl::consistent_faces(torch::Tensor const& w, int dim,
                                        torch::Tensor faces) {
   int nvar = w.size(0);
@@ -364,13 +372,15 @@ void ReconstructImpl::consistent_faces(torch::Tensor const& w, int dim,
   // consistent face density would re-open that growth (study part 3).
   // window j = cells j .. j + 2 radius + 1 = the stencil of face j + radius
   // + 1, whose own cell i sits at window position radius + 1; the criterion
-  // is |y(cell) - y(i)| > 1e-14 for any cell of the window and any species
-  // (test_only_closure_threshold)
+  // is |y(cell) - y(i)| > closure_threshold() for any cell of the window and
+  // any species
   auto win = w.narrow(0, ICY, ny).unfold(dim, 2 * radius + 2, 1);
   auto centre = win.narrow(-1, radius + 1, 1);
-  auto act =
-      ((win - centre).abs().amax(-1) > options->test_only_closure_threshold())
-          .any(0);
+  double const least = closure_threshold();
+  double const ramp = options->test_only_closure_ramp();
+  auto vary = (win - centre).abs().amax(-1);
+  auto act = ramp < 0. ? torch::ones_like(vary[0], torch::kBool)
+                       : (vary > least).any(0);
   int ivx = IVX + (w.dim() - 1 - dim);  // normal velocity row of `dim`
   auto ul = faces[ILT][ivx].narrow(dim - 1, start, nface).abs();
   auto ur = faces[IRT][ivx].narrow(dim - 1, start, nface).abs();
@@ -387,6 +397,13 @@ void ReconstructImpl::consistent_faces(torch::Tensor const& w, int dim,
   // a non-finite temperature fails the positivity test, so no isfinite
   auto rho_l = wl[IDN];
   auto rho_r = wr[IDN];
+  if (ramp > 0.) {  // trial: the closure's change of the density, weighted
+    auto weight = ((vary.amax(0) / least).log() / std::log(ramp / least))
+                      .clamp(0., 1.)
+                      .to(rho_l.dtype());
+    tl = trec_l + weight * (tl - trec_l);
+    tr = trec_r + weight * (tr - trec_r);
+  }
   rho_l.copy_(torch::where(act & (trec_l > 0) & (tl > 0), rho_l * (tl / trec_l),
                            rho_l));
   rho_r.copy_(torch::where(act & (trec_r > 0) & (tr > 0), rho_r * (tr / trec_r),

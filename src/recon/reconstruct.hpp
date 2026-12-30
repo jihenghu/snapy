@@ -130,10 +130,17 @@ struct ReconstructOptionsImpl {
   ADD_ARG(double, consistent_temperature_umin) = 1.e-2;
 
   //! TEST ONLY, no deck key: how far a mass fraction must vary across a face's
-  //! stencil for the closure to act. Only dynamics/perturbation with precision
-  //! float32 takes another value than 1e-14; what it should be there is open
+  //! stencil for the closure to act. 0: by precision, 1e-14 in FP64 and
+  //! provisionally 1e-6 in FP32 (ReconstructImpl::closure_threshold). Another
+  //! value needs dynamics/perturbation with precision float32
   //! (docs/notes/vic-net-flux-fp32.md)
-  ADD_ARG(double, test_only_closure_threshold) = 1.e-14;
+  ADD_ARG(double, test_only_closure_threshold) = 0.;
+
+  //! TEST ONLY, no deck key, trials for dynamics/perturbation. 0: the closure
+  //! switches on at the threshold. > 0: its weight rises from 0 at the
+  //! threshold to 1 at this variation, linearly in the logarithm. < 0: it acts
+  //! on every moving face
+  ADD_ARG(double, test_only_closure_ramp) = 0.;
 
   //! abstract submodules
   ADD_ARG(InterpOptions, interp) = nullptr;
@@ -179,6 +186,10 @@ class ReconstructImpl : public torch::nn::Cloneable<ReconstructImpl> {
   //! full primitive state (references restored); no-op without species or
   //! without a parent Hydro.
   void consistent_faces(torch::Tensor const& w, int dim, torch::Tensor faces);
+
+  //! how far a mass fraction must vary across a face's stencil for the closure
+  //! to act: 1e-14 in FP64, 1e-6 in FP32 (provisional)
+  double closure_threshold() const;
 
   //! FaceFloor's counts of the last forward (C.rst 3.7): (row, mask) pairs,
   //! row 0 density, 1 pressure, 2 species (a face counts once for any

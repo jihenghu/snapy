@@ -218,9 +218,16 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   require(gate(hydro.recon1()) == 0., vertical, "-umin 0, got ",
           gate(hydro.recon1()));
   require(!hydro.recon1() ||
-              hydro.recon1()->test_only_closure_threshold() == 1.e-14 ||
-              (hydro.precision() == "float32" && hydro.perturbation()),
-          "test_only_closure_threshold (TEST ONLY) 1e-14 in FP64");
+              hydro.recon1()->test_only_closure_threshold() == 0. ||
+              (hydro.perturbation() &&
+               (hydro.precision() == "float32" ||
+                hydro.recon1()->test_only_closure_ramp() > 0.)),
+          "test_only_closure_threshold (TEST ONLY) unset in FP64, where it is "
+          "1e-14");
+  require(!hydro.recon1() || hydro.recon1()->test_only_closure_ramp() == 0. ||
+              hydro.perturbation(),
+          "test_only_closure_ramp (TEST ONLY) unset without "
+          "dynamics/perturbation");
   require(!on(hydro.recon23()) || gate(hydro.recon23()) == 0.,
           "dynamics/reconstruct/horizontal/consistent-temperature-umin 0, got ",
           gate(hydro.recon23()));
@@ -298,7 +305,7 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
     auto x = faces_of(_nf_total) * post_dt.value();
     x[IPR].sub_(faces_of(hydro.peos->internal_energy_offset(_nf_total)) *
                 post_dt.value());
-    _nf_net = x;  // the first solve starts from the explicit transfers
+    _nf_net.set_data(x);  // the first solve starts from the explicit transfers
   } else {
     _nf_du0.add_(du);  // the filter's change joins the increment
   }
@@ -430,6 +437,7 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   q0.klo = rows.data_ptr<double>(), q0.kmid = q0.klo + nx1;
   q0.khi = q0.kmid + nx1, q0.kt0 = kt0, q0.kt1 = kt1;
   q0.rule = rule;
+  q0.narrow = hydro.fp32();
   q0.alo = factor.data_ptr<double>(), q0.ahi = q0.alo + nx1;
   q0.wlo = q0.ahi + nx1, q0.whi = q0.wlo + nx1;
   auto at_column = [](torch::Tensor const &t, int64_t c) {
@@ -516,7 +524,7 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
           torch::cat({grid(torch::zeros_like(Ge)), from_frame(grid(Ft))}, 0),
           grid(Ge));
   auto extra = net - _nf_net;
-  _nf_net = net;
+  _nf_net.set_data(net);
   auto area = pcoord->face_area1();
   auto spread = [&](torch::Tensor const &t) {  // to the register's faces
     auto full =

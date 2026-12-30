@@ -36,6 +36,8 @@ T0 = 348.0
 class Pair:
     """A block with the key on and its explicit twin, stepped stage by stage."""
 
+    held_sides = None  # donor cells of the inner faces that solve must keep
+
     def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, table=None, twin=True, **entries):
         # table: the molar mass, cv/R, u0/R and phase (1 gas, 0 condensate) of the
         # deck's species, for decks other than H2, He, H2O; twin: build the explicit one
@@ -191,7 +193,7 @@ class Pair:
             fH = np.einsum("n,sn...->s...", cp, fy) * fT + 0.5 * (f[:, 1:4] ** 2).sum(1)
 
         dA = np.where(A > 0, lo, up)
-        d = dA.copy()
+        d = dA.copy() if self.held_sides is None else self.held_sides
         tried = []
         for repeat in range(1, 30):
             same = (d == dA) & (abs(A) > 1e-10 * h * (ZL + ZR))
@@ -244,7 +246,7 @@ class Pair:
             x = np.linalg.solve(M, rhs / size) * size
             F = net(x)[0]
             new = np.where(F > 0, lo, up)
-            if (new == d).all():
+            if self.held_sides is not None or (new == d).all():
                 break
             if any((new == t).all() for t in tried):
                 break
