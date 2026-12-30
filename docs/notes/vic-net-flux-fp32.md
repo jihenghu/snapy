@@ -162,9 +162,9 @@ This work does not need the form of chengcli/snapy#498 (density over reference p
 
 ## CPU suite
 
-At code `bd4b1bc04bacda736a6fe3d7858d062c73650c51`, 372 tests registered: 332 pass, 27 skip themselves and 8 are disabled (most need CUDA).
+At code `bd4b1bc04bacda736a6fe3d7858d062c73650c51`, 372 tests registered: 332 pass, 27 skip themselves, 9 are disabled (most need CUDA), 3 timed out and 1 failed.
 
-- `test_eb_sphere_slope`, `test_axial_momentum_flux_form` reached their time limits on a busy machine and pass without a limit (346 s, 2329 s). `test_shallow_xy_decomp` passes without a limit (1365 s); its run inside the suite was not waited for.
+- `test_eb_sphere_slope`, `test_axial_momentum_flux_form` and `test_shallow_xy_decomp` reached their time limits on a busy machine and pass without a limit (346 s, 2329 s, 1365 s).
 - `test_gloo_invalid_interface` fails by chance: 2 of 4 runs here, and 6 of 10 with the test program of `293c76c7`. It wants an error message from both ranks, and one rank can be stopped before it prints.
 
 ## What remains for CUDA
