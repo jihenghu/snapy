@@ -129,6 +129,12 @@ struct ReconstructOptionsImpl {
   //! consistent-temperature closure
   ADD_ARG(double, consistent_temperature_umin) = 1.e-2;
 
+  //! TEST ONLY, no deck key: how far a mass fraction must vary across a face's
+  //! stencil for the closure to act. Only dynamics/perturbation with precision
+  //! float32 takes another value than 1e-14; what it should be there is open
+  //! (docs/notes/vic-net-flux-fp32.md)
+  ADD_ARG(double, test_only_closure_threshold) = 1.e-14;
+
   //! abstract submodules
   ADD_ARG(InterpOptions, interp) = nullptr;
 };

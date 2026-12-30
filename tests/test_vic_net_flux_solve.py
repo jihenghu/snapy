@@ -36,9 +36,9 @@ T0 = 348.0
 class Pair:
     """A block with the key on and its explicit twin, stepped stage by stage."""
 
-    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, table=None, **entries):
+    def __init__(self, rule="donor", n=16, nc=1, dz=500.0, g=-10.0, dx=1.0e6, u0=None, scheme=1, n3=1, full=False, table=None, twin=True, **entries):
         # table: the molar mass, cv/R, u0/R and phase (1 gas, 0 condensate) of the
-        # deck's species, for decks other than H2, He, H2O
+        # deck's species, for decks other than H2, He, H2O; twin: build the explicit one
         self.n, self.nc, self.dz, self.g, self.rule = n, nc * n3, dz, g, rule
         self.n2, self.n3, self.full = nc, n3, full  # columns in x2 and in x3
         self.dx = dx
@@ -64,7 +64,7 @@ class Pair:
         self.mesh = build(cfg)
         cfg["integration"].update({"implicit-scheme": 0, "vic-net-flux": "off"})
         cfg["dynamics"]["acoustic-filter"] = False
-        self.twin = build(cfg)
+        self.twin = build(cfg) if twin else None
         self.gas = [0] + list(range(5, 4 + self.ng))
         # the corrected potential energy's work: g dz/12 times the 3-point slope
         s = np.zeros((n, n))

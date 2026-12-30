@@ -42,8 +42,9 @@ void MeshBlockImpl::_reset_policy(torch::Device device) {
   auto implicit = icorr ? icorr->precision() : "auto";
   // The spherical column solve requires the wide metric and state. Keep
   // the prognostic departures in FP32 and respect explicit precision choices.
+  // The net-flux solve is FP64 on every grid (it refuses float32).
   if (icorr && implicit == "auto" && phydro->fp32_perturbation() &&
-      pcoord->options->type() == "gnomonic-equiangle")
+      (pcoord->options->type() == "gnomonic-equiangle" || icorr->net_flux_on()))
     implicit = "float64";
   policy = PrecisionPolicy(phydro->options->precision(), device, implicit,
                            phydro->options->perturbation(),

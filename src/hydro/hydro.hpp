@@ -347,6 +347,19 @@ class HydroImpl : public torch::nn::Cloneable<HydroImpl> {
   void _revise_x1inner_lr(torch::Tensor const& wl, torch::Tensor const& wr);
   void _revise_x1outer_lr(torch::Tensor const& wl, torch::Tensor const& wt);
 
+  //! The consistent-temperature closure on the x1 faces of
+  //! dynamics.perturbation, on totals formed in FP64
+  /*!
+   * \param[in] u      stored departures
+   * \param[in] wp     cell primitives with rho', p' in rows IDN, IPR
+   * \param[in] faces  their x1 reconstruction; not changed
+   * \return           the faces' total density in FP64, undefined with the
+   *                   closure off
+   */
+  torch::Tensor _close_perturbation_faces(torch::Tensor const& u,
+                                          torch::Tensor const& wp,
+                                          torch::Tensor const& faces) const;
+
   //! O(dx1^2) covariance correction to one horizontal energy flux (#289)
   /*!
    * \param[in] wl,wr  reconstructed states at the face, BEFORE the Riemann

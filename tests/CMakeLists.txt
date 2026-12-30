@@ -627,6 +627,14 @@ snapy_add_python_test(test_vic_net_flux_sphere_clouds_runs SCRIPT test_vic_net_f
   LABELS "python;hydro;implicit;cubed-sphere"
   ARGS test_conservation test_clouds_at_rest_stay test_schemes_1_and_9_run
        test_saturation_adjustment)
+# the same solve in FP32 with dynamics/perturbation, against its FP64 twin and
+# the independent solves, on a Cartesian grid and on the sphere
+snapy_add_python_test(test_vic_net_flux_fp32 TIMEOUT 600 LABELS "python;hydro;implicit;fp32")
+snapy_add_python_test(test_vic_net_flux_fp32_sphere TIMEOUT 900 LABELS "python;hydro;implicit;fp32;cubed-sphere"
+  ARGS test_matches_five_rows test_second_solve_keeps_the_source test_schemes_1_and_9_run)
+snapy_add_python_test(test_vic_net_flux_fp32_sphere_runs SCRIPT test_vic_net_flux_fp32_sphere.py TIMEOUT 900
+  LABELS "python;hydro;implicit;fp32;cubed-sphere"
+  ARGS test_fp32_follows_fp64 test_conservation test_rest_stays test_saturation_adjustment)
 # axial angular momentum in flux form on six cubed-sphere panels (#314)
 # FaceFloor counts on the FP32 split path (V3 C5)
 snapy_add_python_test(test_fp32_face_floor_counts TIMEOUT 300

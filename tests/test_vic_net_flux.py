@@ -194,9 +194,15 @@ def test_refuses_perturbation():
     cfg["integration"]["implicit-scheme"] = deck()["integration"]["implicit-scheme"]
     build(cfg)
     cfg["integration"]["vic-net-flux"] = "donor"
+    # the perturbation form is accepted with the net-flux solve's own settings
+    # (test_vic_net_flux_fp32.py), not with this deck's LMARS
     said = message(build, cfg)
-    assert KEY + " requires dynamics/perturbation false" in said, said
-    print("refused  perturbation:", said)
+    assert KEY + " requires dynamics/riemann-solver/type hllc, got lmars" in said, said
+    print("refused  perturbation with LMARS:", said)
+    cfg["dynamics"]["riemann-solver"]["type"] = "hllc"
+    said = message(build, cfg)
+    assert KEY + " requires " + V.replace("__", "/") + " true" in said, said
+    print("refused  perturbation without the closure:", said)
 
 
 def test_refuses_ideal_gas():

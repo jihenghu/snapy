@@ -172,6 +172,12 @@ void ImplicitHydroImpl::reset() {
   if (options->net_flux_on()) {
     _nf_stats =
         register_buffer("net_flux_stats", torch::zeros({4}, torch::kFloat64));
+    // what the stage's last solve started from, FP64: the explicit increment
+    // (with the filter's change after a second solve) and x1 transfers
+    _nf_du0 =
+        register_buffer("net_flux_du0", torch::empty({0}, torch::kFloat64));
+    _nf_total =
+        register_buffer("net_flux_total", torch::empty({0}, torch::kFloat64));
     if (options->net_flux() != "donor")
       _nf_wlr =
           register_buffer("net_flux_wlr", torch::empty({0}, torch::kFloat64));

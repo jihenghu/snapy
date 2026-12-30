@@ -365,9 +365,12 @@ void ReconstructImpl::consistent_faces(torch::Tensor const& w, int dim,
   // window j = cells j .. j + 2 radius + 1 = the stencil of face j + radius
   // + 1, whose own cell i sits at window position radius + 1; the criterion
   // is |y(cell) - y(i)| > 1e-14 for any cell of the window and any species
+  // (test_only_closure_threshold)
   auto win = w.narrow(0, ICY, ny).unfold(dim, 2 * radius + 2, 1);
   auto centre = win.narrow(-1, radius + 1, 1);
-  auto act = ((win - centre).abs().amax(-1) > 1e-14).any(0);
+  auto act =
+      ((win - centre).abs().amax(-1) > options->test_only_closure_threshold())
+          .any(0);
   int ivx = IVX + (w.dim() - 1 - dim);  // normal velocity row of `dim`
   auto ul = faces[ILT][ivx].narrow(dim - 1, start, nface).abs();
   auto ur = faces[IRT][ivx].narrow(dim - 1, start, nface).abs();

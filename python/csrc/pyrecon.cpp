@@ -31,6 +31,8 @@ void bind_recon(py::module &m) {
       .ADD_OPTION(bool, snap::ReconstructOptionsImpl, consistent_temperature)
       .ADD_OPTION(double, snap::ReconstructOptionsImpl,
                   consistent_temperature_umin)
+      .ADD_OPTION(double, snap::ReconstructOptionsImpl,
+                  test_only_closure_threshold)
       .ADD_OPTION(snap::InterpOptions, snap::ReconstructOptionsImpl, interp);
 
   ADD_SNAP_MODULE(Reconstruct, ReconstructOptions)

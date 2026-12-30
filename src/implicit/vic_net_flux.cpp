@@ -105,11 +105,19 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
           "no embedded boundary: cut cells and mapped terrain are not derived");
 
   //// ---- precision and the form of the state ---- ////
-  require(hydro.precision() == "float64", "dynamics/precision float64, got ",
-          hydro.precision());
+  // FP32 only as the departures of dynamics/perturbation; the column solve
+  // itself stays in FP64 (MeshBlockImpl::_reset_policy makes auto float64)
+  require(hydro.precision() == "float64" || hydro.perturbation(),
+          "dynamics/precision float64, got ", hydro.precision(),
+          " without dynamics/perturbation");
   require(icorr->precision() != "float32",
           "integration/implicit-precision auto or float64, got float32");
-  require(!hydro.perturbation(), "dynamics/perturbation false");
+  require(!hydro.perturbation() || icorr->net_flux() == "donor",
+          "vic-net-flux donor with dynamics/perturbation, got ",
+          icorr->net_flux());
+  require(hydro.phase_precision() != "float32",
+          "dynamics/phase-precision auto or float64: a float32 adjustment is "
+          "not tested");
   require(!hydro.perturbation_flux(), "dynamics/perturbation-flux false");
   require(!hydro.anomaly(), "dynamics/anomaly false");
   require(!hydro.x1_mass_covariance(), "dynamics/x1-mass-covariance false");
@@ -209,6 +217,10 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
   };
   require(gate(hydro.recon1()) == 0., vertical, "-umin 0, got ",
           gate(hydro.recon1()));
+  require(!hydro.recon1() ||
+              hydro.recon1()->test_only_closure_threshold() == 1.e-14 ||
+              (hydro.precision() == "float32" && hydro.perturbation()),
+          "test_only_closure_threshold (TEST ONLY) 1e-14 in FP64");
   require(!on(hydro.recon23()) || gate(hydro.recon23()) == 0.,
           "dynamics/reconstruct/horizontal/consistent-temperature-umin 0, got ",
           gate(hydro.recon23()));
@@ -220,7 +232,14 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
 
 void ImplicitHydroImpl::set_explicit_x1(torch::Tensor const &total,
                                         torch::Tensor const &wlr) {
-  _nf_total = total.clone();
+  // FP64 from here on, before the step and the energy offsets enter: an FP32
+  // stage's transfers are exact in FP64, their differences are not in FP32
+  auto wide = total.to(torch::kFloat64, /*non_blocking=*/false, /*copy=*/true);
+  // no buffer when the key was turned on after the build: the solve refuses
+  if (_nf_total.defined())
+    _nf_total.set_data(wide);
+  else
+    _nf_total = wide;
   if (options->net_flux() != "donor") _nf_wlr.set_data(wlr.clone());
 }
 
@@ -237,14 +256,14 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
               "the solve has no CUDA kernel yet");
   TORCH_CHECK(
       w.scalar_type() == torch::kFloat64 && du.scalar_type() == torch::kFloat64,
-      "[ImplicitHydro] integration/vic-net-flux requires an FP64 state");
+      "[ImplicitHydro] integration/vic-net-flux requires an FP64 solve");
   TORCH_CHECK(hydro.options->grav(),
               "[ImplicitHydro] forcing does not have const-gravity");
   TORCH_CHECK(
-      !post_dt.on_device() && post_dt.value() > 0. && _nf_total.defined(),
+      !post_dt.on_device() && post_dt.value() > 0. && _nf_total.numel() > 0,
       "[ImplicitHydro] integration/vic-net-flux runs inside a hydro "
       "stage only: it needs the stage's explicit x1 transfers");
-  TORCH_CHECK(!again || _nf_du0.defined(),
+  TORCH_CHECK(!again || _nf_du0.numel() > 0,
               "[ImplicitHydro] integration/vic-net-flux: no first solve");
   ensure_workspace(w.sizes(), w.options());
 
@@ -275,7 +294,7 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   ///////
   // energies without the internal-energy offsets, as du comes in
   if (!again) {
-    _nf_du0 = du.clone();
+    _nf_du0.set_data(du.clone());
     auto x = faces_of(_nf_total) * post_dt.value();
     x[IPR].sub_(faces_of(hydro.peos->internal_energy_offset(_nf_total)) *
                 post_dt.value());

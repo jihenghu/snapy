@@ -104,7 +104,8 @@ ImplicitOptions
       metric source ``-rho w v / r`` stay outside the solve.
 
       The solve requires ``type: rk3``, a uniform
-      x1 grid with one block in x1, FP64 total-state dynamics,
+      x1 grid with one block in x1, FP64 total-state dynamics or, with ``donor``,
+      ``dynamics/perturbation`` in FP32 or FP64 (see below),
       ``ideal-moist`` with species of constant heat capacity only, HLLC,
       reflecting or driver-filled (``custom``) x1 ends, constant gravity as the
       only forcing, and
@@ -119,6 +120,13 @@ ImplicitOptions
       chemistry, diffusion, embedded boundaries, graph capture and CUDA blocks
       are refused, as is every other setting without a test. At driver-filled
       ends the explicit flux is kept and the implicit change sees a wall.
+
+      With ``dynamics/perturbation: true`` the state, primitives and fluxes are
+      departures from the reference column, in FP32 with ``precision: float32``.
+      The vertical closure forms its total pressure and density in FP64, and the
+      column solve is FP64: ``implicit-precision: auto`` means ``float64``. The
+      horizontal closure and ``phase-precision: float32`` are refused in this
+      form. FP32 without ``dynamics/perturbation`` is refused.
 
       :return: ``"off"`` (default), ``"donor"``, ``"flux-recon"`` or ``"recon"``
       :rtype: str

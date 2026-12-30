@@ -63,11 +63,20 @@ void HydroImpl::reset() {
         "integration/implicit-scheme 0 (explicit vertical step); the "
         "closure with the column solve is not yet designed");
     // the split (perturbation) faces carry p' about pressure_base1, not the
-    // total pressure the closure's temperature needs
-    TORCH_CHECK(
-        !(recon && recon->consistent_temperature() && options->perturbation()),
-        "[Hydro] dynamics/reconstruct consistent-temperature is not "
-        "available with dynamics/perturbation");
+    // total pressure the closure's temperature needs. For the net-flux solve
+    // the x1 faces form the totals in FP64 (_close_perturbation_faces)
+    bool const x1_totals =
+        net_flux && options->perturbation() && recon == options->recon1();
+    TORCH_CHECK(!recon || recon->test_only_closure_threshold() == 1.e-14 ||
+                    (x1_totals && fp32()),
+                "[Hydro] ReconstructOptions.test_only_closure_threshold (TEST "
+                "ONLY) requires integration/vic-net-flux on, "
+                "dynamics/perturbation true and dynamics/precision float32, "
+                "and belongs to dynamics/reconstruct/vertical");
+    TORCH_CHECK(!(recon && recon->consistent_temperature() &&
+                  options->perturbation() && !x1_totals),
+                "[Hydro] dynamics/reconstruct consistent-temperature is not "
+                "available with dynamics/perturbation");
     // the split flux keeps p' about pressure_base on the faces too, and the
     // narrowed FP32 state carries no cell temperature: refuse rather than
     // ignore the key
@@ -75,9 +84,10 @@ void HydroImpl::reset() {
                   options->perturbation_flux()),
                 "[Hydro] dynamics/reconstruct consistent-temperature is not "
                 "available with dynamics/perturbation-flux");
-    TORCH_CHECK(!(recon && recon->consistent_temperature() && fp32()),
-                "[Hydro] dynamics/reconstruct consistent-temperature requires "
-                "dynamics/precision float64");
+    TORCH_CHECK(
+        !(recon && recon->consistent_temperature() && fp32() && !x1_totals),
+        "[Hydro] dynamics/reconstruct consistent-temperature requires "
+        "dynamics/precision float64");
   }
 
   //// ---- (1) set up equation-of-state model ---- ////
@@ -335,8 +345,11 @@ void HydroImpl::reset() {
   // lane 2 (b), CANOE-136: the energy split on the dry FP32 split path
   // (energy_split()); U1/U2/U3 are the kernels' u_eff rows, FP64
   auto* moist = dynamic_cast<IdealMoistImpl*>(peos.get());
+  // not with the net-flux solve: it replaces the x1 energy transfer, so F1
+  // must hold all of it, the reference's enthalpy included
   auto layout = pmb->options->layout();
   _energy_split = fp32_perturbation() && moist && nvar == ICY &&
+                  !(picorr && picorr->options->net_flux_on()) &&
                   (priemann->kind == RiemannKind::hllc ||
                    priemann->kind == RiemannKind::lmars) &&
                   !(layout && layout->is_cubed_sphere());

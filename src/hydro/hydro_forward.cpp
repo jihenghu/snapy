@@ -284,6 +284,38 @@ torch::Tensor HydroImpl::_flux_covariance(
   return dflx;
 }
 
+torch::Tensor HydroImpl::_close_perturbation_faces(
+    torch::Tensor const& u, torch::Tensor const& wp,
+    torch::Tensor const& faces) const {
+  if (!options->recon1()->consistent_temperature()) return {};
+  // The closure takes temperatures from totals. The stage holds departures;
+  // their totals are formed here and nowhere else, in FP64 from the FP64
+  // column: rho = rho_ref + rho', p = p_ref + p', and in a cell
+  // y = (rho_i,ref + rho_i') / rho from the stored rows.
+  auto const wide = torch::kFloat64;
+  int const n = wp.size(-1), ny = wp.size(0) - ICY;
+  auto cells = column_cells();
+  auto rho = cells[0].narrow(0, 0, n);
+  auto below = torch::cat({rho.narrow(0, 0, 1), rho.narrow(0, 0, n - 1)});
+
+  auto w = wp.to(wide, /*non_blocking=*/false, /*copy=*/true);
+  w[IDN] += rho;
+  w[IPR] += cells[1].narrow(0, 0, n);
+  if (ny > 0) {
+    auto r = u.narrow(0, ICY, ny).to(wide) + species_ref();
+    auto total = u[IDN].to(wide) + u_ref()[0] + r.sum(0);
+    w.narrow(0, ICY, ny).copy_(r / total);
+  }
+  // The reference of a face is the one its flux uses: the mean density of its
+  // two cells and the column's face pressure.
+  auto lr = faces.to(wide, /*non_blocking=*/false, /*copy=*/true);
+  lr.select(1, IDN) += 0.5 * (rho + below);
+  lr.select(1, IPR) += column_faces().narrow(0, 0, n);
+  auto recon = precon1;  // the module holder; its const form has no call
+  recon->consistent_faces(w, 3, lr);
+  return lr.select(1, IDN);
+}
+
 torch::Tensor HydroImpl::scalar_flux_covariance(torch::Tensor const& rl,
                                                 torch::Tensor const& rr,
                                                 int dim) const {
@@ -691,11 +723,15 @@ torch::Tensor HydroImpl::forward_into(StepDt dt, torch::Tensor u,
         }
       }
       wtmp = precon1->forward(wp, DIM1, /*floor=*/false);
+      auto closed = _close_perturbation_faces(u, wp, wtmp);
       // face totals for c and h: rho_h at a face is the mean of its cells
       auto rc = column_cells_as(wtmp)[0];
       auto below =
           torch::cat({rc.narrow(0, 0, 1), rc.narrow(0, 0, rc.size(0) - 1)});
-      wtmp.select(1, IDN) += (0.5 * (rc + below)).view({1, 1, -1});
+      if (closed.defined())
+        wtmp.select(1, IDN).copy_(closed);
+      else
+        wtmp.select(1, IDN) += (0.5 * (rc + below)).view({1, 1, -1});
       pressure_base1 = column_faces_as(w)
                            .narrow(0, 0, rc.size(0))
                            .view({1, 1, -1})
