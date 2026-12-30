@@ -450,18 +450,24 @@ are `zstd` (the library default level), `zstd:<level>`, and `none`.
 refuse it by name, as ruled (part 1, ruling 3) and as main does.
 [Key refusal](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L342-L349)
 
-**Decided on 2026-12-30:** a step is published in the merge hook that the
-stream calls right after `end_step`, below called the publish call. For `zarr`
-the stream makes this call on every step, whatever `combine` says.
-`combine: false` is not refused and does not stop publishing. This keeps the
+**Decided on 2026-12-30:** a step is published by its own call,
+`Sink::publish`, which is empty by default and which only the `zarr` sink
+implements. The stream makes this call right after `end_step` and before the
+`combine` line, which does not change. It runs once per step on every process,
+after that process's last block, including blocks with an empty selection.
+`combine: false` is therefore not refused and does not stop publishing, and an
+explicit `combine: true` on a `zarr` entry has no effect. This keeps the
 lane 1 ruling (part 1, ruling 2) that a format's own step completion is
-separate from `combine`, which keeps meaning NetCDF part merging. Main makes
-the call only when `combine` is true, so lane 3's first PR changes lane 1's
-stream, and Jiachen reviews that part. The PR shows that:
+separate from `combine`, which keeps meaning NetCDF part merging. Lane 3's
+first PR adds the call to lane 1's stream, and Jiachen reviews that part. The
+PR shows that:
 
-- existing formats write the same files, with their calls in the same order;
-- a run on several ranks with `combine: false` publishes every step, in a test
-  that fails before the change and passes after it;
+- NetCDF, PNetCDF, budget and restart files are byte-identical to main, with
+  the writers' calls in the same order;
+- a two-process run with `combine: false` publishes every step, in a test that
+  fails without the new call;
+- when a write fails on one rank, every rank reports the failure and the step
+  is not published;
 - the publish call stays off lane 4's queue worker, because it waits for all
   ranks and the worker makes no inter-rank call ([CANOE-110][q4]).
 
@@ -470,8 +476,16 @@ The publish call uses
 merging until it has been called `blocks_per_process` times for a step, but the
 stream makes the publish call once per step on each process, so with more than
 one block per process the step would never be published.
-[Merge call](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L481-L488) ·
+[Step end and combine](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L481-L488) ·
 [Call count](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L672-L732)
+
+**Proposed:** the final pass publishes no `zarr` step, as gridded outputs write
+nothing in it today, and the PR text says so. The guard commit for #430 lets an
+output type opt in to that pass. If `zarr` did, the restart file would count
+the final step as written in its due time but not in its `file_number`. A
+resumed run would then truncate that step and not write it again. Without the
+opt-in, the resumed run writes that time itself if it is due and not yet written.
+[Saved schedule](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/restart.cpp#L112-L127)
 
 **Proposed:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
@@ -505,16 +519,25 @@ a possible cause. [Restart dump][restart-dump] ·
 [Counter restore][restart-restore]
 
 **Proposed failure sharing.** That failures are shared on every process in the
-same stream order is ruled (part 1, ruling 2). The method is proposed. The sink catches a write error on any rank and
+same stream order is ruled (part 1, ruling 2). The method is proposed. The sink catches an error in any of its own calls and
 keeps it until the publish call, which starts with an allreduce of a failure
 flag. If any rank failed, every rank throws and the root publishes nothing
-for that step. Publishing a step waits for that step's own writes on every
+for that step. **Proposed, awaiting Jiachen:** an error raised before the
+sink's own calls, for example while a frame is prepared, is held too, for
+`zarr` only. Lane 1 hands it to the sink and counts the block as arrived. The
+publish call still runs and shares the failure, and the error is then raised.
+Every other format fails as it does today.
+[Frame preparation](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L562-L581)
+
+Publishing a step waits for that step's own writes on every
 rank and uses that step's own time, also when lane 4's queue is on. As ruled in
 [CANOE-110][q4], the queue worker makes no inter-rank call and only rank-local
 I/O runs on the queue. The barrier and the status exchange stay on the step
 thread at the next output or drain point, and the root merges on its own
-worker. The Zarr publish call stays on the step thread. A queued Zarr step may
-therefore be published one output interval later.
+worker. With the queue on, the Zarr publish call stays on the step thread and
+may run at the next push, so the store can lag by one output interval. A drain
+also publishes the steps it waited for. A rank whose queued write failed still
+enters the rendezvous and reports the failure there.
 
 **Proposed first step.** On a stream's first step in a run, each rank writes
 its shards to a staging directory beside the store, on the same filesystem.
