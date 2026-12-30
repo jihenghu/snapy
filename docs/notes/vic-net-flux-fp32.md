@@ -160,6 +160,13 @@ This work does not need the form of chengcli/snapy#498 (density over reference p
 | The closure on departures of pressure | the moving contact, 21.6 K |
 | Explicit transfers left in FP32 | the equations: the kernel refuses them |
 
+## CPU suite
+
+At code `bd4b1bc04bacda736a6fe3d7858d062c73650c51`, 372 tests registered: 332 pass, 27 skip themselves and 8 are disabled (most need CUDA).
+
+- `test_eb_sphere_slope`, `test_axial_momentum_flux_form` reached their time limits on a busy machine and pass without a limit (346 s, 2329 s). `test_shallow_xy_decomp` passes without a limit (1365 s); its run inside the suite was not waited for.
+- `test_gloo_invalid_interface` fails by chance: 2 of 4 runs here, and 6 of 10 with the test program of `293c76c7`. It wants an error message from both ranks, and one rank can be stopped before it prints.
+
 ## What remains for CUDA
 
 Items 1 to 9 of the CUDA table in `vic-net-flux-fp32-cuda-list.md` are all open. New with this branch: `_close_perturbation_faces` allocates FP64 copies of the cells and faces and calls the EOS on them at every stage. Its cost on a device was not measured. The two decisions above, the threshold and the closure's fallback, are better made before the device kernel is tested.
