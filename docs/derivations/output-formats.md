@@ -448,23 +448,31 @@ until a per-panel face axis is designed, as ruled (part 4, ruling 1).
 are `zstd` (the library default level), `zstd:<level>`, and `none`.
 `double_precision` is not an alias for `precision: float64` here: the new types
 refuse it by name, as ruled (part 1, ruling 3) and as main does.
-[Key refusal](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L342-L349) **Proposed:**
-publish in the combine call right after `end_step`, and refuse
-`combine: false` by name at setup. The refusal tests the value of `combine`,
-so options built in code are caught, and the sink repeats the check at every
-step in case options change after setup. It cannot leave this to the merge,
-because the stream skips the merge when `combine` is false. **Open, for
-Cheng:** the lane 1 ruling (part 1, ruling 2) says that a format's own step
-completion is separate from `combine`, which keeps meaning NetCDF part merging.
-This proposal ties the two together. The alternative is that the stream calls
-the merge hook for `zarr` whatever `combine` says, which changes lane 1's code.
-The merge uses
+[Key refusal](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L342-L349)
+
+**Decided on 2026-12-30:** a step is published in the merge hook that the
+stream calls right after `end_step`, below called the publish call. For `zarr`
+the stream makes this call on every step, whatever `combine` says.
+`combine: false` is not refused and does not stop publishing. This keeps the
+lane 1 ruling (part 1, ruling 2) that a format's own step completion is
+separate from `combine`, which keeps meaning NetCDF part merging. Main makes
+the call only when `combine` is true, so lane 3's first PR changes lane 1's
+stream, and Jiachen reviews that part. The PR shows that:
+
+- existing formats write the same files, with their calls in the same order;
+- a run on several ranks with `combine: false` publishes every step, in a test
+  that fails before the change and passes after it;
+- the publish call stays off lane 4's queue worker, because it waits for all
+  ranks and the worker makes no inter-rank call ([CANOE-110][q4]).
+
+The publish call uses
 `run_on_root`, not `combine_on_root`. `combine_on_root` returns without
 merging until it has been called `blocks_per_process` times for a step, but the
-stream calls the merge once per step on each process, so with more than one
-block per process the step would never be published.
-[Merge call](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L472-L482) ·
-[Call count](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L668-L726)
+stream makes the publish call once per step on each process, so with more than
+one block per process the step would never be published.
+[Merge call](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L481-L488) ·
+[Call count](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L672-L732)
+
 **Proposed:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
 order the restart file counts the step before the store publishes it, so a
@@ -498,18 +506,19 @@ a possible cause. [Restart dump][restart-dump] ·
 
 **Proposed failure sharing.** That failures are shared on every process in the
 same stream order is ruled (part 1, ruling 2). The method is proposed. The sink catches a write error on any rank and
-keeps it until the combine call, which starts with an allreduce of a failure
+keeps it until the publish call, which starts with an allreduce of a failure
 flag. If any rank failed, every rank throws and the root publishes nothing
 for that step. Publishing a step waits for that step's own writes on every
 rank and uses that step's own time, also when lane 4's queue is on. As ruled in
 [CANOE-110][q4], the queue worker makes no inter-rank call and only rank-local
 I/O runs on the queue. The barrier and the status exchange stay on the step
 thread at the next output or drain point, and the root merges on its own
-worker. A queued Zarr step may therefore be published one output interval later.
+worker. The Zarr publish call stays on the step thread. A queued Zarr step may
+therefore be published one output interval later.
 
 **Proposed first step.** On a stream's first step in a run, each rank writes
 its shards to a staging directory beside the store, on the same filesystem.
-In the combine call the root then:
+In the publish call the root then:
 
 1. prepares the store. A fresh run renames any old store to an unused sibling
    name on the same filesystem, logs that path, and creates the new store with
