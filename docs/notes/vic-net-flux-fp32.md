@@ -174,3 +174,18 @@ Items 1 to 9 of the CUDA table in `vic-net-flux-fp32-cuda-list.md` are all open.
 ## Not tested
 
 CUDA; graph capture; restart and output files in this form; several blocks per panel; custom x1 ends in this form (the perturbation form refuses them); long runs; speed; the Jupiter case and the contact cases.
+
+# Xi's four conditions
+
+Conditions set by Xi on the FP32 choices above. **The criteria in this section were written before any of its runs.** The base is `0f28f33f07ef05a46d8937e2f5286171714ba950` with the balanced contact start (`0419093ade69047dbf7f1e0a8a0038d6b43d19de`, tests only, no limit changed).
+
+| # | Condition | Met if |
+|---|---|---|
+| 1 | The reference is subtracted in FP64 before rounding. A uniform resting column drifts no more with the closure on than off | (a) every stored departure is bitwise `float32(total - reference)` formed in FP64; (b) one mixture, isothermal, from 0 and from 5e-5 m/s noise, 1000 steps of 250 s: the largest temperature change and wind with the closure on are at most 1.05 times those with it off, plus 1e-6 K and 1e-6 m/s. Run with the column equal to the reference, and with another mixture than the reference's |
+| 2 | Each face flux is rounded to FP32 once and both neighbouring cells use that value | (a) the transfers the cells are updated with are FP32 numbers, one array read by both cells; (b) each cell's change is the difference of that array's values to 1e-12 of the scale |
+| 3 | The closure's threshold depends on precision; FP64 keeps 1e-14 and stays bitwise unchanged | the code takes the threshold from the precision; all FP64 decks are bitwise equal to `293c76c7`; the temperature jump is reported for 1e-14 to 1e-2 |
+| 4 | Rule D's 1e-10 stays; donor flips at a resting contact | the flips and their temperature effect are counted over 2000 steps in both precisions. "Grows" means: the flips per step, or the largest temperature change, of the last quarter exceed 1.5 times those of the second quarter in FP32 and not in FP64 |
+
+**How the jump is measured.** One step from one state, twice, with the closure's limits scaled by 1.1. That is the same as every mass-fraction variation growing by 10 %. The jump is the largest temperature difference. A sharp switch gives all of its effect at once.
+
+**What a trial form must do to be recommended over the sharp switch.** A smaller largest jump over the same states; rest within 1e-2 K; the moving contact's temperature error at most 5 % larger; drift of every total below 1e-6; and no larger FP32 against FP64 gap.
