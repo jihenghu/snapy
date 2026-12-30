@@ -519,12 +519,32 @@ At a moving contact the face density and the face composition are reconstructed 
 
 The models read avoid the pair by construction. [[LIT:24](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L24)] Several standard papers could not be read. [[LIT:31](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L31)]
 
-## I. Phase 1 lines that are still open
+## I. Phase 1 lines that are still open, and K1 and K2
 
 - **C5: not passed.** Scored once: 31 of 31 scored comparisons are bitwise equal, 29 pass and 2 are marked, both on `fp32_chemistry`, because the species clamp acted. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
 - **C7: no scored result.** It compares one full stage with the closure on and off, limit +15 %. [[R:37](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L37)]
-- **K1: open.** All K1 rows scored on the C5 runs pass, but K1's vertical momentum has not been run. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
-- **K2: open as a whole.** It passed on the C5 runs, in one case with uniform vapour where the limit cut nothing. The rule asks for it on every scored key-on run, and the C1 to C4 scoring does not compute K1 or K2. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)] [[R:45](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L45)]
+- **K1 (mass, momentum, and energy plus potential energy): every row scored so far in phase 1 passes,** vertical momentum included. K1 is not passed as a whole: columns with an open end are reported only, and phase 2 must first define the export through that end. [[R:43](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L43)] [[DR:79-80](https://github.com/jihenghu/snapy/blob/25cd9e3b964c1ebb8a9c85e58509c0bac6cbd71d/notes/454_net_flux_solve/rule-draft-454-v2.md?plain=1#L79-L80)]
+- **K2 (each condensable gas): every row scored so far in phase 1 passes.** K2 is not passed as a whole: C6 is scored in phase 2. [[R:45](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L45)] [[R:35](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L35)]
+
+**K1 and K2 results, rule D, key on.** The limit is a relative residual of 1e-13 per step. Xinyue scored all rows. Sihe checked the C2 to C4 rows (Slack 1798634825.326069) and the 8 new C5 rows (Slack 1798635272.716019). Both were scored on 2026-12-30 under the draft rule at jihenghu/snapy `25cd9e3b964c1ebb8a9c85e58509c0bac6cbd71d`, C2 to C4 at XinyueWang05/snapy `969651be6983241462ca6bc5efd51edfd063a20f` and C5 at `dc89e2ab7a2096d3165786d9317f3a482c31e375`. The links show the current text of both files.
+
+| set | quantity | scored rows that pass | largest residual |
+|---|---|---:|---:|
+| C3 and C4, K1 | mass, three momenta, energy plus potential energy | 130 of 130 | 7.35e-16 [[KA:8-10](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L8-L10)] |
+| C2 to C4, K2 | H₂O | 28 of 28 | 4.02e-17 [[KA:12-26](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L12-L26)] |
+| C5, K1, new | vertical momentum | 8 of 8 | 4.53e-16 [[KC:7-14](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1-c5-results-454.md?plain=1#L7-L14)] |
+| C5, K1, scored on 2026-12-28 | mass, two horizontal momenta, energy plus potential energy | 32 of 32 | 1.94e-17 [[KE:93](https://github.com/XinyueWang05/snapy/blob/224fa71e1f04681171ae43a60c25ee580e00acb8/notes/454_phase1_c5/k1k2-scored-454.txt?plain=1#L93)] [[KE:328](https://github.com/XinyueWang05/snapy/blob/224fa71e1f04681171ae43a60c25ee580e00acb8/notes/454_phase1_c5/k1k2-scored-454.txt?plain=1#L328)] |
+| C5, K2, scored on 2026-12-28 | H₂O, one deck with uniform vapour | 2 of 2 | 1.63e-17 [[KE:97](https://github.com/XinyueWang05/snapy/blob/224fa71e1f04681171ae43a60c25ee580e00acb8/notes/454_phase1_c5/k1k2-scored-454.txt?plain=1#L97)] [[KE:331](https://github.com/XinyueWang05/snapy/blob/224fa71e1f04681171ae43a60c25ee580e00acb8/notes/454_phase1_c5/k1k2-scored-454.txt?plain=1#L331)] |
+
+What these rows do not show:
+
+- **C5 stays not passed.** K1 adds conservation evidence only. [[KC:3](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1-c5-results-454.md?plain=1#L3)]
+- **The 8 new C5 rows are 3 independent measurements.** Runs with the closure on and off are byte-identical there, for reasons that depend on the deck, so they do not show what the closure does to vertical momentum where it acts. [[KC:16-19](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1-c5-results-454.md?plain=1#L16-L19)]
+- **52 of the 130 rows are exactly 0** (the two horizontal momenta) and say little. [[KA:9](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L9)]
+- **K2 with the limit acting** is scored in one run here: C2 at 110 s, where 1 of the 20 steps has a cut or short cell. [[KA:215](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L215)]
+- **Reported only, not scored:** rules P and B, runs with the key off, and C2's K1 rows, among others. Apart from the plain sum in the next point, three of these rows are above 1e-13, all energy plus potential energy of C2 with the key off, at most 8.76e-8; the cause was not tested. [[KA:207-211](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L207-L211)] Vertical momentum is not run with the key off. [[DR:57](https://github.com/jihenghu/snapy/blob/25cd9e3b964c1ebb8a9c85e58509c0bac6cbd71d/notes/454_net_flux_solve/rule-draft-454-v2.md?plain=1#L57)]
+- **The plain sum E + rho\|g\|z,** which the rule reports and does not score, is above 1e-13 in 34 of the C2 to C4 runs, among them both scored C4 runs. [[KA:212](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L212)] [[R:43](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L43)]
+- **28 of the 126 C2 to C4 runs ended early,** and `species_clamp` marks two C2 runs with the key off. None of these has a scored row. [[KA:213-214](https://github.com/XinyueWang05/snapy/blob/f6205a437824dcf3fa4bb5bab64082609f73c804/notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md?plain=1#L213-L214)]
 
 **Cost so far, not a C7 result.** Stand-alone program, one column of 48 layers at rest, FP64, one CPU thread: 15.4 µs for today's solve and 14.59 µs for A with rule D and the limit. [[P2:641](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L641)] A with the closure took 16.7 to 16.9 µs in another session. [[P2:646](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L646)] A full stage with A was not measured there. [[P2:679](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L679)]
 
@@ -537,7 +557,7 @@ The models read avoid the pair by construction. [[LIT:24](https://github.com/csh
 
 ## K. Before this note can carry a recommendation
 
-- C7, K1 and K2 need results, and C5 needs an agreed outcome.
+- C7 needs a result, and C5 needs an agreed outcome.
 - The date is three working days after the last phase 1 score is posted. Cheng ruled this, and noted that the note may come out before the cloud and CUDA results. [[PL:466](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L466)]
 - The final choice of face rule and any merge are Cheng's.
 - #454 stays on hold. Its head is `b495250d46ffa780a8ea830daa4243a84991971e`. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
@@ -555,4 +575,7 @@ The models read avoid the pair by construction. [[LIT:24](https://github.com/csh
 | DR | jihenghu/snapy, `notes/454_net_flux_solve/rule-draft-454-v2.md` | `25cd9e3b964c1ebb8a9c85e58509c0bac6cbd71d` |
 | J3 | jihenghu/snapy, `notes/454_l356_results/l356-judge-output-454.md` | `7cf4f02050bfab0641fe7732192e11f34afc2699` |
 | J4 | jihenghu/snapy, `notes/454_l356_results/l4-judge-output-454.txt` | `df8aae1845c5622d63ec0d2fd37fb83c03aa7ee9` |
+| KA | XinyueWang05/snapy, `notes/454_phase1_k1k2/k1k2-c2-c4-results-454.md` | `f6205a437824dcf3fa4bb5bab64082609f73c804` |
+| KC | XinyueWang05/snapy, `notes/454_phase1_k1k2/k1-c5-results-454.md` | `f6205a437824dcf3fa4bb5bab64082609f73c804` |
+| KE | XinyueWang05/snapy, `notes/454_phase1_c5/k1k2-scored-454.txt` | `224fa71e1f04681171ae43a60c25ee580e00acb8` |
 | R | cshsgy/snapy, `notes/454_net_flux_solve/rule-text-454.md` | `ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c` |
