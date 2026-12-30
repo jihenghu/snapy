@@ -466,8 +466,13 @@ PR shows that:
   the writers' calls in the same order;
 - a two-process run with `combine: false` publishes every step, in a test that
   fails without the new call;
-- when a write fails on one rank, every rank reports the failure and the step
-  is not published;
+- for `zarr`, any error on one process from frame preparation to `end_step` is
+  held, `publish` still runs exactly once after the last block, every process
+  stops with an error naming the failing process, and the step is not
+  published. `avg` is refused by name. The test runs two processes with two
+  blocks each under a timeout, and fails block 0 or block 1 on one process, in
+  preparation and in the write. The preparation case must hang without the
+  change;
 - the publish call stays off lane 4's queue worker, because it waits for all
   ranks and the worker makes no inter-rank call ([CANOE-110][q4]).
 
@@ -495,8 +500,8 @@ crash in between leaves the store one step behind.
 Each block writes its shards by temporary file and rename. After the final
 block of each process checks in, the ranks rendezvous and the root writes
 the time chunk, atomically replaces each array's metadata and publishes
-`time/zarr.json` last. **Proposed:** a failure on any rank is shared before
-the root publishes, as proposed below. A failure of the root's own work
+`time/zarr.json` last. A failure on any rank is shared before
+the root publishes, as described below. A failure of the root's own work
 propagates through the existing status reduction. As ruled (part 4, ruling 2),
 `len(time)` is the committed length, the root publishes `time/zarr.json` last,
 and the first PR writes no consolidated metadata. A reader slices the arrays to
@@ -518,16 +523,47 @@ is ahead of its store. The message names the position-based output counter as
 a possible cause. [Restart dump][restart-dump] ·
 [Counter restore][restart-restore]
 
-**Proposed failure sharing.** That failures are shared on every process in the
-same stream order is ruled (part 1, ruling 2). The method is proposed. The sink catches an error in any of its own calls and
-keeps it until the publish call, which starts with an allreduce of a failure
-flag. If any rank failed, every rank throws and the root publishes nothing
-for that step. **Proposed, awaiting Jiachen:** an error raised before the
-sink's own calls, for example while a frame is prepared, is held too, for
-`zarr` only. Lane 1 hands it to the sink and counts the block as arrived. The
-publish call still runs and shares the failure, and the error is then raised.
-Every other format fails as it does today.
-[Frame preparation](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L562-L581)
+**Failure sharing, agreed with Jiachen on 2026-12-30.** That failures are
+shared on every process in the same stream order is ruled (part 1, ruling 2).
+Lane 1 holds the errors, so the `zarr` sink catches none itself. A sink opts
+in, and the default is off:
+
+```cpp
+// Sink
+virtual bool shares_errors() const { return false; }
+virtual void publish(MeshBlockImpl*, OutputOptionsImpl const&, int file_number,
+                     std::string const& error) {}
+// OutputStream::arrive, after the last local block and end_step
+sink_->publish(pmb, *options_, file_number, text_of(held));
+if (held) std::rethrow_exception(held);
+// the combine line follows, unchanged
+```
+
+For a sink that opts in, `write_output_file` catches an error raised while the
+frame is prepared and still checks the block in, with nothing to write. The
+stream holds the step's first error, from there or from the sink's own calls,
+and makes no further sink call for that step except `publish`. The sink may
+therefore reach `publish` before `open` or `begin_step` has run. In `publish` it
+shares the error first. If any process failed, every process throws and names
+the failing process, and the root publishes nothing for that step. The
+`combine` line is then not reached. Every other format fails as it does today.
+After a shared error the run must stop, because earlier blocks have already
+advanced their output counters.
+[Frame preparation](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L562-L581) ·
+[Output counters](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/mesh/meshblock_output.cpp#L33-L46)
+
+`zarr` refuses the `avg` variable by name for now. `avg` runs two reduces
+across processes while the fields are loaded, so a process that fails before
+them leaves the others waiting. The docs rule out user output callbacks that
+talk to other processes, for the same reason. An error outside the `zarr`
+writer, such as in another output listed earlier in the deck, is not covered
+and fails as it does today.
+[Reduces in `avg`](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/load_diag_output_data.cpp#L216-L231)
+
+Jiachen reported a test of this design on main `fe26387d` with two CPU
+processes. Without it, one process failed while preparing a frame and the other
+was still waiting when the run was stopped after 30 s. With it, both stopped
+within about a second and the step was not published. The code is not in SNAPy.
 
 Publishing a step waits for that step's own writes on every
 rank and uses that step's own time, also when lane 4's queue is on. As ruled in
@@ -537,7 +573,8 @@ thread at the next output or drain point, and the root merges on its own
 worker. With the queue on, the Zarr publish call stays on the step thread and
 may run at the next push, so the store can lag by one output interval. A drain
 also publishes the steps it waited for. A rank whose queued write failed still
-enters the rendezvous and reports the failure there.
+enters the rendezvous and reports the failure there. With the queue on, a held
+error belongs to its step, not to the stream.
 
 **Proposed first step.** On a stream's first step in a run, each rank writes
 its shards to a staging directory beside the store, on the same filesystem.
