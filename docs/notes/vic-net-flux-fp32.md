@@ -166,7 +166,7 @@ This work does not need the form of chengcli/snapy#498 (density over reference p
 
 ## CPU suite
 
-At code `bd4b1bc04bacda736a6fe3d7858d062c73650c51`, 372 tests registered: 332 pass, 27 skip themselves, 9 are disabled (most need CUDA), 3 timed out and 1 failed.
+Before the work on the four conditions, at code `bd4b1bc04bacda736a6fe3d7858d062c73650c51`, 372 tests registered (the present counts are at the end of this note): 332 pass, 27 skip themselves, 9 are disabled (most need CUDA), 3 timed out and 1 failed.
 
 - `test_eb_sphere_slope`, `test_axial_momentum_flux_form` and `test_shallow_xy_decomp` reached their time limits on a busy machine and pass without a limit (346 s, 2329 s, 1365 s).
 - `test_gloo_invalid_interface` fails by chance: 2 of 4 runs here, and 6 of 10 with the test program of `293c76c7`. It wants an error message from both ranks, and one rank can be stopped before it prints.
@@ -327,3 +327,11 @@ So 2e-3 is kept as a guard against regressions, not as evidence of accuracy.
 | Ten species with the filter at cfl 1.5 | FP64 asks for a redo of the first 40 s step because of the species limiter; FP32 accepts it | step 30 s, accepted in both |
 
 In the second case FP32 is more lenient by design: the repair that asks for a redo starts at 4096 units of FP64 round-off (9.1e-13 of the density), but at 64 units in FP32 (7.6e-6). How this matters for long FP32 runs was not studied.
+
+## CPU suite and bitwise checks, present code
+
+Code `eaa7ffe78a82530fb926b59a71244980e54cd725`, tests of `4e6bdf924c95028c95054ae604a5fff35d710933`. 373 tests registered: **337 pass, 27 skip themselves, 9 are disabled (most need CUDA), none fails.** Four of the 337 ran without their time limit on the busy machine: `test_eb_moist_gravity` timed out at 300 s and then passed in 261 s; `test_eb_sphere_slope` (969 s), `test_shallow_xy_decomp` (2049 s) and `test_axial_momentum_flux_form` (2393 s) are known to exceed theirs and ran only without. The balance test `test_helpers_start_in_balance` passes through ctest with a net force of 2.8e-12 of a cell's weight, against a limit of 1e-8.
+
+Against `293c76c7`: 88 of 88 FP64 decks bitwise equal, with the key on and off, and 53 of 53 FP32 decks with the key off.
+
+Errors put in on purpose: without the FP32 rounding `test_one_fp32_transfer_per_face` fails, and on `bd4b1bc0`, where FP32 takes 1e-14, `test_threshold_is_fixed_in_fp64` fails.
