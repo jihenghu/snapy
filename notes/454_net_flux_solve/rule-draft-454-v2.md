@@ -276,7 +276,7 @@ Bitwise equal to the prototype's base on every deck in the list, each as it is, 
 
 This section adds to section 2, lines 57-78. The formula lines there are unchanged.
 
-- **C3 and C4, scales.** [TEXT TO INSERT, word for word: post 1798620894.747159. Agreed by Jiheng, Sihe and Xinyue (1798621070.089939). Do not push before it is in.]
+- **C3 and C4, scales.** C3 starts at rest: its vertical-momentum scale is total mass times smallest initial sound speed. C4 does not: its scale is the absolute cell values (the sum over cells of |m1_i| dz) plus the absolute exports plus the absolute gravity impulse. The wall impulse is an export. For each wall, first combine its explicit and implicit parts with the signs they have in Q, then take the absolute value. Add the bottom and top values; do not use their net.
 - **Where two scales apply:** pass on both scales is a pass; pass on the sound-speed scale with a miss on the case's own scale is OPEN; a miss on the sound-speed scale is a miss, even if the own scale passes.
 - **C5 decks, sum:** the row is summed over all columns and all blocks of the run. For `straka_key`, read the cut counters (entries 2 and 3 of `net_flux_stats`, O32) of both blocks, and add the saved x2 wall fluxes of vertical momentum to the sum.
 - **C5 decks, scale:**
