@@ -484,13 +484,37 @@ one block per process the step would never be published.
 [Step end and combine](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L481-L488) ·
 [Call count](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L672-L732)
 
-**Proposed:** the final pass publishes no `zarr` step, as gridded outputs write
-nothing in it today, and the PR text says so. The guard commit for #430 lets an
-output type opt in to that pass. If `zarr` did, the restart file would count
-the final step as written in its due time but not in its `file_number`. A
-resumed run would then truncate that step and not write it again. Without the
-opt-in, the resumed run writes that time itself if it is due and not yet written.
-[Saved schedule](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/restart.cpp#L112-L127)
+**Proposed, open to objections until noon EST on 2026-12-31:** the final pass
+publishes no `zarr` step, as gridded outputs write nothing in it today, and the
+PR text says so. This needs no extra code: the guard commit for #430 lets an
+output type opt in to that pass, and the default is off.
+
+If `zarr` opted in, the restart file would count the final step as written in
+its due time but not in its `file_number`, so a resumed run would cut that step.
+What this costs depends on when the run stops:
+
+- an output is due but not yet written when the final pass runs: the resumed
+  run cuts the step and never writes it again. Only this case loses a step;
+- at an output time, with the stock drivers, which write due outputs before the
+  final pass: the store holds that time twice;
+- between output times: the store holds an extra step that the resumed run cuts,
+  and no scheduled step is lost.
+
+Jiachen reported these outcomes from a stop-and-resume test on the guard commit
+`a5e9ab4f`, with and without `zarr` in the final pass. The test ran the Straka
+deck in one CPU process, with a small stand-in for the Zarr store. The real sink,
+several processes and CUDA are not tested.
+
+Staying out has a cost too. A run that stops between output times and is never
+resumed has no `zarr` step for its last state. NetCDF does the same today, and
+the final restart file still holds the state if the deck writes restarts. The
+user documentation tells users that ending a run on an output time keeps its
+last state in Zarr. Lane 3's first PR tests stop and resume with the real sink,
+both on and between output times, with every scheduled step stored exactly once.
+[Final pass on main](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L562-L564) ·
+[Opt-in, off by default](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/output_type.hpp#L120) ·
+[Saved schedule](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/restart.cpp#L112-L127) ·
+[Stock driver](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/examples/straka.cpp#L155-L176)
 
 **Proposed:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
