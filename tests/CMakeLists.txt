@@ -945,7 +945,7 @@ if(CUDA)
     test_total_state test_cartesian test_cartesian_closed_everywhere test_no_host_read_added
     test_auto_execution_is_eager)
   net_flux_cuda(test_vic_net_flux_cuda_sphere test_vic_net_flux_cuda 1800
-    test_sphere test_saturation_adjustment test_saturation_adjustment_closed_everywhere)
+    test_total_state_sphere test_sphere test_saturation_adjustment test_saturation_adjustment_closed_everywhere)
   net_flux_cuda(test_vic_net_flux_cuda_sphere_closed test_vic_net_flux_cuda 1800
     test_sphere_closed_everywhere)
   net_flux_cuda(test_vic_net_flux_cuda_rest test_vic_net_flux_cuda 1800 test_rest)

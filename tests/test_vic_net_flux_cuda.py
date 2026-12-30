@@ -24,7 +24,10 @@ from test_vic_net_flux_clouds import JUPITER, WATER, clouds_at
 from test_vic_net_flux_fp32 import BOTH, CASES, REST, Split
 from test_vic_net_flux_fp32_sphere import SplitSphere
 from test_vic_net_flux_solve import FILTER, G, T0, contact
-from test_vic_net_flux_sphere import run
+from test_vic_net_flux_sphere import Sphere, atmosphere, run
+from test_vic_net_flux_sphere_clouds import cloudy
+from test_vic_net_flux_sphere_clouds import clouds_at as clouds_on_sphere
+from test_vic_net_flux_sphere_clouds import stats as sphere_stats
 
 DEVICES = ("cpu", "cuda")
 # CPU against CUDA, of the state's scale, after 1 and after 10 steps
@@ -32,6 +35,9 @@ LIMIT = {"float64": {1: 1e-11, 10: 1e-10}, "float32": {1: 1e-5, 10: 1e-4}}
 # These cases miss LIMIT (docs/notes/vic-net-flux-cuda.md, "Results"). The
 # bounds were set after the runs, so that a larger gap still fails the tests
 KNOWN = {
+    "FP64 sphere, gas, wind and noise": 1e-6,
+    "FP64 sphere, cloud outflow cut": 1e-6,
+    "FP64 sphere, ten species, wind up, second solve": 1e-8,
     "float64 sphere, cloud outflow cut": 1e-5,
     "float64 sphere, ten species, wind up, second solve": 1e-8,
     "float32 ten species, second solve": 2e-3,
@@ -122,6 +128,25 @@ def total_state():
             yield f"FP64 {name}", "float64", make, lambda s, q: s.cells(q[0]["hydro_u"]), step, lambda s: float(cloud_tests.stats(s)[2])
 
 
+def total_state_sphere():
+    """FP64 without dynamics/perturbation on six panels: gas, clouds, an
+    outflow cut and the second solve."""
+    storm = {"noise": 5.0, "spin": 60.0, "shear": 100.0}
+    second = {"cfl": 1.5, "dynamics__acoustic-filter": True}
+    for name, species, kw, start, dt in (
+        ("gas, wind and noise", None, {}, {"noise": 15.0, "spin": 60.0, "wind": 10.0}, 40.0),
+        ("ten species, wind up", JUPITER, {}, dict(storm, wind=20.0, cover="smooth"), 40.0),
+        ("cloud outflow cut", WATER, {"n": 48}, {"wind": 100.0, "noise": 2.0, "spin": 50.0, "shear": 100.0, "cover": "smooth"}, 16.0),
+        ("ten species, wind up, second solve", JUPITER, second, dict(storm, wind=20.0, cover="smooth"), 30.0),
+    ):
+
+        def make(species=species, kw=kw, start=start, dt=dt):
+            s = cloudy(species, **kw) if species else Sphere(**kw)
+            return s, s.load(s.mesh, clouds_on_sphere(s, **start) if species else atmosphere(s, **start)), dt
+
+        yield f"FP64 sphere, {name}", "float64", make, lambda s, q: s.state(q), lambda s, q, dt: run(s, q, dt, 1), lambda s: float(sum(b[2] for b in sphere_stats(s)))
+
+
 def cartesian(precision, closure):
     filtered = [(n, {"nc": 8, **FILTER}) for n in ("gas, strong noise", "dry gas", "ten species")]
     for name, more in [(n, {}) for n in CASES] + filtered:
@@ -169,6 +194,12 @@ def adjustment(precision, closure):
 
 def test_total_state():
     for case in total_state():
+        compare(*case)
+    finish()
+
+
+def test_total_state_sphere():
+    for case in total_state_sphere():
         compare(*case)
     finish()
 
