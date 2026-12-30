@@ -36,6 +36,10 @@ struct NetFluxColumn {
   double const *klo, *kmid, *khi;
   double kt0, kt1;
   NetFluxRule rule;
+  //! [n] each, the grid's factors, all 1 on a Cartesian grid. alo, ahi: A dz /
+  //! V of a cell's lower and upper face; wlo, whi: 2 A (r_c - r_lo) / V and 2 A
+  //! (r_hi - r_c) / V. Transfers are per unit face area
+  double const *alo, *ahi, *wlo, *whi;
 };
 
 //! the solved increments and the net transfers of the full step. The end
@@ -116,10 +120,14 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
   // the rise of a transfer across cell i's faces, end faces left out: they
   // keep the explicit transfer, which the increments hold already
   auto rise = [&](double const* f, int i) {
-    return ((i < n - 1 ? f[i + 1] : 0.) - (i > 0 ? f[i] : 0.)) / dz;
+    return ((i < n - 1 ? q.ahi[i] * f[i + 1] : 0.) -
+            (i > 0 ? q.alo[i] * f[i] : 0.)) /
+           dz;
   };
   auto lift = [&](double const* f, int i) {  // g times the faces' mean
-    return .5 * g * ((i < n - 1 ? f[i + 1] : 0.) + (i > 0 ? f[i] : 0.));
+    return .5 * g *
+           ((i < n - 1 ? q.whi[i] * f[i + 1] : 0.) +
+            (i > 0 ? q.wlo[i] * f[i] : 0.));
   };
 
   for (int f = 0; f < nm; ++f) {
@@ -204,18 +212,24 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
         P[0] = vd * B[0] - cv * q.vel[j] / rho[j];
         P[1] = vd * B[1] + cv / rho[j];
         P[2] = vd * B[2] + h * (side ? Z[lo] : Z[up]) / zs;
+        // its pressure part h dP, whose difference is a plain gradient, as in
+        // the explicit step: a uniform dP gives no force where areas vary
+        double cp = (side ? -h : h) * Z[lo] * Z[up] / zs;
+        double Q[3] = {-cp * q.vel[j] / rho[j], cp / rho[j],
+                       h * (side ? Z[lo] : Z[up]) / zs};
         for (int c = 0; c < 2; ++c) {  // the cell below, the cell above
           int i = lo + c;
           auto& M = c == side ? wk.a[i] : c ? wk.b[i] : wk.c[i];
-          double s = c ? -1. / dz : 1. / dz;
+          double s1 = c ? -1. / dz : 1. / dz;
+          double s = s1 * (c ? q.alo[i] : q.ahi[i]);
           // the pressure response to one unit through the face
-          double pf = k[i] * (.5 * g - s * Hf[f]);
+          double pf = k[i] * (.5 * g * (c ? q.wlo[i] : q.whi[i]) - s * Hf[f]);
           for (int t = 0; t < 2; ++t)
             pf += k[i] * q.vel[(1 + t) * n + i] * s * vt[t * nm + f];
           for (int m = 0; m < ng; ++m) pf -= co[m * n + i] * s * yf[m * nm + f];
           for (int col = 0; col < 3; ++col) {
             M(0, col) += s * B[col];
-            M(1, col) += s * P[col];
+            M(1, col) += s * P[col] + (s1 - s) * Q[col];
             M(2, col) -= pf * B[col];
           }
           if (side == 0) wk.rhs[IPR * n + i] += pf * A1[f];
@@ -313,8 +327,8 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
           q.rho[s * n + i] + (q.Lr[s * n + i] + rise(q.Ar + s * nm, i));
       if (held < 0.) ++out.short_cells;
       held = std::max(held, 0.);
-      double go = ((i < n - 1 ? std::max(Fs[i + 1], 0.) : 0.) +
-                   (i > 0 ? std::max(-Fs[i], 0.) : 0.)) /
+      double go = ((i < n - 1 ? q.ahi[i] * std::max(Fs[i + 1], 0.) : 0.) +
+                   (i > 0 ? q.alo[i] * std::max(-Fs[i], 0.) : 0.)) /
                   dz;
       own[i] = go > held ? held / go : 1.;
       if (go > held) ++out.limited;
@@ -329,15 +343,15 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
       out.Ge[f] -= w * ((q.cv[s] + q.R[s]) * T[d] + ke[d]);
       for (int t = 0; t < 2; ++t)
         out.Ft[t * nm + f] -= w * q.vel[(1 + t) * n + d];
-      out.dm[f - 1] += w * q.vel[d] / dz;
-      out.dm[f] -= w * q.vel[d] / dz;
+      out.dm[f - 1] += q.ahi[f - 1] * w * q.vel[d] / dz;
+      out.dm[f] -= q.alo[f] * w * q.vel[d] / dz;
     }
   }
 
   //// ---- the increments, from the transfers ---- ////
   auto change = [&](double const* f, double const* a, int i) {
-    return ((i < n - 1 ? f[i + 1] - a[i + 1] : 0.) -
-            (i > 0 ? f[i] - a[i] : 0.)) /
+    return ((i < n - 1 ? q.ahi[i] * (f[i + 1] - a[i + 1]) : 0.) -
+            (i > 0 ? q.alo[i] * (f[i] - a[i]) : 0.)) /
            dz;
   };
   double* drho = Lsum;  // the change of the density beyond the explicit one

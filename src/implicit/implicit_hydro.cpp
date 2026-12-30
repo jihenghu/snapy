@@ -167,7 +167,8 @@ void ImplicitHydroImpl::reset() {
       register_buffer("clamp_residual", torch::zeros({1}, torch::kFloat64));
   _dry_clamp_step =
       register_buffer("dry_clamp_step", torch::zeros({1}, torch::kFloat64));
-  _nf_total = _nf_wlr = _nf_du0 = _nf_net = _nf_stats = torch::Tensor();
+  _nf_total = _nf_wlr = _nf_du0 = _nf_first = _nf_net = _nf_stats =
+      torch::Tensor();
   if (options->net_flux_on()) {
     _nf_stats =
         register_buffer("net_flux_stats", torch::zeros({4}, torch::kFloat64));

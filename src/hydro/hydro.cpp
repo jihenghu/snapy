@@ -621,6 +621,13 @@ void HydroImpl::_add_filter_change(torch::Tensor const& w, torch::Tensor& du,
   if (freg.total(1).defined()) freg.apply_prescribed(1);
   if (ds.defined()) carry_implicit_transfer(vars, ds);
   picorr->correction().add_(first);
+  // the metric source -m1 v / r took the first solve's x1 mass transfers. The
+  // net-flux solve adds what the second one changes; the others leave it out
+  if (options->icorr()->net_flux_on() && px1m->applies()) {
+    auto m1 = px1m->m1().clone();
+    px1m->after_solve(_flux1, w.size(0) - ICY);
+    pmb->pcoord->x1_mass_source_(du, w, px1m->m1() - m1, dt);
+  }
 }
 
 torch::Tensor HydroImpl::_solve_increment(torch::Tensor& du,

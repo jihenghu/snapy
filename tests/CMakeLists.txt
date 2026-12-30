@@ -612,6 +612,13 @@ snapy_add_python_test(test_consistent_temperature TIMEOUT 300 LABELS "python;hyd
 snapy_add_python_test(test_vic_net_flux TIMEOUT 300 LABELS "python;hydro;implicit")
 snapy_add_python_test(test_vic_net_flux_solve TIMEOUT 300 LABELS "python;hydro;implicit")
 snapy_add_python_test(test_vic_net_flux_clouds TIMEOUT 600 LABELS "python;hydro;implicit")
+# the same solve on six cubed-sphere panels: against five rows, then the runs
+snapy_add_python_test(test_vic_net_flux_sphere TIMEOUT 600 LABELS "python;hydro;implicit;cubed-sphere"
+  ARGS test_matches_five_rows test_filter_keeps_the_metric_source test_second_solve
+       test_large_radius_is_cartesian test_other_refusals_hold)
+snapy_add_python_test(test_vic_net_flux_sphere_runs SCRIPT test_vic_net_flux_sphere.py TIMEOUT 900
+  LABELS "python;hydro;implicit;cubed-sphere"
+  ARGS test_conservation test_rest_stays test_schemes_1_and_9_run)
 # axial angular momentum in flux form on six cubed-sphere panels (#314)
 # FaceFloor counts on the FP32 split path (V3 C5)
 snapy_add_python_test(test_fp32_face_floor_counts TIMEOUT 300

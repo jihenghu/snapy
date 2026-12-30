@@ -212,7 +212,8 @@ before filtering, and in a stratified column that mismatch feeds short
 gravity waves at every step. The second solve moves tracers and species with
 its vertical mass transfer, and its transfers, clamps and failures are booked
 like those of the first. Coriolis and metric terms use the first solve's mass
-transfer only.
+transfer only. The exception is ``vic-net-flux`` on a cubed sphere, whose
+metric source takes the net transfer of both solves.
 
 Each filtered stage therefore solves every column twice, with the same matrix.
 With ``implicit-scheme: 9`` the first solve keeps its factors, and the second
