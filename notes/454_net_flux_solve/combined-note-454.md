@@ -1,10 +1,10 @@
 # Combined note on #454
 
-**DRAFT. C7, K1 and K2 are open. C5 is not passed. There is no recommendation on #454 yet.**
+**DRAFT. C7 is open. Every K1 and K2 row scored so far in phase 1 passes, but neither line is passed as a whole. C5 is not passed. There is no recommendation on #454 yet.**
 
 > Sihe checked this section against the thread. Four items could not be checked there and rest on Xinyue's saved files only: the SHA-256 of `c2-runs-454.md`, the C1 top-layer value (4.74807721368569 K at step 3), the "difference 0" for the C1 whole-column peak, and the line numbers in the score files.
 
-<!-- BEGIN C1-C4 section v4, unchanged; SHA-256 b846c46f0ff5e125b4aabe84971ab465bd6de0384f89cac60246adec6b13b9e5 -->
+<!-- BEGIN C1-C4 section v4, line 217 updated; SHA-256 2770cc6a277a0293bcb82f4284affa7d86b825c5b57d01c00870e408abd922fa -->
 # C1 to C4: contact cases (#454 study, phase 1)
 
 ## 1. Result
@@ -214,7 +214,7 @@ When rounded to seven digits, two closure-off peaks differ from the scored run b
 **Still open in phase 1:**
 
 - **C7** (cost) has no scored result yet.
-- **K1 and K2 for C5** are open. **C5 is therefore not passed.**
+- **C5 is not passed:** two of its 31 scored comparisons are marked, both on `fp32_chemistry`, because the species clamp acted. All K1 and K2 rows scored so far on C5 pass.
 
 ## 9. C1 output of `score.py`, verbatim
 
