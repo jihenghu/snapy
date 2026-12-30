@@ -621,7 +621,7 @@ snapy_add_python_test(test_vic_net_flux_sphere_runs SCRIPT test_vic_net_flux_sph
   ARGS test_conservation test_rest_stays test_schemes_1_and_9_run)
 # the same with condensates: against five rows, then the runs
 snapy_add_python_test(test_vic_net_flux_sphere_clouds TIMEOUT 900 LABELS "python;hydro;implicit;cubed-sphere"
-  ARGS test_clouds_match_five_rows test_second_solve_keeps_the_source
+  ARGS test_helpers_start_in_balance test_clouds_match_five_rows test_second_solve_keeps_the_source
        test_empty_clouds_change_nothing test_refusals_hold_with_clouds)
 snapy_add_python_test(test_vic_net_flux_sphere_clouds_runs SCRIPT test_vic_net_flux_sphere_clouds.py TIMEOUT 900
   LABELS "python;hydro;implicit;cubed-sphere"

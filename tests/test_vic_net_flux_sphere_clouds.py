@@ -17,7 +17,9 @@ import torch
 import yaml
 from test_vic_net_flux import DECK, build, message
 from test_vic_net_flux_clouds import ATOM, JUPITER, WATER
-from test_vic_net_flux_solve import RK3, T0
+from test_vic_net_flux_clouds import clouds_at as flat_clouds_at
+from test_vic_net_flux_clouds import cloudy as flat_cloudy
+from test_vic_net_flux_solve import RK3, T0, Pair, balanced, contact
 from test_vic_net_flux_sphere import FILTER, Sphere, atmosphere, run, some_columns, sphere_deck
 
 SETS = {"water": WATER, "jupiter": JUPITER}
@@ -60,6 +62,7 @@ def clouds_at(s, amount=0.05, lower=0.6, upper=0.05, T=T0, wind=0.0, spin=0.0, s
     Rm = np.tensordot(s.R, y, 1)
     w[4] = 1.0e5 * np.exp(np.cumsum(s.g * s.h / (Rm * T), -1))
     w[0] = w[4] / (Rm * T)
+    w = balanced(w, s.h, s.g)
     w[2:4] = east * (spin + shear * np.arange(n) / (n - 1))
     w[1] = wind
     w[1:4] += noise * rng.standard_normal(w[1:4].shape)
@@ -69,6 +72,26 @@ def clouds_at(s, amount=0.05, lower=0.6, upper=0.05, T=T0, wind=0.0, spin=0.0, s
 
 def stats(s):
     return s.buffer(s.mesh, "hydro.icorr.net_flux_stats")
+
+
+def test_helpers_start_in_balance():
+    """No net force in the columns the four helpers build with gravity on: the
+    explicit step's vertical momentum gain as a share of the cell's weight. An
+    analytic pressure profile leaves about 30 percent at the contact."""
+    flat, clouds = Pair("donor"), flat_cloudy(JUPITER)
+    ball, cloud_ball = Sphere(twin=True), cloudy(JUPITER, twin=True)
+    starts = {
+        "contact": (flat, contact(flat)),
+        "clouds_at": (clouds, flat_clouds_at(clouds)),
+        "atmosphere": (ball, atmosphere(ball)),
+        "clouds_at, sphere": (cloud_ball, clouds_at(cloud_ball, cover="even")),
+    }
+    worst = {}
+    for name, (s, u) in starts.items():
+        gain = s.explicit(s.load(s.mesh, u) if isinstance(s, Sphere) else u, 1.0)[0][1]
+        worst[name] = (abs(gain) / (-s.g * u[s.gas].sum(0))).max()
+    print("net force over weight: " + ", ".join(f"{name} {x:.1e}" for name, x in worst.items()))
+    assert max(worst.values()) < 1e-8, worst
 
 
 def test_clouds_match_five_rows():

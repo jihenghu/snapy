@@ -21,7 +21,7 @@ import numpy as np
 import snapy
 import torch
 from test_vic_net_flux import build, deck, message
-from test_vic_net_flux_solve import CVR, MU, RK3, RU, T0
+from test_vic_net_flux_solve import CVR, MU, RK3, RU, T0, balanced
 
 G = 3  # ghost cells
 R, CV = RU / MU, CVR * RU / MU
@@ -365,6 +365,7 @@ def atmosphere(s, wind=0.0, spin=0.0, shear=0.0, noise=0.0, seed=1, lower=0.8, u
     Rm = np.tensordot(R, y, 1)
     w[4] = 1.0e5 * np.exp(np.cumsum(s.g * s.h / (Rm * T0), -1))
     w[0] = w[4] / (Rm * T0)
+    w = balanced(w, s.h, s.g)
     rng = np.random.default_rng(seed)
     east = s.stack(s.buffer(s.mesh, "coord.aam_k_c"), radial=False)[1:]
     w[2:4] = east * (spin + shear * np.arange(n) / (n - 1))
