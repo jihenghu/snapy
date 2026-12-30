@@ -285,17 +285,21 @@ This section adds to section 2, lines 57-78. The formula lines there are unchang
 |---|---|
 | `counterflow_uniform` | initial total mass times the smallest initial sound speed |
 | `straka_key`, `straka_single_key` | initial total mass times the smallest initial sound speed; the result on the normal scale is reported beside it, as a diagnosis only |
-| `jupiter_crm_dry_small` | the normal scale of R line 43, with the absolute gravity impulse. **Open:** Sihe's 1798620410.475999 asks for both scales, OPEN if they split |
+| `jupiter_crm_dry_small` | the normal scale of R line 43, with the absolute gravity impulse, decides; the result on the sound-speed scale is printed beside it, for information only |
 
-- **C5 decks, filter:** All 24 key-on C5 comparisons ran with the filter off (`run_c5.py` at `04253071dc96c288b1d8708df6e1c89e68d34127`, lines 505-506, refuses a design A key run with the filter on), so K1 has no filter wall impulse to add. Whether the key-on C5 results change with the filter on was not tested.
-- **C5 decks with one gas, constants:** the script reads `gas_inv_mu`, `gas_cv0` and `gas_u0` from each run file. It stops if `gas_inv_mu` or `gas_cv0` differs from this table by more than 1e-8 relative, or if `gas_u0` is not 0.
+- **C5 decks, filter:** All 24 key-on C5 comparisons ran with the filter off (`run_c5.py` at `04253071dc96c288b1d8708df6e1c89e68d34127`, lines 505-506, refuses a design A key run with the filter on), so K1 has no filter wall impulse to add. Whether the key-on C5 results change with the filter on was not tested. Xinyue confirmed from the run files that the filter was off in all 24.
+- **C5 decks, gas constants, agreed** (Sihe 1798621344.427789, Xinyue 1798621388.234949, and me): before K1 is computed, `gas_inv_mu`, `gas_cv0` and `gas_u0` of every scored C5 run file must equal this table exactly, not within a tolerance; if one differs, the script stops. The run files do not hold the deck name, so the script takes it from each run's meta file. Xinyue found all 24 scored key-on runs (30 files) equal byte for byte.
 
-| Deck | `gas_inv_mu`, mol/kg | `gas_cv0`, J/(kg K) | `gas_u0`, J/kg |
+| Deck, gas | `gas_inv_mu`, mol/kg | `gas_cv0`, J/(kg K) | `gas_u0`, J/kg |
 |---|---|---|---|
 | `straka_key` | 34.48275862068965 | 716.7640188063137 | 0 |
 | `straka_single_key` | 34.48275862068965 | 716.7640188063137 | 0 |
 | `jupiter_crm_dry_small` | 473.39736411400867 | 9840.111718645509 | 0 |
+| `counterflow_uniform`, H2 | 496.031746031746 | 10310.593524495585 | 0 |
+| `counterflow_uniform`, He | 249.83748071879236 | 3115.89659107497 | 0 |
+| `counterflow_uniform`, H2O | 55.50929780738274 | 1384.589944738258 | 0 |
 
+  - The arrays of `counterflow_uniform` hold its gases in the order H2, He, H2O.
   - `gas_inv_mu` is 1/mu, with mu the molar mass; R_s = 8.31446261815324 J/(mol K) times `gas_inv_mu`. `gas_cv0` is c_s, per mass. `gas_u0` is e0_s, per mass.
-  - Formula: mu = 0.001 sum(count x atomic mass in g/mol), `gas_cv0` = (c_v/R) x 8.31446261815324 / mu. c_v/R is 2.5 in all three decks; the composition is N 2.070393374741201 (straka) and H 1.5, He 0.15 (Jupiter).
-  - Sources: kintera 2.7.8 (`da49cf575683f6ef59931ef47bb090eb994c9f33`), `src/thermo/thermo_y.cpp:43-44`, 57 and 60, `src/constants.h:6`, and `src/species.cpp:178-181` (`u0_R` is 0 if the deck does not set it); atomic masses H 1.008, He 4.002602 and N 14.007 in pyharp 2.9.0 (`b44a70adef9dd4d977679e7f879e48887d5d0e59`), `src/element.cpp:54`, 55 and 60; decks `straka_key.yaml:7`, `straka_single_key.yaml:7` and `jupiter_crm_dry_small.yaml:5` in `notes/454_phase1_c5/decks` at XinyueWang05/snapy `187566f5953b934e8e89a3cb468f86158ab63be0`.
+  - Formula: mu = 0.001 sum(count x atomic mass in g/mol), `gas_cv0` = (c_v/R) x 8.31446261815324 / mu. c_v/R is 2.5 in the three one-gas decks, and 2.5, 1.5 and 3 for H2, He and H2O. The composition is N 2.070393374741201 (straka) and H 1.5, He 0.15 (Jupiter).
+  - Sources: kintera 2.7.8 (`da49cf575683f6ef59931ef47bb090eb994c9f33`), `src/thermo/thermo_y.cpp:43-44`, 57 and 60, `src/constants.h:6`, and `src/species.cpp:178-181` (`u0_R` is 0 if the deck does not set it); atomic masses H 1.008, He 4.002602, N 14.007 and O 15.999 in pyharp 2.9.0 (`b44a70adef9dd4d977679e7f879e48887d5d0e59`), `src/element.cpp:54`, 55, 60 and 61; decks `straka_key.yaml:7`, `straka_single_key.yaml:7`, `jupiter_crm_dry_small.yaml:5` and `counterflow_uniform.yaml:6-8` in `notes/454_phase1_c5/decks` at XinyueWang05/snapy `187566f5953b934e8e89a3cb468f86158ab63be0`.
