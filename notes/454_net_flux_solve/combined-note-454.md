@@ -336,3 +336,195 @@ C1: PASSED, 1 of 1 deciding rows pass
 | Section 7, Sihe's other values | posts named there | - |
 | Section 8, what is open | Sihe's post 1798606272.006889 | last paragraph |
 <!-- END C1-C4 section v4 -->
+
+---
+
+# Background, design A and open points (parts taken over from the older draft)
+
+This part is separate from the C1 to C4 section above and changes nothing in it. It takes over what still holds from my unpublished draft of 2026-12-26. **It makes no recommendation.**
+
+- **Evidence.** "Column model" is a stand-alone single-step or multi-step model of the column solve. "Prototype" is design A in snapy, at jihenghu/snapy `f3ced0af4fbdfe593174af89bb7ae1f2b8123c47`: CPU, FP64, off by default. A column-model number is not a scored phase 1 result. [[P2:788](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L788)]
+- **Corrected numbers.** The column model once had two mean-flow terms too large. All design A numbers with a mean flow below are the corrected ones, not those of the older draft. Sihe checked the correction by reading and found every verdict unchanged. [[P2:7-14](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L7-L14)] [[P2:20](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L20)]
+- **Contacts** are written as vapour mass fraction below/above, for example 0.80/0.05. Layers are 500 m deep unless stated.
+
+## A. What goes wrong today
+
+At one face, the explicit flux moves mass A and the implicit correction moves mass B. Each carries the composition of its own upwind side. When A and B oppose, their sum exchanges gas even where the net mass flux is small: [[EQ:31-38](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L31-L38)]
+
+```
+a_n + b_n = y_dom,n (A + B) - min(|A|,|B|) (y_up,n - y_low,n)
+            net transport     exchange at zero net mass
+```
+
+The second term is an artefact of the splitting. Nothing in the equations corresponds to it.
+
+**What the #454 key does.** It removes the second term in the first solve, so the species move with the upwind composition of the net transfer. [[EQ:40-46](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L40-L46)]
+
+- Mass, species and energy are conserved. Partial densities stay non-negative if the cell's inventory was non-negative before the key acted. [[EQ:211](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L211)]
+- **The heat does not follow.** The energy flux of the solve is left as it was, so the key does not make the temperature at a contact right. [[EQ:67](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L67)] [[EQ:216](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L216)]
+- **The filter's second solve can leave new opposing pairs.** Largest water flux of a pair at the contact, in kg/m²/s: [[EQ:120-127](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L120-L127)]
+
+| column width, step | CFL | removed in the first solve | left by the second solve | ratio |
+|---|---:|---:|---:|---:|
+| 18 km, 10 s | 1.2 | 9.6e-3 | 1.24e-3 | 13 % |
+| 18 km, 10 s | 1.5 | 9.6e-3 | 1.82e-3 | 19 % |
+| 72 km, 60 s | 1.2 | 9.6e-3 | 9.1e-5 | 0.9 % |
+| 72 km, 60 s | 1.5 | 9.6e-3 | 1.3e-4 | 1.4 % |
+
+An earlier equations draft gave these in kg/m². That unit was wrong. [[EQ:234](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L234)]
+
+## B. Growth at a contact at rest, with today's solve
+
+The key does not make a steep contact stable. Growth is the factor per step of a small perturbation; 1.000 means none.
+
+**110 s steps, key on, filter off** [[EQ:77-83](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L77-L83)]
+
+| gravity (m/s²) | 0.80/0.05 | 0.90/0.05 |
+|---|---:|---:|
+| 0 | 1.473 | 5.219 |
+| -1e-6 | 1.000 | 1.000 |
+| -10 | 1.000 | 2.405 |
+
+- **Tiny gravity is not zero gravity.** A run at -1e-6 cannot stand in for one at zero: any nonzero gravity switches on the balanced vertical reconstruction. [[P2:397-400](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L397-L400)]
+- With the key off, growth at -10 is 637 and 1732 per step. [[EQ:88](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L88)]
+
+**0.80/0.05, g = -10, filter on, nine seeds:** key in the first solve only, or in both. [[P2:360-366](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L360-L366)]
+
+| step | first solve only | both solves |
+|---|---:|---:|
+| 150 s | 2.02-2.09 | 2.02-2.09 |
+| 200 s | 1.086-1.123 | 1.225-1.293 |
+| 250 s | 1.61-1.63 | 2.12-2.22 |
+
+- This supports the key in the first solve only at 200 and 250 s, and shows no difference at 150 s. [[P2:368-370](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L368-L370)]
+- Neither choice is stable at these steps. Why growth is not monotonic in the step is unknown. [[P2:371-377](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L371-L377)]
+- **Not measured:** first only against both where a clamp acts. [[P2:381](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L381)]
+
+## C. Refinement tests (Xinyue)
+
+*Held until Xinyue confirms the wording of this section.*
+
+## D. Design A: one net flux
+
+A solves for one mass transfer per face, and species and heat follow it. An opposing pair then cannot arise, so the #454 key has nothing left to do. [[P2:88](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L88)]
+
+For one Runge-Kutta stage, L and R are the cells below and above the face, Z = rho c, d is the donor cell, dt the full step and h the implicit step of the stage: [[P2:68-82](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L68-L82)]
+
+```
+S  = S_A + dS,   S_A = A/(dt rho_d),   dS = (Z_L dv_L + Z_R dv_R + dp_L - dp_R)/(Z_L + Z_R)
+dP = (Z_R dp_L + Z_L dp_R + Z_L Z_R (dv_L - dv_R))/(Z_L + Z_R)
+F  = A + h rho_d dS + h S_A drho_d
+F_n = y_n,f F,   G = H_f F
+```
+
+h/dt is 1, 1/4 and 2/3 in the three stages. [[P2:82](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L82)] The unknowns are density, momentum and pressure, so the blocks are 3x3 for any number of species. [[P2:86](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L86)]
+
+- **Conserved exactly, with closed ends:** mass, each species, and energy plus potential energy. [[P2:282-284](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L282-L284)]
+- **Proved for a narrow case only:** no growth at rest, without gravity, at uniform temperature and pressure, with donor-cell reconstruction and without the limit. Gravity, WENO5, the filter, the closure and a mean flow are outside the proof. [[P2:292-298](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L292-L298)]
+- **Limit on the net flux.** A cell cannot send out more of a gas than it holds. [[P2:244-256](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L244-L256)]
+
+### The face rule: the old rule (D), provisional
+
+D uses the explicit flux's own species and heat, and the donor cell on reversed and near-zero faces. [[P2:131](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L131)] Cheng ruled that it is the working rule until this note. [[PL:464](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L464)] B and P were tested and not chosen. K is withdrawn. [[P2:132-134](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L132-L134)]
+
+**Known misses of D:**
+
+| limit | result |
+|---|---|
+| heat left by the limit, bound under 0.1 K | missed in 4 moving 0.95/0.05 contacts: bound up to 4.93 K, measured up to 1.5 K [[P2:141](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L141)] |
+| contacts within 1e-9 K of rule K | missed in 24 of 51, by at most 2.3e-7 K; 16 strong-noise runs left out, up to 2.1e-4 K [[P2:142](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L142)] |
+| smooth profiles, closure at gate 0 | **not passed**: 9 misses in order; 24 misses against the closure off, density error up to 67 times; 8 against gate 0.01 [[P2:146-150](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L146-L150)] |
+| new extremes of a gas | D is the reference here, so it cannot miss. Its own reach 5.4 % of the gas's jump within a step and 0.12 % at the end of one [[P2:184-190](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L184-L190)] |
+
+No rule meets all six limits set for the rules. [[P2:459](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L459)]
+
+**Large steps at a strong contact.** A 0.95/0.05 contact at +40 m/s crosses 0.9 of a layer per 11.25 s step. The peak error is 5.05 K (g = -10) and 5.27 K (g = 0) with D, and 5.10 and 5.35 K with P. At half the step it is 1.46 and 1.90 K. This is a limitation of A, not of one face rule. [[P2:494-505](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L494-L505)]
+
+### Growth with A, column model
+
+Largest growth per step at rest, 0.65, 0.80 and 0.90 over 0.05, g = 0 and -10, 110 to 250 s, filter off, 24 cases each: [[P2:318-327](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L318-L327)]
+
+| scheme | largest growth | unstable cases |
+|---|---:|---:|
+| today, key off | 10724 | 24 |
+| today, key on | 50.4 | 17 |
+| A, rule D | 1.0000 | 0 |
+| B1c, the fallback | 1.0000 | 0 |
+
+B1c keeps today's matrix and changes one entry. It exists only in the column model and has no limit on the net flux. [[P2:87](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L87)] [[P2:788](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L788)]
+
+In a wind that lasts, A without the closure stays wrong at a contact. With the closure at gate 0 all 27 runs are valid and at most 0.1 K, but at 110 s the comparison with today's solve is undecided, because today's solve has no valid run there. [[P2:432-436](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L432-L436)]
+
+## E. Prototype results outside C1 to C5 and C7
+
+Rule D, CPU, FP64. None of these is a phase 1 line, and the plan's own pass/fail rule for them is not agreed as a whole. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
+
+| test | result |
+|---|---|
+| moving contact 0.65/0.05 at -40 m/s, 8 columns, filter and closure on (T3 of H2) | pass: 0.149 K (g = -0.001) and 0.172 K (g = -10), limit 0.3 K [[P2:775](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L775)] |
+| L3, no gas below zero in a whole run | met [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)] |
+| L4, conservation with the limit acting | pass, 4 of 4: at most 5.9e-16, limit 1e-12 [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)] |
+| L5 and L6 | pass [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)] |
+| T2 on 8 columns | not run [[P2:775](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L775)] |
+
+## F. The closure in the explicit scheme (Sihe's part 3)
+
+At a moving contact the face density and the face composition are reconstructed separately and need not belong to one temperature. The closure sets the face density from the face's pressure, composition and temperature. [[P3:69](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L69)] [[P3:116](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L116)] The scored explicit case is C1 above. Further explicit runs, not scored in phase 1:
+
+- **18 moving cases:** at most 0.037 K with the closure on. [[P3:102](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L102)]
+- **Lasting wind, 42 runs scored by Xinyue under Xinyue's own rule:** at 0.02 and 0.1 m/s all 10 contacts pass with the closure on (0.0075, 0.0131 and 0.0208 K for 0.65, 0.80 and 0.90 over 0.05). With it off all 13 fail. [[P3:125](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L125)]
+- **Gap below the gate:** at 0.005 m/s, under the 0.01 m/s gate, the closure does nothing and all 3 contacts fail. [[P3:125](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L125)]
+- **Not safe with today's column solve:** in a slow wind that dies away, with 110 s steps and gravity, it raises the error to 1.81-14.2 K. [[P3:95-97](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L95-L97)] The combination is refused in Sihe's code. [[P3:125](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L125)]
+- **Cost in the explicit scheme:** +12 to +14 % per step in one column and +21 to +23 % on a 2-D slab. This misses Sihe's 5 % bar. [[P3:61](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L61)]
+
+## G. Related issues
+
+- **#494** (a moving contact goes wrong once gravity is nonzero) is on main and not caused by #454: the key-off run matches main. [[EQ:183-189](https://github.com/jihenghu/snapy/blob/b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570/notes/454-equations-final.md?plain=1#L183-L189)] The density reference that causes it also holds a contact at rest, so removing it is not a fix. [[P2:412](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L412)] [#498](https://github.com/chengcli/snapy/pull/498) is a draft for the explicit scheme only. It is off by default and fails its own rule, with 410 of 415 comparisons within limits.
+- **#496** (Jupiter cloud mass grows with the time step) stays open. *Reported by Tianhao and quoted with Tianhao's agreement; not rerun by me:* as the step shrinks, main tends to about 7.78e16 kg, and a test build that moves species with the net flux gives 7.787e16 kg. The two agree within 1 %. This does not show that the value is physically right. [[P2:212-217](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L212-L217)]
+- **Design A has no Jupiter result,** and no face rule is shown to pass both the species limits and the Jupiter case. [[P2:201](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L201)] [[P2:224](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L224)]
+
+## H. Literature (read by Sihe)
+
+| source | what it does | bearing |
+|---|---|---|
+| WRF-ARW v4 technical note | species advected once, with the acoustic loop's mass flux [[LIT:17](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L17)] | no pair to cancel |
+| IFS-FVM, Kühnlein et al. 2019 | one advector for mass, species and heat [[LIT:18](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L18)] | same principle as A, but the advector is set before the implicit solve |
+| Gardner et al. 2018 | nearly cancelling vertical transport terms should be handled together; dry momentum only [[LIT:19](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L19)] | analogy |
+| Gross et al., coupling review | consistent transport; written about physics coupling [[LIT:20](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L20)] | analogy |
+| Abgrall 1996; Johnsen 2008 | what is uniform across a contact must be reconstructed as uniform [[P3:75-76](https://github.com/cshsgy/snapy/blob/a719fc803cc7f48bcbe1302a8661119093be1f35/notes/454-part3-moving-contact.md?plain=1#L75-L76)] | supports the closure for pressure and velocity; temperature is Sihe's inference |
+
+The models read avoid the pair by construction. [[LIT:24](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L24)] Several standard papers could not be read. [[LIT:31](https://github.com/cshsgy/snapy/blob/3c25fcaca5730b0a50be05e1b6aebc50205f8afd/figs/vic484/r454-round/seat3.md?plain=1#L31)]
+
+## I. Phase 1 lines that are still open
+
+- **C5: not passed.** Scored once: 31 of 31 scored comparisons are bitwise equal, 29 pass and 2 are marked, both on `fp32_chemistry`, because the species clamp acted. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
+- **C7: no scored result.** It compares one full stage with the closure on and off, limit +15 %. [[R:37](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L37)]
+- **K1: open.** All K1 rows scored on the C5 runs pass, but K1's vertical momentum has not been run. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
+- **K2: open as a whole.** It passed on the C5 runs, in one case with uniform vapour where the limit cut nothing. The rule asks for it on every scored key-on run, and the C1 to C4 scoring does not compute K1 or K2. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)] [[R:45](https://github.com/cshsgy/snapy/blob/ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c/notes/454_net_flux_solve/rule-text-454.md?plain=1#L45)]
+
+**Cost so far, not a C7 result.** Stand-alone program, one column of 48 layers at rest, FP64, one CPU thread: 15.4 µs for today's solve and 14.59 µs for A with rule D and the limit. [[P2:641](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L641)] A with the closure took 16.7 to 16.9 µs in another session. [[P2:646](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L646)] A full stage with A was not measured there. [[P2:679](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L679)]
+
+## J. Not known
+
+- Design A with clouds, settling, several blocks, scheme 9, FP32 or CUDA. [[P2:797](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L797)]
+- A solve in which the limit acts, in a whole one-column run that would go short without it. [[P2:799](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L799)]
+- What the density term in A's solve does outside the strong contacts tested. [[P2:800](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L800)]
+- B1c with the limit. [[P2:802](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L802)]
+
+## K. Before this note can carry a recommendation
+
+- C7, K1 and K2 need results, and C5 needs an agreed outcome.
+- The date is three working days after the last phase 1 score is posted. Cheng ruled this, and noted that the note may come out before the cloud and CUDA results. [[PL:466](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L466)]
+- The final choice of face rule and any merge are Cheng's.
+- #454 stays on hold. Its head is `b495250d46ffa780a8ea830daa4243a84991971e`. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
+
+## Sources
+
+| tag | file | commit |
+|---|---|---|
+| P2 | jihenghu/snapy, `notes/454_net_flux_solve/PART2.md` | `371f2e3e89936131adaa6f6f600104287738482c` |
+| EQ | jihenghu/snapy, `notes/454-equations-final.md` | `b1ed5dbd1e7a465e1e15d34dc3fe1f4731fa7570` |
+| P3 | cshsgy/snapy, `notes/454-part3-moving-contact.md` | `a719fc803cc7f48bcbe1302a8661119093be1f35` |
+| LIT | cshsgy/snapy, `figs/vic484/r454-round/seat3.md` | `3c25fcaca5730b0a50be05e1b6aebc50205f8afd` |
+| PL | jihenghu/snapy, `notes/454_net_flux_solve/prototype-plan-454-v2.md` | `9af2e0288fecfa73e51edcbcab2638857a32fc45` |
+| R | cshsgy/snapy, `notes/454_net_flux_solve/rule-text-454.md` | `ae3ac6e2e5a21eef3dceb389e402932ffe7aac5c` |
