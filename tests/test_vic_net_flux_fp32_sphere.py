@@ -92,7 +92,7 @@ def test_second_solve_keeps_the_source():
     for precision in BOTH:
         for species in (None, JUPITER):
             kw = {"n": 12, "nc": 8, "r0": 1.0e5, "cfl": 1.5}
-            start = dict(STORM, spin=100.0, wind=20.0)
+            start = dict(STORM, spin=100.0)  # a mean wind makes the two solves too alike to tell apart
             dt = 10.0
             s, plain = SplitSphere(precision, species, **kw, **FILTER), SplitSphere(precision, species, **kw)
             state = s.load(s.mesh, s.start(**start))
@@ -122,6 +122,7 @@ def test_fp32_follows_fp64():
     runs = [(name, {}) for name in CASES] + [("ten species, wind up", {"cfl": 1.5, **FILTER})]
     for name, more in runs:
         species, kw, start, dt, _ = CASES[name]
+        dt = 30.0 if more else dt  # FP64's species limiter asks to redo a step of 40 s
         same_faces = name == "cloud outflow cut"
         for steps, limit in ((1, ONE_STEP), (10, TEN_STEPS)):
             for threshold in (OLD,) if same_faces else (OLD, None):

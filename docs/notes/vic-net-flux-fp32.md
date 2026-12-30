@@ -30,7 +30,7 @@ Open to objection by Cheng and Xi. Each is in one place.
 |---|---|
 | The closure takes FP64 totals and is today's closure | `HydroImpl::_close_perturbation_faces` |
 | The solve is FP64: `implicit-precision: auto` means `float64` | `MeshBlockImpl::_reset_policy` |
-| The closure's threshold is still 1e-14; no FP32 value is settled | `ReconstructOptions::test_only_closure_threshold`, no deck key |
+| The closure's threshold is 1e-14 in FP64 and, provisionally, 1e-6 in FP32 | `ReconstructImpl::closure_threshold`, no deck key |
 | Rule D's almost-no-flux limit is still 1e-10 | `vic_net_flux_impl.h`, not touched |
 
 ## Pass limits, set before the runs
@@ -65,29 +65,33 @@ The saturation adjustment test was added after the first results, with the same 
 
 ## Against the limits
 
+Numbers of code `eaa7ffe78a82530fb926b59a71244980e54cd725` with the balanced contact start.
+
 | Check | P64 | P32 |
 |---|---|---|
-| Each stage against the independent solve, Cartesian, 7 cases | 9.3e-15 | 5.2e-7 |
-| The same, six panels, 4 cases | 1.9e-14 | 7.4e-7 |
-| Rest, 40 steps, Cartesian: temperature, wind | 3.1e-7 K, 2.0e-6 m/s | 3.0e-7 K, 2.0e-6 m/s |
-| Rest, 40 steps, six panels | 4.1e-7 K, 2.5e-6 m/s | 4.1e-7 K, 2.4e-6 m/s |
-| Drift of any species, 20 steps, outflow cut, Cartesian | 4.1e-16 | 3.4e-8 |
-| Drift of E + P, the same | round-off | 3.2e-9 |
-| Drift of any species and of E + P, six panels | 3.1e-16 | 4.8e-9, 9.9e-10 |
+| Each stage against the independent solve, Cartesian, 7 cases | 4.4e-15 | 4.5e-7 |
+| The same, six panels, 4 cases | 9.1e-15 | 6.2e-7 |
+| Rest, 40 steps, Cartesian: temperature, wind | 3.1e-7 K, 2.0e-6 m/s | 3.1e-7 K, 1.9e-6 m/s |
+| Rest, 40 steps, six panels | 4.1e-7 K, 2.5e-6 m/s | 4.1e-7 K, 2.5e-6 m/s |
+| Drift of any species, 20 steps, outflow cut, Cartesian | 2.8e-16 | 3.0e-8 |
+| Drift of E + P, the same | round-off | 1.5e-9 |
+| Drift of any species and of E + P, six panels | 2.1e-16 | 8.0e-9, 1.1e-9 |
 | Lowest species share | 0 | -2.6e-9 |
-| Second solve at cfl 1.5: metric source kept to | 4.2e-12 of S | 4.6e-4 of S |
-| The same without S; with the first solve's S | 1.0; 0.21 or more | 1.0; 0.21 or more |
-| Saturation adjustment, six panels, filter at cfl 1.5, 10 steps: drift of water, H2, He and E + P | 3.9e-16 | 1.6e-10 |
-| Cloud mass made there, P32 against P64 | | 9.8e-7 of it |
+| Second solve at cfl 1.5: metric source kept to | 3.7e-12 of S | 7.0e-4 of S |
+| The same without S; with the first solve's S | 1.0; 0.30 or more | 1.0; 0.30 or more |
+| Saturation adjustment, six panels, filter at cfl 1.5, 10 steps: drift of water, H2, He and E + P | 2.6e-16 | 3.6e-11 |
+| Cloud mass made there, P32 against P64 | | 9.1e-7 of it |
 | Schemes 1 and 9 | | bitwise equal |
 | Decks against `293c76c7` | 88 of 88 bitwise equal | 53 of 53 bitwise equal, key off |
+
+The two paragraphs below were written for `bd4b1bc0`, with the start of that time and the threshold 1e-14 as the FP32 default.
 
 **P32 against P64 missed its limits (1e-5 after one step, 1e-4 after 10) in some cases.** At the default threshold 1e-14 the gap reaches 2.4e-5 with strong noise and 3.5e-3 (1.8 K) in the sphere case with cut outflow. Two causes, both outside the solve:
 
 1. *Which faces the closure acts on.* See the next section.
-2. *The explicit FP32 stage.* With the key off, the first stage of plain snapy already differs from FP64 by 8.6e-5 (Cartesian, cloud outflow cut), 1.1e-4 (ten species, filter) and 2.7e-4 (sphere, ten species). With the key on: 1.1e-4, 1.6e-5 and 4.5e-6. The mechanism inside the explicit stage was not traced.
+2. *The explicit FP32 stage.* With the key off, the first stage of plain snapy already differs from FP64 by 8.6e-5 (Cartesian, cloud outflow cut), 1.1e-4 (ten species, filter) and 2.7e-4 (sphere, ten species). With the key on: 1.1e-4, 1.6e-5 and 4.5e-6. The mechanism is now known: the species limiter's margin, see "Why the explicit FP32 stage leaves FP64".
 
-With threshold 1e-6 every Cartesian case without cut outflow or filter meets both limits, at 2.6e-6 or less. The cut outflow and the filter cases reach at most 3.0e-4 on the Cartesian grid. On the sphere the cases other than the cut outflow reach 1.1e-5 to 7.9e-4. The tests hold these to 2e-3, a bound set after the runs.
+With threshold 1e-6 every Cartesian case without cut outflow or filter meets both limits, at 2.6e-6 or less. The cut outflow and the filter cases reach at most 3.0e-4 on the Cartesian grid. On the sphere the cases other than the cut outflow reach 1.1e-5 to 7.9e-4. The tests hold these to 2e-3, a bound set after the runs. See "The 2e-3 limit".
 
 ## The closure's threshold in FP32
 
@@ -111,7 +115,7 @@ The contact's own error is the same in P32 and P64 at every threshold: 0.49 K (s
 
 **The switch itself is worth up to 1.8 K in one step.** On a noisy state the closure changes the density of a face even where the mixture is uniform. In the last column FP64 leaves uniform faces alone but acts in the contact's thin numerical tail, where shares vary by 1e-14 to 1e-6. No FP32 threshold selects the same faces. When the FP64 start is rounded to FP32, both precisions act everywhere and the gap falls from 1.8 K to 0.015 K (1.1e-4 of the scale), and is 9.3e-5 after 10 steps. FP64 itself moves by 1.8 K from that rounding; with the key and the closure off it moves by 6e-8 of the scale.
 
-**Proposal: 1e-6 in FP32.** It is 17 times the largest round-off seen and below the 1e-3 where a weak contact begins to be missed. 1e-7 is closer to FP64 in the sphere case, but only twice the round-off. The default is unchanged, 1e-14, until Cheng and Xi decide. A second question for them: with 1e-6 in FP64 too, both precisions would act on nearly the same faces. That was not run, because FP64 keeps 1e-14.
+**Proposal: 1e-6 in FP32.** It is 17 times the largest round-off seen and below the 1e-3 where a weak contact begins to be missed. 1e-7 is closer to FP64 in the sphere case, but only twice the round-off. This is now the FP32 default, provisionally, until Cheng and Xi decide. The table above was made at `bd4b1bc0`, before the balanced contact start. For the jump at each threshold and for other forms see "Results for the four conditions".
 
 ## Rule D's almost-no-flux limit
 
@@ -151,7 +155,7 @@ This work does not need the form of chengcli/snapy#498 (density over reference p
 
 ## Tests, and whether they can fail
 
-`tests/test_vic_net_flux_fp32.py` (8 tests) and `tests/test_vic_net_flux_fp32_sphere.py` (7). All 15 fail on `293c76c7`: 14 because it refuses the combination, one because the threshold option does not exist there. Deliberate errors:
+`tests/test_vic_net_flux_fp32.py` (12 tests) and `tests/test_vic_net_flux_fp32_sphere.py` (7). The first 15 of them all fail on `293c76c7`: 14 because it refuses the combination, one because the threshold option does not exist there. Deliberate errors:
 
 | Error | Caught by |
 |---|---|
@@ -189,3 +193,137 @@ Conditions set by Xi on the FP32 choices above. **The criteria in this section w
 **How the jump is measured.** One step from one state, twice, with the closure's limits scaled by 1.1. That is the same as every mass-fraction variation growing by 10 %. The jump is the largest temperature difference. A sharp switch gives all of its effect at once.
 
 **What a trial form must do to be recommended over the sharp switch.** A smaller largest jump over the same states; rest within 1e-2 K; the moving contact's temperature error at most 5 % larger; drift of every total below 1e-6; and no larger FP32 against FP64 gap.
+
+# Results for the four conditions
+
+Run after the criteria above were committed (`de61959d22798322daeaca5a9700837ced0b963a`), on code `eaa7ffe78a82530fb926b59a71244980e54cd725`. CPU only. No Jupiter case and no contact case C1 to C7.
+
+| # | Result |
+|---|---|
+| 1 | **met** |
+| 2 | **met** for every gas, the energy and the tangential momentum, after a code change. The vertical momentum has no stored net transfer |
+| 3 | **met**: threshold by precision, FP64 bitwise unchanged, jumps reported. The form and value are still to be chosen |
+| 4 | **met**: the flips do not grow. 1e-10 stays, no larger limit is proposed |
+
+## 1. The reference, and a uniform column at rest
+
+The reference is subtracted from the FP64 totals (`src/mesh/meshblock.cpp:597`) before they are stored in FP32 (`:599`). `test_departures_are_rounded_after_the_subtraction` finds the stored departures bitwise equal to `float32(total - reference)`. Rounding first would change practically all of them. The closure forms its totals in FP64 and rounds the face density once (`src/hydro/hydro_forward.cpp:732`).
+
+The test holds the same rule over 100 steps in FP32 and FP64. 1000 steps of 250 s, FP32 only, one mixture; largest temperature change and wind of the last state:
+
+| Column | Noise | Closure off | On, 1e-6 | On every moving face |
+|---|---|---|---|---|
+| the reference's mixture | none | 5.7e-14 K, 4.5e-16 m/s | the same | the same |
+| the reference's mixture | 5e-5 m/s | 2.1e-9 K, 8.0e-12 m/s | 1.7e-9 K, 5.4e-12 m/s | 1.0e-9 K, 3.8e-12 m/s |
+| another mixture | none | 1.7e-7 K, 5.3e-8 m/s | 2.0e-7 K, 7.1e-8 m/s | 2.2e-7 K, 6.1e-8 m/s |
+| another mixture | 5e-5 m/s | 9.4e-7 K, 4.7e-8 m/s | 9.3e-7 K, 5.9e-8 m/s | 9.7e-7 K, 2.6e-8 m/s |
+
+With another mixture and no noise the closure's value is 3e-8 K above the one without it. That is inside the allowance of 1e-6 K written beforehand, and far below one FP32 unit of the temperature (3e-5 K). The criterion is therefore met by its allowance there, not by the factor 1.05.
+
+## 2. One FP32 value for each face
+
+Before this change the explicit flux was one FP32 number per face, but the solve's net transfer stayed FP64: both cells used the same number, and it was never rounded. Now an FP32 stage rounds each net transfer once (`src/implicit/vic_net_flux_impl.h:353-364`), and both cells take their change from that one array (`change`, `:367`). FP64 stages do not enter this branch.
+
+`test_one_fp32_transfer_per_face`: the inner transfers are FP32 numbers, and the change of each cell is the difference of its two faces' numbers to 2e-17 of the scale. Without the rounding the test fails. Drift over 20 steps with outflow cut: at most 9.6e-8 for a species and 1.5e-9 for E + P, against a limit of 1e-6.
+
+The vertical momentum is different: its implicit part is the solution of the linear system, not the difference of stored face transfers. Its explicit flux is one FP32 number per face.
+
+## 3. The switch
+
+Largest temperature jump in K in one step, by the 10 % rule above. "Column" is a storm (5 m/s noise, 100 m/s shear, 20 m/s down) with a contact of exactly that size. "Sphere" is the cut-outflow storm, whose contact tails contain every size; it scans a factor of 1.8 above each threshold.
+
+| Threshold | Column, FP64 | Column, FP32 | Sphere, FP64 | Sphere, FP32 |
+|---|---|---|---|---|
+| 1e-14 | 5.3e-3 | on already | 0 | on already |
+| 1e-13 | 5.3e-3 | on already | 0 | 4.1e-4 |
+| 1e-12 | 5.3e-3 | on already | 0.021 | on already |
+| 1e-11 | 5.3e-3 | on already | 0.097 | 4.0e-3 |
+| 1e-10 | 5.3e-3 | 7.0e-5 | 0.31 | 0.14 |
+| 1e-9 | 5.3e-3 | 9.0e-5 | 0.20 | 0.13 |
+| 1e-8 | 5.3e-3 | 1.4e-3 | 0.11 | 1.18 |
+| 1e-7 | 5.3e-3 | 5.3e-3 | 0.35 | 0.35 |
+| 1e-6 | 5.3e-3 | 5.3e-3 | 1.03 | 1.03 |
+| 1e-5 | 5.3e-3 | 5.3e-3 | 0.52 | 0.52 |
+| 1e-4 | 5.5e-3 | 5.5e-3 | 0.94 | 0.94 |
+| 1e-3 | 0.018 | 0.018 | 0.60 | 0.60 |
+| 1e-2 | 0.035 | 0.035 | 0.49 | 0.49 |
+
+"On already": round-off makes a uniform FP32 mixture vary by more than this, so nothing is left to switch. FP64 at another threshold than 1e-14 is a diagnostic run only. **No threshold makes the sharp switch small.** On the column the jump does not depend on the threshold below 1e-4, because the closure changes the density of a noisy face even where the mixture is uniform.
+
+Two other forms, behind `test_only_closure_ramp` (off, no deck key): a ramp whose weight rises with the logarithm of the variation from 0 at 1e-6 to 1 at an upper end, and a closure on every moving face.
+
+| | Sharp, 1e-6 | Ramp to 1e-4 | Ramp to 1e-3 | Ramp to 1e-2 | Always on |
+|---|---|---|---|---|---|
+| Largest jump, column | 3.5e-2 | 1.2e-4 | 1.9e-4 | 2.6e-4 | none |
+| Largest jump, sphere | 1.18 | 0.030 | 0.030 | 0.031 | none |
+| Rest with a contact, 200 steps, K | 4.9e-6 | 4.9e-6 | 4.9e-6 | 4.9e-6 | 4.9e-6 |
+| Moving contact's error, 0.8 to 0.05, K | 0.491 | 0.491 | 0.491 | 0.491 | 0.491 |
+| the same, 0.051 to 0.05 | 0.486 | 0.486 | 0.486 | 0.486 | 0.486 |
+| Largest species drift, 20 steps | 9.6e-8 | 6.5e-8 | 7.4e-8 | 1.0e-7 | 6.2e-8 |
+| Largest drift of E + P | 1.6e-9 | 2.8e-9 | 3.4e-9 | 3.4e-9 | 5.2e-9 |
+| P32 from FP64 as it is, Cartesian, 1 step, K | 5.7e-3 | 5.7e-3 | 5.7e-3 | 0.083 | 0.55 |
+| P32 from FP64 as it is, sphere, 1 step | 0.95 | 1.2 | 1.2 | 1.2 | 1.7 |
+| the same, 10 steps | 0.27 | 0.27 | 0.28 | 0.29 | 0.39 |
+| P32 from FP64 in the same form, sphere, 1 step | 0.22 | 0.016 | 0.016 | 0.016 | 0.017 |
+| the same, 10 steps | 0.078 | 0.063 | 0.022 | 0.033 | 0.10 |
+
+"Sharp, 1e-6" gives the largest jump over all thresholds in the first two rows; at 1e-6 itself it is 5.3e-3 and 1.03. The gaps are the largest over the cases of the two FP32 test files; at 1e-14 in FP32 they are 0.55, 1.7 and 0.39 K.
+
+**No form meets all five points written beforehand.** Every ramp makes the jump about 30 times smaller and passes rest, the moving contact and conservation, but its gap from FP64 *as FP64 is now* grows from 0.95 to 1.2 K in the sphere's storm. This gap is not FP32 round-off: with the same form in both precisions it is 0.016 K. It is there because FP64 switches at 1e-14.
+
+**Recommendation:** the ramp from 1e-6 to 1e-3 in FP32. Its lower end is 17 times the largest round-off of a mass fraction, and its upper end is where a missed contact begins to cost accuracy. It has the smallest 10-step gap in the same form. Always on has no jump, but it also acts where the mixture is uniform. There it changes the storm by up to 1.7 K, and whether that is more or less accurate was not tested. If the gap itself matters, FP64 would need the same ramp, which gives up the bitwise rule for FP64 runs with the key on. That is for Cheng and Xi. The code keeps the sharp switch at 1e-6.
+
+## 4. Donor flips at a resting contact
+
+The reference column with its contact (0.8 to 0.05), 48 layers, 5e-5 m/s noise, 2000 steps of 250 s, three stages a step. "Effect" is the temperature difference from the same stage solved again with the contact's donor held on its other side, taken in every 25th step.
+
+| Steps | Flips a step, 47 faces | At the contact | Limit crossed a step | One flip's effect, at most | Temperature moves, FP32 | FP64 |
+|---|---|---|---|---|---|---|
+| 1 to 500 | 138.1 | 2.97 | 4.2 | 9.3e-9 K | 4.9e-6 K | 4.9e-6 K |
+| 501 to 1000 | 139.0 | 3.00 | 3.4 | 6.8e-11 K | 1.9e-7 K | 1.9e-7 K |
+| 1001 to 1500 | 139.0 | 3.00 | 1.9 | 1.3e-10 K | 3.5e-7 K | 3.6e-7 K |
+| 1501 to 2000 | 139.0 | 3.00 | 2.9 | 2.4e-10 K | 6.7e-7 K | 6.7e-7 K |
+
+The counts and effects are the same in FP32 and FP64 to the digits shown. A face at rest changes its donor in nearly every stage, in both precisions, so there is no growth in the flips.
+
+**Something does grow, but not because of the limit.** With a contact the temperature change doubles about every 500 steps, from 1.4e-7 K to 2.4e-6 K over 3000 steps. With one mixture it does not. The numbers are the same to two digits in FP32 and FP64, and with rule D's limit at 1e-10, 1e-6 and 1e-4. Without the closure the change is larger (9e-4 K after 3000 steps). So a larger limit would not help and none is proposed. The cause of this slow growth was not found.
+
+## Why the explicit FP32 stage leaves FP64
+
+With the key off, the first stage of plain snapy (scheme 1) differs by up to 2.7e-4 of the scale. The cause is the margin of the species limiters. They leave 4096 units of round-off of a cell's species behind (`src/hydro/flux_positivity.cpp:69`, `src/implicit/vic_redistribute_impl.h:196`). In FP64 this is 9.1e-13 of the species; in FP32 it is **4.9e-4**. A trial library with the FP64 margin in both places:
+
+| First stage, key off | As it is | Limiter's margin of FP64 | Both margins of FP64 |
+|---|---|---|---|
+| Cloud outflow cut | 8.3e-5 | 3.6e-7 | 3.6e-7 |
+| Ten species | 1.0e-5 | 1.2e-7 | 1.2e-7 |
+| Ten species, filter | 1.1e-4 | 6.6e-5 | 2.8e-7 |
+| Gas, wind up | 3.4e-5 | 3.4e-5 | 1.3e-7 |
+| Sphere, ten species | 2.7e-4 | 8.9e-7 | 8.9e-7 |
+| Sphere, cloud outflow cut | 1.7e-4 | 8.2e-7 | 8.2e-7 |
+
+This is snapy's own choice, made to keep species from going below zero, and it is not changed here. A smaller margin in FP32 was not tested for safety.
+
+## The 2e-3 limit
+
+**The 2e-3 bound between FP32 and FP64 was set after the results were seen.** It can be justified independently only in part:
+
+- *Where a limiter cuts:* the margin allows 4.9e-4 of a cell's species in each stage, so 1.5e-3 in a step of three stages. 2e-3 after one step follows from that. For 10 steps it does not.
+- *Where neither a limiter cuts nor the closure switches:* round-off alone should decide, and the original 1e-5 and 1e-4 are the right limits. The trial above stays below 1e-6 for a stage.
+- *Where the closure switches on different faces:* no limit follows from precision. The gap there is set by the switch's jump.
+
+So 2e-3 is kept as a guard against regressions, not as evidence of accuracy.
+
+## The balanced contact start
+
+`0419093ade69047dbf7f1e0a8a0038d6b43d19de` is in, its patch unchanged, no pass limit changed. The two FP32 test files have no contact start of their own except two that are balanced already: the rest tests start from the reference column, and the moving contact from `balance_column`. Everything else takes the shared helpers.
+
+**In the perturbation form the shared start is better, but not balanced.** `balance_column` balances the total form, and the perturbation form balances another discrete column. The largest net force, as a share of a cell's weight, falls from 20 to 54 % to 4 to 17 % in the cases with a contact, and is 1.6e-9 with one dry gas. The moving contact starts from the same kind of column, so part of its 0.49 K may come from this. FP32 and FP64 start alike, so their difference is not affected.
+
+**The balanced start made two sphere cases fail, in FP64 and with the code before this work alike** (same digits). No limit was changed; one input of each case was:
+
+| Case | With the balanced start | Changed |
+|---|---|---|
+| The second solve's metric source: with the first solve's source the result must miss by more than 0.2 | misses by 0.185 | the mean vertical wind of 20 m/s is left out; now 0.30 or more |
+| Ten species with the filter at cfl 1.5 | FP64 asks for a redo of the first 40 s step because of the species limiter; FP32 accepts it | step 30 s, accepted in both |
+
+In the second case FP32 is more lenient by design: the repair that asks for a redo starts at 4096 units of FP64 round-off (9.1e-13 of the density), but at 64 units in FP32 (7.6e-6). How this matters for long FP32 runs was not studied.
