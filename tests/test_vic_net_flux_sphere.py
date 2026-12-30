@@ -46,8 +46,15 @@ class Sphere:
     """Six panels with the key on, and the explicit twin on request. Fields are
     [rows, panel, x3, x2, x1] without ghosts."""
 
-    def __init__(self, twin=False, **kw):
+    def __init__(self, twin=False, table=None, **kw):
+        # table: the molar mass, cv/R, u0/R and phase (1 gas, 0 condensate) of the
+        # deck's species, for decks other than H2, He, H2O
         cfg = sphere_deck(**kw)
+        self.R, self.CV, self.u0 = R, CV, 0 * R
+        if table is not None:
+            mu, cvr, off, gas = np.array(table).T
+            self.R, self.CV, self.u0 = RU / mu * gas, cvr * RU / mu, off * RU / mu
+        self.gas = [0] + list(range(5, 4 + len(self.R)))
         self.cfg, self.g = cfg, cfg["forcing"]["const-gravity"]["grav1"]
         self.n, self.nc = cfg["geometry"]["cells"]["nx1"], cfg["geometry"]["cells"]["nx2"]
         self.mesh = build(cfg)
@@ -103,23 +110,23 @@ class Sphere:
     def cons(self, w):
         y = np.concatenate((1 - w[5:].sum(0, keepdims=True), w[5:]))
         r = w[0] * y
-        T = w[4] / np.tensordot(R, r, 1)
+        T = w[4] / np.tensordot(self.R, r, 1)
         u = np.zeros_like(w)
         low = self.lower(w[2:4])
-        u[GAS], u[1], u[2:4] = r, w[0] * w[1], w[0] * low
-        u[4] = np.tensordot(CV, r, 1) * T + 0.5 * w[0] * (w[1] ** 2 + (w[2:4] * low).sum(0))
+        u[self.gas], u[1], u[2:4] = r, w[0] * w[1], w[0] * low
+        u[4] = np.tensordot(self.CV, r, 1) * T + np.tensordot(self.u0, r, 1) + 0.5 * w[0] * (w[1] ** 2 + (w[2:4] * low).sum(0))
         return u
 
     def prim(self, u):
         """gas densities, velocity (contravariant), its covariant part, T, p"""
-        r = u[GAS]
+        r = u[self.gas]
         rho = r.sum(0)
         low = u[2:4] / rho
         s2 = 1 - self.cos**2
         v = np.stack((u[1] / rho, (low[0] - self.cos * low[1]) / s2, (low[1] - self.cos * low[0]) / s2))
         ke = 0.5 * (v[0] ** 2 + (v[1:] * low).sum(0))
-        T = (u[4] - rho * ke) / np.tensordot(CV, r, 1)
-        return r, v, low, T, T * np.tensordot(R, r, 1)
+        T = (u[4] - np.tensordot(self.u0, r, 1) - rho * ke) / np.tensordot(self.CV, r, 1)
+        return r, v, low, T, T * np.tensordot(self.R, r, 1)
 
     def load(self, mesh, u):
         r, v, _, _, p = self.prim(u)
@@ -141,7 +148,8 @@ class Sphere:
         """L and the x1 transfers of the full step from the block's state, its
         ghost cells included. L is the twin's flux divergence with gravity
         written out, not a change of its state: the end of a stage would floor
-        a state that the full step empties."""
+        a state that the full step empties. Energies come without the species'
+        offsets, as in the solve; whole() puts them back."""
         u = self.state(state)
         if not self.ready:
             self.ready = self.load(self.twin, u)
@@ -149,12 +157,20 @@ class Sphere:
         self.twin.forward(copy, dt, 0)
         F = self.faces(self.twin) * dt
         L = -dt * self.cells(self.twin, "hydro.D")
-        rho, M = u[GAS].sum(0), F[GAS].sum(0)
+        rho, M = u[self.gas].sum(0), F[self.gas].sum(0)
         L[1] += dt * self.g * rho
         L[4] += self.g * ((self.rf[1:] - self.rc) * self.A[1:] * M[..., 1:] + (self.rc - self.rf[:-1]) * self.A[:-1] * M[..., :-1]) / self.V
         # the horizontal fluxes carry their own share of the potential energy
         L[4] -= (self.A[1:] * M[..., 1:] - self.A[:-1] * M[..., :-1]) / self.V @ self.W.T
+        for q in (L, F):
+            q[4] -= np.tensordot(self.u0, q[self.gas], 1)
         return L, F
+
+    def whole(self, X):
+        """An increment with the species' energy offsets in it again."""
+        X = X.copy()
+        X[4] += np.tensordot(self.u0, X[self.gas], 1)
+        return X
 
     def eased(self, dt):
         """What the block's own horizontal fluxes add to L beyond the twin's
@@ -175,7 +191,7 @@ class Sphere:
         """The increment and net transfers of the columns `where`; the others
         come back as nan."""
         X, F = np.full_like(L, np.nan), np.full_like(F1, np.nan)
-        self.info = {"reversed": 0, "cut": 0}
+        self.info = {"reversed": 0, "cut": 0, "cloud cut": 0}
         for c in where:
             at = (slice(None),) + tuple(c)
             X[at], F[at] = self.column(u[at], L[at], F1[at], self.cos[tuple(c)][0], h, dt, area_form)
@@ -185,19 +201,19 @@ class Sphere:
         """Unknowns (drho, dm1, dm_2, dm_3, dp) of every cell, the tangential
         momenta covariant; no row is eliminated."""
         n, g, A, V, rf, rc, dz = self.n, self.g, self.A, self.V, self.rf, self.rc, self.h
-        cp = CV + R
-        r = u[GAS]
+        cp = self.CV + self.R
+        r = u[self.gas]
         rho = r.sum(0)
         low = u[2:4] / rho
         v = u[1] / rho
         up = np.stack((low[0] - cos * low[1], low[1] - cos * low[0])) / (1 - cos**2)
         ke = 0.5 * (v**2 + (up * low).sum(0))
-        T = (u[4] - rho * ke) / (CV @ r)
-        p, k = T * (R @ r), (R @ r) / (CV @ r)
+        T = (u[4] - self.u0 @ r - rho * ke) / (self.CV @ r)
+        p, k = T * (self.R @ r), (self.R @ r) / (self.CV @ r)
         Z = np.sqrt((1 + k) * p * rho)
         H = cp @ r / rho * T + ke
-        cn = T * (R[:, None] - k * CV[:, None])
-        a, GA, At = F1[GAS][:, 1:-1], F1[4][1:-1], F1[2:4][:, 1:-1]
+        cn = T * (self.R[:, None] - k * self.CV[:, None])
+        a, GA, At = F1[self.gas][:, 1:-1], F1[4][1:-1], F1[2:4][:, 1:-1]
         Am = a.sum(0)
         lo, hi = np.arange(n - 1), np.arange(1, n)
         ZL, ZR = Z[:-1], Z[1:]
@@ -240,9 +256,9 @@ class Sphere:
                 m = L[1] - div(v[d] * (F - A1) + h / dt * A1 * dv[:, d]) - h * force + h * g * dr
                 each = F[:, None]
                 mt = L[2:4] - div(vf * each - At)
-                E = L[4] - div(Hf * F - GA) + lift(F - Am) + (dr - L[GAS].sum(0)) @ self.W.T
-                pr = k * (E - v * dm - up[0] * d2 - up[1] * d3 + ke * dr) + (cn * (L[GAS] - div(yf * each - a))).sum(1)
-                return np.stack((L[GAS].sum(0) - div(F - Am), m, mt[:, 0], mt[:, 1], pr), 1)
+                E = L[4] - div(Hf * F - GA) + lift(F - Am) + (dr - L[self.gas].sum(0)) @ self.W.T
+                pr = k * (E - v * dm - up[0] * d2 - up[1] * d3 + ke * dr) + (cn * (L[self.gas] - div(yf * each - a))).sum(1)
+                return np.stack((L[self.gas].sum(0) - div(F - Am), m, mt[:, 0], mt[:, 1], pr), 1)
 
             size = np.concatenate((rho, Z, Z, Z, p))
             rhs = balance(np.zeros((1, 5, n))).reshape(-1)
@@ -259,10 +275,11 @@ class Sphere:
 
         # one factor per donor cell and gas; what stays keeps its donor's state
         Fn, full = yf * F, walls(yf * F)
-        held = np.maximum(r + L[GAS] + div(a), 0)
+        held = np.maximum(r + L[self.gas] + div(a), 0)
         go = (A[1:] * np.maximum(full[:, 1:], 0) + A[:-1] * np.maximum(-full[:, :-1], 0)) / V
         th = np.where(go > held, held / np.where(go > 0, go, 1), 1.0)
         self.info["cut"] += int((go > held).sum())
+        self.info["cloud cut"] += int((go > held)[self.R == 0].sum())
         dn = np.where(Fn > 0, lo, hi)
         stay = (1 - np.take_along_axis(th, dn, 1)) * Fn
         Fn = Fn - stay
@@ -270,11 +287,11 @@ class Sphere:
         Mt = vf * F - (stay * low[:, dn]).sum(1)
 
         X, N = L.copy(), F1.copy()
-        X[GAS] = L[GAS] - div(Fn - a)
+        X[self.gas] = L[self.gas] - div(Fn - a)
         X[1] = x[0, 1] + div((stay * v[dn]).sum(0))
         X[2:4] = L[2:4] - div(Mt - At)
-        X[4] = L[4] - div(Gn - GA) + lift(F - stay.sum(0) - Am) + self.W @ (X[GAS] - L[GAS]).sum(0)
-        N[np.ix_(GAS, range(1, n))] = Fn
+        X[4] = L[4] - div(Gn - GA) + lift(F - stay.sum(0) - Am) + self.W @ (X[self.gas] - L[self.gas]).sum(0)
+        N[np.ix_(self.gas, range(1, n))] = Fn
         N[2:4, 1:-1], N[4, 1:-1] = Mt, Gn
         return X, N
 
@@ -284,13 +301,17 @@ class Sphere:
         r, v, low, T, _ = self.prim(u)
         rho = r.sum(0)
         y = r / rho
-        C, Rg = np.tensordot(CV, y, 1), np.tensordot(R, y, 1)
-        d = X[GAS]
+        C, Rg = np.tensordot(self.CV, y, 1), np.tensordot(self.R, y, 1)
+        d = X[self.gas]
         dr, cpT = d.sum(0), (C + Rg) * T
         K = 0.5 * (v[0] ** 2 + (v[1:] * low).sum(0))
-        comp = T * (C / Rg * np.tensordot(R, d, 1) - np.tensordot(CV, d, 1))
+        comp = T * (C / Rg * np.tensordot(self.R, d, 1) - np.tensordot(self.CV, d, 1))
         q = (X[4] - (v * X[1:4]).sum(0) + K * dr + comp) / cpT
-        held = np.minimum(rho, np.where(y > 0, rho + d / np.where(y > 0, y, 1), rho).min(0)).clip(0)
+        # a share below 2^-52 (an evaporated cloud's) must not close the donor
+        # (docs/user_guide/acoustic_filter.rst); dry gas has no such floor
+        least = np.where(np.arange(len(y)) > 0, 2.0**-52, 0.0).reshape(-1, 1, 1, 1, 1)
+        held = np.minimum(rho, np.where(y > 0, rho + d / np.where(y > 0, np.maximum(y, least), 1), rho).min(0)).clip(0)
+        y = np.where((y < least) & (d < 0), np.maximum(0, y + d / rho), y)
         # radial, x2 and x3 unit vectors in the panel's own Cartesian frame
         a = (np.arange(self.nc) + 0.5) / self.nc * np.pi / 2 - np.pi / 4
         x, z = np.tan(a)[None, :], np.tan(a)[:, None]
@@ -310,7 +331,7 @@ class Sphere:
         for part, (s, ax) in zip(share, near):
             j = lambda f: np.roll(f, -s, ax)
             f = strength * 0.9 * 9 / 64 * part * np.clip(j(q) - q, -held, j(held))
-            out[GAS] += f * np.where(f > 0, j(y), y)
+            out[self.gas] += f * np.where(f > 0, j(y), y)
             push = push + 0.5 * f * (vec + j(vec))
             out[4] += f * np.where(f > 0, j(cpT + K), cpT + K)
         out[1:4] = np.einsum("cpkjn,ickj->ipkjn", push, basis)
@@ -318,17 +339,17 @@ class Sphere:
 
     def size(self, u):
         r, _, _, _, p = self.prim(u)
-        s = np.ones(7) * r.sum(0).max()
+        s = np.ones(len(u)) * r.sum(0).max()
         s[1:4] = np.sqrt(1.5 * p * r.sum(0)).max()
         s[4] = abs(u[4]).max()
         return s[:, None, None, None, None]
 
     def totals(self, u):
-        """Mass of each gas and E + P over the sphere, and their scales."""
-        rho = u[GAS].sum(0)
+        """Mass of each species and E + P over the sphere, and their scales."""
+        rho = u[self.gas].sum(0)
         E = u[4] - self.g * (self.rc - self.rf[0]) * rho - rho @ self.W.T
         vol = self.omega * self.V
-        return np.array([(vol * q).sum() for q in (*u[GAS], E)]), np.array([(vol * abs(q)).sum() for q in (*u[GAS], u[4])])
+        return np.array([(vol * q).sum() for q in (*u[self.gas], E)]), np.array([(vol * abs(q)).sum() for q in (*u[self.gas], u[4])])
 
 
 def atmosphere(s, wind=0.0, spin=0.0, shear=0.0, noise=0.0, seed=1, lower=0.8, upper=0.05):
