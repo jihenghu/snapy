@@ -11,7 +11,7 @@ import numpy as np
 import test_vic_net_flux_sphere as sphere_tests
 import torch
 from test_vic_net_flux_clouds import ATOM, JUPITER, WATER
-from test_vic_net_flux_fp32 import BOTH, KEPT, LOWEST, MISSED, OLD, ONE_STEP, REST, SOLVE, TEN_STEPS, closure_at, limit_of, round_start, split, totals_of
+from test_vic_net_flux_fp32 import BOTH, KEPT, LOWEST, MISSED, OLD, ONE_STEP, REST, SOLVE, TEN_STEPS, closure_at, limit_of, round_start, rounding, split, totals_of
 from test_vic_net_flux_solve import RK3, T0
 from test_vic_net_flux_sphere import FILTER, G, Sphere, atmosphere, run, some_columns
 from test_vic_net_flux_sphere_clouds import clouds_at, species_block
@@ -143,6 +143,23 @@ def test_fp32_follows_fp64():
                 bound = MISSED if same_faces else limit_of(limit, True, threshold)
                 assert bound is None or gap < bound, (name, more, steps, gap)
                 assert not same_faces or min(cuts) > 0, cuts
+
+
+def test_trace_species_do_not_amplify_rounding():
+    """As in test_vic_net_flux_fp32.py, on six panels: one step in FP32, ten in
+    FP64. With the filter's cutoff at FP64's round-off FP32 gives 3e-4."""
+    species, kw, start, _, _ = CASES["ten species, wind up"]
+    missed = []
+    for p, limit in (("float32", {1: ONE_STEP}), ("float64", {1: 1e-11, 10: 1e-10})):
+
+        def begin():
+            s = SplitSphere(p, species, **dict(kw, cfl=1.5, **FILTER))
+            return s, s.load(s.mesh, s.start(**dict(start, cover="smooth")))
+
+        gaps = rounding(begin, lambda s, q: run(s, q, 30.0, 1), lambda s, q: s.state(q), lambda s, u: s.size(u), tuple(limit), seeds=(1,))
+        print(f"{p} six panels, ten species, second solve, start moved by one unit: " + ", ".join(f"{g:.1e} after {n}" for n, g in gaps.items()), flush=True)
+        missed += [f"{p} after {n}: {g:.1e}" for n, g in gaps.items() if not g < limit[n]]
+    assert not missed, missed
 
 
 def test_conservation():

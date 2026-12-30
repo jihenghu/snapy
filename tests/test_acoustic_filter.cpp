@@ -7,6 +7,7 @@
 #include <iostream>
 #include <limits>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -210,12 +211,13 @@ void trace_donor() {
   };
   // One pair whose donor holds cloud y with increment d. The requested
   // transfer is the pressure excess r, as a fraction of the donor's mass.
-  auto run = [&](Real y, Real d, Real r) {
+  auto run = [&](Real y, Real d, Real r, Real share = Real(kTraceShare)) {
     Real w[rows * n]{}, du[rows * n]{}, packet[(rows + 3) * n]{};
     Real change[rows * n]{}, mass[n]{};
     AcousticFilter<Real> op{
         w, du, heat, gasc, energy, packet, change, mass, nullptr, nullptr,
         1, 1,  1,    0,    rows,   1,      1,      n,    1};
+    op.trace_share = share;
     for (int i : {donor, receiver}) {
       w[i] = 1;
       w[IPR * n + i] = 1.e5;
@@ -263,6 +265,24 @@ void trace_donor() {
         16 * eps);
   check("thin cloud limit", run(Real(5.e-10), Real(-4.5e-10), 1).available, .1,
         16 * eps);
+
+  // integration/vic-net-flux on: a residue at a cloud's edge, up to a share of
+  // 1e-6, leaves the donor open; it is not overdrawn, and a cloud above limits
+  constexpr Real high =
+      Real(std::is_same_v<Real, float> ? kNetFluxTraceShareFP32
+                                       : kNetFluxTraceShareFP64);
+  check("net-flux residue", run(high / 1000, -high / 1000, r, high).available,
+        1., .0011);
+  for (Real y : {high / 1024, high / 2, high, 4 * high}) {
+    auto drained = run(y, -y * Real(.999), 1, high);
+    if (!(drained.mass < 0 && drained.before + drained.after >= 0)) {
+      std::cerr << "Donor share " << y << " has " << drained.before
+                << " left and gives " << -drained.after << '\n';
+      std::exit(1);
+    }
+  }
+  check("net-flux cloud limit",
+        run(50 * high, Real(-.9) * 50 * high, 1, high).available, .1, 32 * eps);
 }
 
 void tracer_pair() {

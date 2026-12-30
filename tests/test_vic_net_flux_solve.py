@@ -335,6 +335,9 @@ def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, up
     return s.cons(w)
 
 
+TRACE = 1e-6  # the filter's cutoff for trace species with the key on, by share
+
+
 def filtered(s, u, X, cfl):
     """The acoustic filter's change of the increment X, periodic in x2 and x3."""
     r, rho, v, T, p = s.prim(u)
@@ -344,11 +347,16 @@ def filtered(s, u, X, cfl):
     dr, K, cpT = d.sum(0), 0.5 * (v**2).sum(0), (C + Rg) * T
     comp = T * (C / Rg * np.tensordot(s.R, d, 1) - np.tensordot(s.cv, d, 1))
     q = (X[4] - (v * X[1:4]).sum(0) + K * dr + comp) / cpT
-    # a share below 2^-52 (an evaporated cloud's) must not close the donor
+    # a share below TRACE (a residue at a cloud's edge) must not close the donor
     # (docs/user_guide/acoustic_filter.rst); dry gas has no such floor
-    least = np.where(np.arange(len(y)) > 0, 2.0**-52, 0.0)[:, None, None]
+    least = np.where(np.arange(len(y)) > 0, TRACE, 0.0)[:, None, None]
     held = np.where(y > 0, rho + d / np.where(y > 0, np.maximum(y, least), 1), rho).min(0)
+    # such a species gives only what is left of it. The mass moved stays the same:
+    # dry gas takes the rest, and the energy offset is that of the full shares
+    full = y
     y = np.where((y < least) & (d < 0), np.maximum(0, y + d / rho), y)
+    y[0] += (full - y)[1:].sum(0)
+    H = cpT + K + np.tensordot(s.u0, full - y, 1)
     held = np.minimum(rho, held).clip(0)
     out = np.zeros_like(X)
     box = s.n2 > 1 and s.n3 > 1
@@ -371,7 +379,7 @@ def filtered(s, u, X, cfl):
         f = strength * abs(weight) * de
         out[s.gas] += f * np.where(de > 0, j(y), y)
         out[1:4] += 0.5 * f * (v + j(v))
-        out[4] += f * np.where(de > 0, j(cpT + K), cpT + K)
+        out[4] += f * np.where(de > 0, j(H), H)
     return out
 
 

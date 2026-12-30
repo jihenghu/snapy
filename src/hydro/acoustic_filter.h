@@ -6,6 +6,17 @@
 
 namespace snap {
 
+// A species whose mass fraction lies below this share must not hold back the
+// filter's exchange of its cell. The rounding level of FP64, for FP32 states
+// too, so that both precisions limit the same cells.
+constexpr double kTraceShare = std::numeric_limits<double>::epsilon();
+// The same with integration/vic-net-flux on, by the precision of the state:
+// the residues at a cloud's edge would otherwise make the second solve amplify
+// round-off (docs/notes/vic-net-flux-mean-and-cutoff.md). The FP64 value is
+// conditional on a control run at 1e-12.
+constexpr double kNetFluxTraceShareFP32 = 1.e-6;
+constexpr double kNetFluxTraceShareFP64 = 1.e-6;
+
 // Exchange r = dp/c^2, global velocity, H and Y in the primitive slots,
 // followed by available mass, cell volume, potential and tracer ratios.
 template <typename Real>
@@ -26,6 +37,8 @@ struct AcousticFilter {
   int peer_side[6] = {-1, -1, -1, -1, -1, -1};
   bool reversed[4] = {}, vertex[4] = {};
   bool split_column = false;
+  // species below this mass fraction do not limit their cell
+  Real trace_share = Real(kTraceShare);
 
   DISPATCH_MACRO int count() const {
     if (region == halo)
@@ -87,15 +100,13 @@ struct AcousticFilter {
       b += y * (offset[k] - offset[0]);
       dry -= y;
       if (y > 0 && d < 0) {
-        // A species below the FP64 rounding level of the cell's mass must
-        // not hold back the others. It gives only what the cell still has.
-        // Both precisions share the threshold, so both limit the same cells.
-        constexpr Real tiny = Real(std::numeric_limits<double>::epsilon());
-        if (y < tiny) {
+        // A species below the trace share must not hold back the others. It
+        // gives only what the cell still has.
+        if (y < trace_share) {
           Real left = y + d / w[i];
           field(s, i) = left > 0 ? left : 0;
         }
-        Real remaining = w[i] + d / (y < tiny ? tiny : y);
+        Real remaining = w[i] + d / (y < trace_share ? trace_share : y);
         if (remaining < available) available = remaining;
       }
       drho += d;

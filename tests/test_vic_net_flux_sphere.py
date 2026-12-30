@@ -21,7 +21,7 @@ import numpy as np
 import snapy
 import torch
 from test_vic_net_flux import begin, build, deck, message
-from test_vic_net_flux_solve import CVR, MU, RK3, RU, T0, balanced
+from test_vic_net_flux_solve import CVR, MU, RK3, RU, T0, TRACE, balanced
 
 G = 3  # ghost cells
 R, CV = RU / MU, CVR * RU / MU
@@ -307,11 +307,16 @@ class Sphere:
         K = 0.5 * (v[0] ** 2 + (v[1:] * low).sum(0))
         comp = T * (C / Rg * np.tensordot(self.R, d, 1) - np.tensordot(self.CV, d, 1))
         q = (X[4] - (v * X[1:4]).sum(0) + K * dr + comp) / cpT
-        # a share below 2^-52 (an evaporated cloud's) must not close the donor
+        # a share below TRACE (a residue at a cloud's edge) must not close the donor
         # (docs/user_guide/acoustic_filter.rst); dry gas has no such floor
-        least = np.where(np.arange(len(y)) > 0, 2.0**-52, 0.0).reshape(-1, 1, 1, 1, 1)
+        least = np.where(np.arange(len(y)) > 0, TRACE, 0.0).reshape(-1, 1, 1, 1, 1)
         held = np.minimum(rho, np.where(y > 0, rho + d / np.where(y > 0, np.maximum(y, least), 1), rho).min(0)).clip(0)
+        # such a species gives only what is left of it. The mass moved stays the
+        # same: dry gas takes the rest, the energy offset is that of the full shares
+        full = y
         y = np.where((y < least) & (d < 0), np.maximum(0, y + d / rho), y)
+        y[0] += (full - y)[1:].sum(0)
+        H = cpT + K + np.tensordot(self.u0, full - y, 1)
         # radial, x2 and x3 unit vectors in the panel's own Cartesian frame
         a = (np.arange(self.nc) + 0.5) / self.nc * np.pi / 2 - np.pi / 4
         x, z = np.tan(a)[None, :], np.tan(a)[:, None]
@@ -333,7 +338,7 @@ class Sphere:
             f = strength * 0.9 * 9 / 64 * part * np.clip(j(q) - q, -held, j(held))
             out[self.gas] += f * np.where(f > 0, j(y), y)
             push = push + 0.5 * f * (vec + j(vec))
-            out[4] += f * np.where(f > 0, j(cpT + K), cpT + K)
+            out[4] += f * np.where(f > 0, j(H), H)
         out[1:4] = np.einsum("cpkjn,ickj->ipkjn", push, basis)
         return out
 

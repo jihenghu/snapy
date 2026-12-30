@@ -634,7 +634,8 @@ snapy_add_python_test(test_vic_net_flux_fp32 TIMEOUT 600 LABELS "python;hydro;im
        test_closure_acts_on_the_perturbation_faces test_refusals test_threshold_is_fixed_in_fp64
        test_departures_are_rounded_after_the_subtraction test_one_fp32_transfer_per_face
        test_contact_leaves_the_reference_jump test_face_mean_is_one_value
-       test_upward_contact_on_a_fine_grid test_no_face_mean_at_rest)
+       test_upward_contact_on_a_fine_grid test_no_face_mean_at_rest
+       test_trace_species_do_not_amplify_rounding)
 snapy_add_python_test(test_vic_net_flux_fp32_runs SCRIPT test_vic_net_flux_fp32.py TIMEOUT 900
   LABELS "python;hydro;implicit;fp32"
   ARGS test_fp32_follows_fp64 test_closed_column test_uniform_rest_is_not_moved_by_the_closure
@@ -643,7 +644,8 @@ snapy_add_python_test(test_vic_net_flux_fp32_sphere TIMEOUT 900 LABELS "python;h
   ARGS test_matches_five_rows test_second_solve_keeps_the_source test_schemes_1_and_9_run)
 snapy_add_python_test(test_vic_net_flux_fp32_sphere_runs SCRIPT test_vic_net_flux_fp32_sphere.py TIMEOUT 900
   LABELS "python;hydro;implicit;fp32;cubed-sphere"
-  ARGS test_fp32_follows_fp64 test_conservation test_rest_stays test_saturation_adjustment)
+  ARGS test_fp32_follows_fp64 test_conservation test_rest_stays test_saturation_adjustment
+       test_trace_species_do_not_amplify_rounding)
 # axial angular momentum in flux form on six cubed-sphere panels (#314)
 # FaceFloor counts on the FP32 split path (V3 C5)
 snapy_add_python_test(test_fp32_face_floor_counts TIMEOUT 300

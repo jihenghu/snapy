@@ -434,6 +434,50 @@ def test_no_face_mean_at_rest():
                 assert faces == 0
 
 
+def nudge(state, seed):
+    """Every stored number moved by -1, 0 or 1 unit of round-off."""
+    random = torch.Generator().manual_seed(seed)
+    for block in state:
+        u = block["hydro_u"]
+        move = torch.randint(0, 3, u.shape, generator=random) - 1
+        u.mul_(1 + torch.finfo(u.dtype).eps * move.to(u))
+
+
+def rounding(start, step, now, size, steps, seeds=(1, 2, 3)):
+    """The largest gap, of the state's scale, that one unit of round-off in the
+    start makes after each of `steps`. start() returns a fresh (s, state)."""
+    runs = []
+    for seed in (None, *seeds):
+        s, state = start()
+        if seed:
+            nudge(state, seed)
+        ends = {}
+        for n in range(1, max(steps) + 1):
+            step(s, state)
+            if n in steps:
+                ends[n] = now(s, state)
+        runs.append(ends)
+    return {n: max((abs(q[n] - runs[0][n]) / size(s, runs[0][n])).max() for q in runs[1:]) for n in steps}
+
+
+def test_trace_species_do_not_amplify_rounding():
+    """Ten species with clouds and the second solve. A residue of a species at a
+    cloud's edge must not decide what the filter moves: with its cutoff at FP64's
+    round-off, one unit of round-off in the start grows to 3e-4 in FP32."""
+    limit = {"float64": {1: 1e-11, 10: 1e-10}, "float32": {1: ONE_STEP, 10: TEN_STEPS}}
+    missed = []
+    for p in BOTH:
+
+        def start():
+            s, u, _, _ = make("ten species", p, nc=8, **FILTER)
+            return s, s.load(s.mesh, u)
+
+        gaps = rounding(start, lambda s, q: s.advance(q, 20.0), lambda s, q: s.now(q), lambda s, u: s.size(u), (1, 10))
+        print(f"{p} ten species, second solve, start moved by one unit: " + ", ".join(f"{g:.1e} after {n}" for n, g in gaps.items()), flush=True)
+        missed += [f"{p} after {n}: {g:.1e}" for n, g in gaps.items() if not g < limit[p][n]]
+    assert not missed, missed
+
+
 def test_refusals():
     """The tested combination is accepted, its neighbours are refused by name."""
     fractions = {"He": (0.05, 0.25), "H2O": (0.8, 0.05)}

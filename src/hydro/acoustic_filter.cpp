@@ -453,6 +453,10 @@ void HydroImpl::filter_acoustic_increment(const Tensor &w_in, Tensor &du,
           horizontal_only,
           nt,
           nt ? tracer_change.data_ptr<Real>() : nullptr};
+    if (picorr && picorr->options->net_flux_on())
+      op.trace_share =
+          Real(std::is_same_v<Real, float> ? kNetFluxTraceShareFP32
+                                           : kNetFluxTraceShareFP64);
     auto launch = [&](typename Op::Pass pass,
                       typename Op::Region region = Op::whole) {
       op.region = region;

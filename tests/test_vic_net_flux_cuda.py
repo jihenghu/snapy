@@ -37,12 +37,8 @@ LIMIT = {"float64": {1: 1e-11, 10: 1e-10}, "float32": {1: 1e-5, 10: 1e-4}}
 KNOWN = {
     "FP64 sphere, gas, wind and noise": 1e-6,
     "FP64 sphere, cloud outflow cut": 1e-6,
-    "FP64 sphere, ten species, wind up, second solve": 1e-8,
     "float64 sphere, cloud outflow cut": 1e-5,
-    "float64 sphere, ten species, wind up, second solve": 1e-8,
-    "float32 ten species, second solve": 2e-3,
     "float32 sphere, cloud outflow cut": 2e-3,
-    "float32 sphere, ten species, wind up, second solve": 2e-3,
 }
 REST_GAP = 1e-3  # K, between the devices' largest temperature changes at rest
 OWN, EVERYWHERE = {}, {"ramp": -1.0}  # the closure's own switch; every moving face

@@ -105,6 +105,8 @@ Every case that misses also misses with no CUDA in it: two CPU runs whose starts
 
 The filter is not changed here. 1e-6 was a test value, not a proposal: it decides which trace species may hold the filter back, in runs without design A too.
 
+**Changed since, with the key on only:** the cutoff is 1e-6 in both precisions. The three ten-species cases with the second solve then meet every limit with the sharp switch, see `vic-net-flux-mean-and-cutoff.md`. Their separate bounds are gone from the test. The numbers in this note are those of the old cutoff.
+
 The tests hold these cases to separate bounds (`KNOWN` in `tests/test_vic_net_flux_cuda.py`: 2e-3 in P32, 1e-5 to 1e-8 in P64 and FP64). **The bounds were set after the runs**, only so that a larger gap still fails. The cases count as missed.
 
 ## Tests, before and after
@@ -124,8 +126,8 @@ The tests hold these cases to separate bounds (`KNOWN` in `tests/test_vic_net_fl
 # Choices for Cheng and Xi
 
 1. **The closure's switch.** The sharp switch is what separates the devices in the sphere's cloud outflow cut, by up to 0.25 K in one P32 step. The ramp from 1e-6 to 1e-3 recommended in `vic-net-flux-fp32.md` was not run CPU against CUDA.
-2. **The filter's rule for trace species.** The Jupiter case has ten species, clouds and the second solve, so it can meet this. The choice is whether a trace species may hold back a whole cell, and below which share in FP32.
-3. **The fallback for a face density that is not positive** is still undecided and not in this branch.
+2. **The filter's rule for trace species.** *Decided since: 1e-6 with the key on, see `vic-net-flux-mean-and-cutoff.md`.* The Jupiter case has ten species, clouds and the second solve, so it can meet this. The choice is whether a trace species may hold back a whole cell, and below which share in FP32.
+3. **The fallback for a face density that is not positive.** *Decided since: the mean of the two cells below 0.5 of the smaller one, see the same note.* When this note was written it was undecided and not in this branch.
 
 # Not tested
 

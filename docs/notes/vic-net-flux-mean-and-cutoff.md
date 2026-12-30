@@ -54,3 +54,67 @@ Contact 0.8 to 0.05 sent up at 40 m/s from the reference column's jump, 384 laye
 ## Tests of this change
 
 In `tests/test_vic_net_flux_fp32.py`. On the base `test_upward_contact_on_a_fine_grid` fails because step 26 is rejected, and `test_contact_leaves_the_reference_jump` because a downward step is. `test_face_mean_is_one_value` and `test_no_face_mean_at_rest` fail there only because the counter does not exist. All four pass here.
+
+# 2. The filter's cutoff for trace species
+
+**Rule** (`src/hydro/acoustic_filter.h`): a species with a mass fraction below the cutoff does not hold back its cell's exchange in the acoustic filter. With the key on the cutoff is 1e-6, `kNetFluxTraceShareFP32` and `kNetFluxTraceShareFP64`. With the key off it stays 2.2e-16, `kTraceShare`. The rest of the rule is unchanged.
+
+**The FP64 value is conditional.** A control run with 1e-12 in FP64 is under way. If it shows a visible difference, `kNetFluxTraceShareFP64` becomes 1e-12, a change of that one line in the library. The tests' FP64 reference has the same number in `TRACE` (`tests/test_vic_net_flux_solve.py`). The FP32 value does not depend on it.
+
+## Results
+
+One unit of round-off in the start state, ten species with clouds and the second solve, CPU. Largest gap, of the state's scale:
+
+| Case | Steps | Limit | Base | Now |
+|---|---|---|---|---|
+| P32, flat | 10 | 1e-4 | **3.1e-4** | 7.4e-7 |
+| P32, six panels | 1 | 1e-5 | **2.8e-4** | 1.6e-7 |
+| P64, flat | 10 | 1e-10 | 1.3e-13 | 1.4e-15 |
+| P64, six panels | 10 | 1e-10 | 7.5e-11 | 4.3e-14 |
+
+CPU against CUDA, the same case, sharp closure:
+
+| Case | 1 step | Limit | 10 steps | Limit |
+|---|---|---|---|---|
+| P32, flat | 7.7e-8 | 1e-5 | 8.0e-7 | 1e-4 |
+| P32, six panels | 1.2e-7 | 1e-5 | 4.3e-6 | 1e-4 |
+| P64, flat | 8.0e-16 | 1e-11 | 1.3e-15 | 1e-10 |
+| P64, six panels | 6.0e-15 | 1e-11 | 2.7e-14 | 1e-10 |
+| FP64 without the perturbation form, six panels | 3.9e-15 | 1e-11 | 1.7e-14 | 1e-10 |
+
+**Every limit is met.** With the old cutoff these cases missed (`vic-net-flux-cuda.md`), so their separate bounds are removed from `tests/test_vic_net_flux_cuda.py`.
+
+Bitwise, both changes together:
+
+- **Key off:** all 103 CPU decks equal the base. So do the four CUDA cases, at a quarter of the step.
+- **Key on, no filter:** the 22 CPU decks and the CUDA cloud outflow cut equal the base
+- **Key on with the filter:** of the 16 CPU decks the four with ten species differ, by 1.0e-5 and 2.7e-5 of the largest value of the state, and so do the three ten-species CUDA cases. The filtered decks with three gases do not change
+
+A cloud with a share below 1e-6 no longer limits its cell. Its own transfer is reduced so that it stays nonnegative.
+
+# Tests
+
+**New, before and after.**
+
+| Test | Base | Now |
+|---|---|---|
+| `test_upward_contact_on_a_fine_grid` | step 26 rejected | passes |
+| `test_contact_leaves_the_reference_jump` | step rejected | passes |
+| `test_trace_species_do_not_amplify_rounding`, flat | 3.1e-4 in P32, limit 1e-4 | passes |
+| the same on six panels | 2.8e-4 in P32, limit 1e-5 | passes |
+| `test_second_solve` with clouds, FP64, reference at the new cutoff | 1.4e-11, limit 1e-11 | 2.5e-15 |
+| `test_vic_net_flux_cuda.py` without the ten-species bounds | P32 1.3e-4 flat, 1.7e-4 on six panels; P64 1.2e-10; FP64 1.9e-10 | passes |
+
+In P64 the two rounding tests pass on the base too. The FP64 evidence is the last two rows.
+
+**A changed reference.** The tests' own model of the filter stated the old cutoff, so `test_second_solve` with clouds failed at first with the new one. The model also left out two things that did not show at 2.2e-16: dry gas takes over the mass that a trace species does not give, and the energy offset that moves is that of the full shares. With both in the model the gap is 2.5e-15 instead of 1.8e-11. The limit of 1e-11 is unchanged, and so is the filter.
+
+**A property of the filter's rule to know about:** because of the second point, the energy offset of a withheld trace species leaves its cell although the species stays. The total energy is kept. It affects shares below the cutoff only, so it was at round-off before and is up to 1e-6 of the mass moved now. Not changed here.
+
+**CPU suite,** 373 tests registered: 337 pass, 27 skip themselves, 9 are disabled. These are the base's counts, and there is no new failure. The net-flux tests were run again after the reference was corrected.
+
+**CUDA:** the four `test_vic_net_flux_fp32.py` tests of the mean pass, and so do ten of the eleven tests of `test_vic_net_flux_cuda.py`. `test_no_host_read_added` failed: its control adds two reads on purpose, and the profiler sometimes loses one or both of the copies. The base loses them too, in 2 of 12 controls under the same load. Without added reads the count was 0 in every run, on both builds.
+
+# Not tested
+
+The 1e-12 control in FP64 (a separate run); graph capture; several blocks in a column; clouds that settle; a moving contact with replaced faces on the sphere; long runs; the Jupiter case and the contact cases C1 to C7.

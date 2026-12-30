@@ -668,6 +668,17 @@ decreasing, it can still limit :math:`B_i` to a small part of
 :math:`\rho_i`, or to zero, and so close the cell as a donor. A share of
 :math:`5.9\times10^{-16}` has been observed to do so in FP64.
 
+With ``integration/vic-net-flux`` on, :math:`\varepsilon=10^{-6}` in FP32 and
+FP64. At a cloud's edge a species can keep a residue with a share up to about
+:math:`10^{-7}` in FP32. With the smaller threshold such a residue decides
+whether its cell exchanges at all, and one unit of round-off in the start state
+grows to :math:`3\times10^{-4}` of the scale in ten steps. A cloud with a share
+below :math:`10^{-6}` then no longer limits its cell; its transfer is reduced
+as above, so it stays nonnegative. The FP64 value is conditional: it becomes
+:math:`10^{-12}` if a control run with that value shows a visible difference.
+The constants are ``kNetFluxTraceShareFP32`` and ``kNetFluxTraceShareFP64`` in
+``src/hydro/acoustic_filter.h``. With the key off nothing changes.
+
 Take the sign of the weight **before** selecting the donor. A positive
 :math:`M_{ij}` uses donor :math:`d=j`, a negative one uses :math:`d=i`.
 The sum of the absolute outgoing weights is at most :math:`109/128` in a
