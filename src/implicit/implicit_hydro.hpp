@@ -244,6 +244,18 @@ class ImplicitHydroImpl : public torch::nn::Cloneable<ImplicitHydroImpl> {
              torch::Tensor const& ptan, torch::Tensor const& energy_solved,
              torch::Tensor const& volume, torch::Tensor const& kept_before,
              torch::Tensor const& eb_flux);
+
+  //! what the net-flux solve takes from the grid alone, read back once a grid:
+  //! rows is [7, nx1] in FP64, the gravity work's k_lo, k_mid, k_hi and the
+  //! factors alo, ahi, wlo, whi of NetFluxColumn
+  struct NetFluxGrid {
+    X1GridKey key;
+    torch::Tensor rows;
+    double kt0 = 0., kt1 = 0., dz = 0.;
+  } _nf_grid;
+  void update_net_flux_grid_(torch::Tensor const& w);
+  //! the device columns' scratch (implicit_dispatch.hpp), kept between solves
+  torch::Tensor _nf_work;
 };
 TORCH_MODULE(ImplicitHydro);
 

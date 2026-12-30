@@ -3,10 +3,11 @@
 // C/C++
 #include <algorithm>
 #include <cmath>
-#include <vector>
+#include <cstdint>
 
 // snap
 #include "forward_sweep_impl.h"
+#include "implicit_dispatch.hpp"
 
 namespace snap {
 
@@ -56,14 +57,35 @@ struct NetFluxResult {
   int short_cells = 0;  //!< pairs short before the vertical transfer
 };
 
-//! scratch of net_flux_column, kept between columns
+//! The scratch of net_flux_column: one buffer of size(n, ng) doubles, the
+//! caller's (a device column cannot allocate). Nothing in it outlives a column
 struct NetFluxWork {
   using M3 = Eigen::Matrix<double, 3, 3>;
   using V3 = Eigen::Matrix<double, 3, 1>;
-  std::vector<M3> a, b, c;
-  std::vector<V3> x, z0, z1;
-  std::vector<double> rhs, cell, face;
-  std::vector<int> dn, seen;
+  static constexpr int kMaxIter = 29;  //!< the most repeats of a solve
+
+  M3 *a, *b, *c;               //!< [n]
+  V3 *x, *z0, *z1;             //!< [n]
+  double *rhs, *cell, *face;   //!< [5, n], [8 + ng, n], [8 + ng, nm]
+  int* dn;                     //!< [nm] the donor sides
+  int words;                   //!< of one set of donor sides, a bit a face
+  uint64_t* seen;              //!< [kMaxIter, words] the sides already tried
+
+  static DISPATCH_MACRO int64_t size(int n, int ng) {
+    int64_t nm = n + 1;
+    return 36 * n + 5 * n + (8 + ng) * (n + nm) + (nm + 1) / 2 +
+           kMaxIter * ((nm + 63) / 64);
+  }
+  DISPATCH_MACRO NetFluxWork(double* p, int n, int ng) {
+    int const nm = n + 1;
+    a = reinterpret_cast<M3*>(p), b = a + n, c = b + n;
+    x = reinterpret_cast<V3*>(p + 27 * n), z0 = x + n, z1 = z0 + n;
+    rhs = p + 36 * n, cell = rhs + 5 * n, face = cell + (8 + ng) * n;
+    double* rest = face + (8 + ng) * nm;
+    dn = reinterpret_cast<int*>(rest);
+    words = (nm + 63) / 64;
+    seen = reinterpret_cast<uint64_t*>(rest + (nm + 1) / 2);
+  }
 };
 
 //! The net-flux column solve (#454 study, design A, PART2.md section 2). One
@@ -72,23 +94,17 @@ struct NetFluxWork {
 //! dm, dp), and the donor sides repeated until they settle. Then one factor
 //! per donor cell and gas cuts the outflow to what the cell holds. Returns
 //! false when the column cannot be solved.
-inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
-                            NetFluxWork& wk) {
+DISPATCH_MACRO inline bool net_flux_column(NetFluxColumn const& q,
+                                           NetFluxResult& out,
+                                           NetFluxWork& wk) {
   int const n = q.n, ng = q.ng, nm = n + 1;
   double const h = q.h, dz = q.dz, g = q.grav, hdt = q.h / q.dt;
-  constexpr int kMaxIter = 29;
 
-  wk.a.resize(n), wk.b.resize(n), wk.c.resize(n);
-  wk.x.resize(n), wk.z0.resize(n), wk.z1.resize(n);
-  wk.rhs.assign(5 * n, 0.);
-  wk.cell.resize((8 + ng) * n);
-  wk.face.resize((8 + ng) * nm);
-  wk.dn.resize(nm);
-  wk.seen.clear();
-  double *rho = wk.cell.data(), *k = rho + n, *Z = k + n, *T = Z + n,
+  for (int i = 0; i < 5 * n; ++i) wk.rhs[i] = 0.;
+  double *rho = wk.cell, *k = rho + n, *Z = k + n, *T = Z + n,
          *H = T + n, *ke = H + n, *Lsum = ke + n, *base = Lsum + n,
          *co = base + n;  // [ng, n]
-  double *A = wk.face.data(), *A1 = A + nm, *F = A1 + nm, *Hf = F + nm,
+  double *A = wk.face, *A1 = A + nm, *F = A1 + nm, *Hf = F + nm,
          *vt = Hf + nm /* [2, nm] */, *own = vt + 2 * nm, *spare = own + nm,
          *yf = spare + nm;  // [ng, nm]
 
@@ -258,9 +274,8 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
         }
         wk.rhs[(r == 0 ? IDN : r == 1 ? IVX : IPR) * n + i] /= scale(i, r);
       }
-    if (!ForwardSweep<2>(wk.a.data(), wk.b.data(), wk.c.data(), wk.x.data(),
-                         wk.rhs.data(), 1., 0, n - 1, 0, 0, n, 1, true, true,
-                         false, wk.z0.data(), wk.z1.data(), 0, n - 1))
+    if (!ForwardSweep<2>(wk.a, wk.b, wk.c, wk.x, wk.rhs, 1., 0, n - 1, 0, 0, n,
+                         1, true, true, false, wk.z0, wk.z1, 0, n - 1))
       return false;
     for (int i = n - 2; i >= 0; --i) {
       wk.x[i] -= wk.a[i] * wk.x[i + 1];
@@ -271,7 +286,7 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
     {
       double k0 = -k[0] * q.kt0 * rho[2] / q.pres[0];
       double k1 = -k[n - 1] * q.kt1 * rho[n - 3] / q.pres[n - 1];
-      auto &z0 = wk.z0, &z1 = wk.z1;
+      auto *z0 = wk.z0, *z1 = wk.z1;
       double m00 = 1. + k0 * z0[2](0), m01 = k0 * z1[2](0);
       double m10 = k1 * z0[n - 3](0), m11 = 1. + k1 * z1[n - 3](0);
       double r0 = k0 * wk.x[2](0), r1 = k1 * wk.x[n - 3](0);
@@ -300,19 +315,23 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
     for (int j = 0; j < nseen && !out.cycle; ++j) {
       bool same = true;
       for (int f = 1; f < n && same; ++f)
-        same = wk.seen[j * nm + f] == int(F[f] <= 0.);
+        same = (wk.seen[j * wk.words + f / 64] >> (f % 64) & 1) ==
+               uint64_t(F[f] <= 0.);
       out.cycle = same;
     }
-    if (out.iterations == kMaxIter) out.cycle = true;
+    if (out.iterations == NetFluxWork::kMaxIter) out.cycle = true;
     if (out.cycle) break;
-    wk.seen.insert(wk.seen.end(), wk.dn.begin(), wk.dn.end());
+    uint64_t* tried = wk.seen + nseen * wk.words;
+    for (int j = 0; j < wk.words; ++j) tried[j] = 0;
+    for (int f = 1; f < n; ++f)
+      tried[f / 64] |= uint64_t(wk.dn[f] != 0) << (f % 64);
     ++nseen;
     for (int f = 1; f < n; ++f) wk.dn[f] = F[f] <= 0.;
   }
 
   //// ---- the net transfers, the outflow cut to what a cell holds ---- ////
   for (int i = 0; i < n; ++i) out.dm[i] = wk.x[i](1);
-  for (int f : {0, n}) {
+  for (int f = 0; f < nm; f += n) {
     for (int s = 0; s < ng; ++s) out.Fr[s * nm + f] = q.Ar[s * nm + f];
     for (int t = 0; t < 2; ++t) out.Ft[t * nm + f] = q.At[t * nm + f];
     out.Ge[f] = q.Ae[f];
@@ -386,5 +405,43 @@ inline bool net_flux_column(NetFluxColumn const& q, NetFluxResult& out,
                 work(i, drho);
   return true;
 }
+
+//! All columns of a stage: the pointers of q and out are those of column 0 of
+//! contiguous arrays with the column first, the grid's rows (cv, R, k.., a..,
+//! w..) are shared. One call solves column c in the scratch at work.
+struct NetFluxColumns {
+  NetFluxColumn q;
+  NetFluxResult out;
+  bool const* ok;   //!< [columns] every input is finite
+  int32_t* bit;     //!< [columns] VicStatusBit, 0 on entry
+  int32_t* counts;  //!< [columns, 4] 0 on entry: iterations, cycle, limited,
+                    //!< short_cells of a solved column
+
+  DISPATCH_MACRO void operator()(int64_t c, double* work) const {
+    if (!ok[c]) {
+      bit[c] = kVicInputNonfinite;
+      return;
+    }
+    int64_t const n = q.n, nm = n + 1, ng = q.ng;
+    NetFluxColumn p = q;
+    p.rho += c * ng * n, p.vel += c * 3 * n, p.pres += c * n;
+    p.Lr += c * ng * n, p.Lm += c * 3 * n, p.Le += c * n;
+    p.Ar += c * ng * nm, p.At += c * 2 * nm, p.Ae += c * nm;
+    if (p.ylr) {
+      p.ylr += c * 2 * ng * nm, p.Hlr += c * 2 * nm, p.tlr += c * 4 * nm;
+    }
+    NetFluxResult r = out;
+    r.dr += c * ng * n, r.dm += c * 3 * n, r.de += c * n;
+    r.Fr += c * ng * nm, r.Ft += c * 2 * nm, r.Ge += c * nm;
+    NetFluxWork wk(work, q.n, q.ng);
+    if (!net_flux_column(p, r, wk)) {
+      bit[c] = kVicSingular;
+      return;
+    }
+    int32_t* k = counts + 4 * c;
+    k[0] = r.iterations, k[1] = r.cycle;
+    k[2] = r.limited, k[3] = r.short_cells;
+  }
+};
 
 }  // namespace snap

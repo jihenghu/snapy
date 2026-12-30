@@ -183,7 +183,7 @@ time-step bound, set an implicit scheme under ``integration``:
       implicit-scheme: 1          # 0 none, 1 vic-partial, 9 vic-full
       implicit-advection-cfl: 1.0 # optional, > 0: advective bound in x1
       shear-cfl: 0.0              # optional, >= 0; 0 switches it off
-      vic-net-flux: off           # net-flux solve (prototype, CPU only)
+      vic-net-flux: off           # net-flux solve (prototype; eager steps on CUDA)
 
 With ``vic-net-flux: donor``, schemes 1 and 9 are the same solve, and
 ``implicit-advection-cfl`` should stay at 1 or below. See

@@ -2,12 +2,6 @@
 // configurations it refuses, and the stage around net_flux_column (the solve
 // of one column, vic_net_flux_impl.h).
 
-// C/C++
-#include <atomic>
-
-// torch
-#include <ATen/Parallel.h>
-
 // snap
 #include <snap/snap.h>
 
@@ -93,9 +87,6 @@ void check_net_flux(MeshBlockImpl const &pmb, HydroOptionsImpl const &hydro) {
           block.coord()->type(), " with ", icorr->net_flux(),
           ": other grids and face areas that vary with height are not derived "
           "or not tested");
-  require(block.layout()->device() != "cuda",
-          "a CPU block (a distribute/backend on CPU): the solve has no CUDA "
-          "kernel yet");
   require(uniform(block.coord()->x1f_interior()),
           "uniform x1 spacing (no stretched geometry/x1f): only uniform cells "
           "are tested");
@@ -250,6 +241,46 @@ void ImplicitHydroImpl::set_explicit_x1(torch::Tensor const &total,
   if (options->net_flux() != "donor") _nf_wlr.set_data(wlr.clone());
 }
 
+void ImplicitHydroImpl::update_net_flux_grid_(torch::Tensor const &w) {
+  auto pcoord = phydro->pmb->pcoord;
+  auto const &type = pcoord->options->type();
+  int const nx1 = pcoord->options->nx1(), is = pcoord->il();
+  X1GridKey key(pcoord->x1f, pcoord->x1v, is, is + nx1, is, is + nx1,
+                phydro->options->grav()->grav1(), x1_measure(type));
+  auto &g = _nf_grid;
+  if (g.key == key && g.rows.device() == w.device()) return;
+
+  g.rows = torch::zeros({7, nx1}, w.options().dtype(torch::kFloat64));
+  g.kt0 = g.kt1 = 0.;
+  if (phydro->radial_exact_work()) {
+    _gw.update_rows(key, w, nx1);
+    g.rows[0].copy_(_gw.k_lo());
+    g.rows[1].copy_(_gw.k_mid());
+    g.rows[2].copy_(_gw.k_hi());
+    g.kt0 = _gw.k_t0().item<double>();
+    g.kt1 = _gw.k_t1().item<double>();
+  }
+  // the grid's factors (NetFluxColumn): the solid angle cancels, so one
+  // column's hold for all
+  auto factor = g.rows.narrow(0, 3, 4);
+  factor.fill_(1.);
+  if (type == "gnomonic-equiangle") {
+    int const k0 = pcoord->kl(), j0 = pcoord->jl();
+    auto Af = pcoord->face_area1()[k0][j0].narrow(0, is, nx1 + 1);
+    auto per_vol = 1. / pcoord->cell_volume()[k0][j0].narrow(0, is, nx1);
+    auto rf = pcoord->x1f.narrow(0, is, nx1 + 1);
+    auto rc = pcoord->x1v.narrow(0, is, nx1);
+    auto lo = Af.narrow(0, 0, nx1) * per_vol,
+         hi = Af.narrow(0, 1, nx1) * per_vol;
+    factor[0].copy_(lo * pcoord->dx1f[is]);
+    factor[1].copy_(hi * pcoord->dx1f[is]);
+    factor[2].copy_(2. * lo * (rc - rf.narrow(0, 0, nx1)));
+    factor[3].copy_(2. * hi * (rf.narrow(0, 1, nx1) - rc));
+  }
+  g.dz = pcoord->dx1f[is].item<double>();
+  g.key = key;
+}
+
 torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
                                                    torch::Tensor const &w,
                                                    StepDt dt, FluxRegister *reg,
@@ -258,9 +289,9 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   auto const &hydro = *phydro;
   auto pcoord = hydro.pmb->pcoord;
   bool const again = base.defined();
-  TORCH_CHECK(w.is_cpu() && du.is_cpu(),
-              "[ImplicitHydro] integration/vic-net-flux requires a CPU block: "
-              "the solve has no CUDA kernel yet");
+  TORCH_CHECK((w.is_cpu() || w.is_cuda()) && du.device() == w.device(),
+              "[ImplicitHydro] integration/vic-net-flux requires a CPU or CUDA "
+              "block");
   TORCH_CHECK(
       w.scalar_type() == torch::kFloat64 && du.scalar_type() == torch::kFloat64,
       "[ImplicitHydro] integration/vic-net-flux requires an FP64 solve");
@@ -383,36 +414,9 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
     tlr = columns(torch::cat(ts, 0));
   }
 
-  double const grav = hydro.options->grav()->grav1();
-  auto rows = torch::zeros({3, nx1}, torch::kFloat64);
-  double kt0 = 0., kt1 = 0.;
-  if (hydro.radial_exact_work()) {
-    X1GridKey key(pcoord->x1f, pcoord->x1v, is, is + nx1, is, is + nx1, grav,
-                  x1_measure(pcoord->options->type()));
-    _gw.update_rows(key, w, nx1);
-    rows[0].copy_(_gw.k_lo());
-    rows[1].copy_(_gw.k_mid());
-    rows[2].copy_(_gw.k_hi());
-    kt0 = _gw.k_t0().item<double>();
-    kt1 = _gw.k_t1().item<double>();
-  }
-
-  // the grid's factors (NetFluxColumn): the solid angle cancels, so one
-  // column's hold for all
-  auto factor = torch::ones({4, nx1}, torch::kFloat64);
-  if (sphere) {
-    int const k0 = pcoord->kl(), j0 = pcoord->jl();
-    auto Af = pcoord->face_area1()[k0][j0].narrow(0, is, nx1 + 1);
-    auto per_vol = 1. / pcoord->cell_volume()[k0][j0].narrow(0, is, nx1);
-    auto rf = pcoord->x1f.narrow(0, is, nx1 + 1);
-    auto rc = pcoord->x1v.narrow(0, is, nx1);
-    auto lo = Af.narrow(0, 0, nx1) * per_vol,
-         hi = Af.narrow(0, 1, nx1) * per_vol;
-    factor[0].copy_(lo * pcoord->dx1f[is]);
-    factor[1].copy_(hi * pcoord->dx1f[is]);
-    factor[2].copy_(2. * lo * (rc - rf.narrow(0, 0, nx1)));
-    factor[3].copy_(2. * hi * (rf.narrow(0, 1, nx1) - rc));
-  }
+  update_net_flux_grid_(w);
+  auto const &grid_rows = _nf_grid.rows;
+  auto const factor = grid_rows.narrow(0, 3, 4);
 
   //// ---- solve ---- ////
   auto dr = torch::empty_like(Lr), dm = torch::empty_like(Lm),
@@ -420,8 +424,9 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
   auto Fr = torch::empty_like(Ar), Ft = torch::empty_like(At),
        Ge = torch::empty_like(Ae);
   int64_t const ncol = rho.size(0);
-  auto bits = torch::zeros({ncol}, torch::kInt32);
-  std::atomic<int> most{0}, cycles{0}, limited{0}, shorts{0};
+  auto const ints = torch::dtype(torch::kInt32).device(w.device());
+  auto bits = torch::zeros({ncol}, ints);
+  auto counts = torch::zeros({ncol, 4}, ints);
   auto finite = [](torch::Tensor const &t) {
     return torch::isfinite(t).flatten(1).all(1);
   };
@@ -429,51 +434,32 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
               finite(Lm) & finite(Le) & finite(Ar) & finite(At) & finite(Ae);
   if (ylr.defined()) good = good & finite(ylr) & finite(Hlr) & finite(tlr);
 
-  NetFluxColumn q0;
-  q0.n = nx1, q0.ng = ng;
-  q0.dt = post_dt.value(), q0.h = dt.value();
-  q0.dz = pcoord->dx1f[is].item<double>(), q0.grav = grav;
-  q0.cv = cv.data_ptr<double>(), q0.R = R.data_ptr<double>();
-  q0.klo = rows.data_ptr<double>(), q0.kmid = q0.klo + nx1;
-  q0.khi = q0.kmid + nx1, q0.kt0 = kt0, q0.kt1 = kt1;
-  q0.rule = rule;
-  q0.narrow = hydro.fp32();
-  q0.alo = factor.data_ptr<double>(), q0.ahi = q0.alo + nx1;
-  q0.wlo = q0.ahi + nx1, q0.whi = q0.wlo + nx1;
-  auto at_column = [](torch::Tensor const &t, int64_t c) {
-    return t.data_ptr<double>() + c * t.size(1) * t.size(2);
+  auto at = [](torch::Tensor const &t) {  // of column 0
+    return t.defined() ? t.data_ptr<double>() : nullptr;
   };
-  auto const *ok = good.data_ptr<bool>();
-  auto *bit = bits.data_ptr<int32_t>();
-  at::parallel_for(0, ncol, 1, [&](int64_t first, int64_t last) {
-    NetFluxWork work;
-    for (int64_t c = first; c < last; ++c) {
-      if (!ok[c]) {
-        bit[c] = kVicInputNonfinite;
-        continue;
-      }
-      auto q = q0;
-      q.rho = at_column(rho, c), q.vel = at_column(vel, c);
-      q.pres = at_column(pres, c);
-      q.Lr = at_column(Lr, c), q.Lm = at_column(Lm, c), q.Le = at_column(Le, c);
-      q.Ar = at_column(Ar, c), q.At = at_column(At, c), q.Ae = at_column(Ae, c);
-      q.ylr = q.Hlr = q.tlr = nullptr;
-      if (ylr.defined()) {
-        q.ylr = at_column(ylr, c), q.Hlr = at_column(Hlr, c);
-        q.tlr = at_column(tlr, c);
-      }
-      NetFluxResult r{at_column(dr, c), at_column(dm, c), at_column(de, c),
-                      at_column(Fr, c), at_column(Ft, c), at_column(Ge, c)};
-      if (!net_flux_column(q, r, work)) {
-        bit[c] = kVicSingular;
-        continue;
-      }
-      int seen = most.load();
-      while (seen < r.iterations &&
-             !most.compare_exchange_weak(seen, r.iterations));
-      cycles += r.cycle, limited += r.limited, shorts += r.short_cells;
-    }
-  });
+  NetFluxColumns cols;
+  auto &q = cols.q;
+  q.n = nx1, q.ng = ng;
+  q.dt = post_dt.value(), q.h = dt.value();
+  q.dz = _nf_grid.dz, q.grav = hydro.options->grav()->grav1();
+  q.cv = at(cv), q.R = at(R);
+  q.rho = at(rho), q.vel = at(vel), q.pres = at(pres);
+  q.Lr = at(Lr), q.Lm = at(Lm), q.Le = at(Le);
+  q.Ar = at(Ar), q.At = at(At), q.Ae = at(Ae);
+  q.ylr = at(ylr), q.Hlr = at(Hlr), q.tlr = at(tlr);
+  q.klo = at(grid_rows), q.kmid = q.klo + nx1, q.khi = q.kmid + nx1;
+  q.kt0 = _nf_grid.kt0, q.kt1 = _nf_grid.kt1;
+  q.alo = q.khi + nx1, q.ahi = q.alo + nx1;
+  q.wlo = q.ahi + nx1, q.whi = q.wlo + nx1;
+  q.rule = rule;
+  q.narrow = hydro.fp32();
+  cols.out = {at(dr), at(dm), at(de), at(Fr), at(Ft), at(Ge)};
+  cols.ok = good.data_ptr<bool>();
+  cols.bit = bits.data_ptr<int32_t>();
+  cols.counts = counts.data_ptr<int32_t>();
+  if (!_nf_work.defined() || _nf_work.device() != w.device())
+    _nf_work = torch::empty({0}, w.options().dtype(torch::kFloat64));
+  at::native::net_flux_columns(w.device().type(), cols, ncol, _nf_work);
   bits.masked_fill_(
       (bits == 0) & (finite(dr) & finite(dm) & finite(de)).logical_not(),
       int32_t(kVicResultNonfinite));
@@ -492,10 +478,11 @@ torch::Tensor ImplicitHydroImpl::forward_net_flux_(torch::Tensor du,
       .copy_(bits.view({pcoord->options->nx3(), pcoord->options->nx2()}));
   _status.bitwise_or_(sbits);
   _stage_failed.copy_(sbits != 0);
-  _nf_stats[0] = std::max(_nf_stats[0].item<double>(), double(most.load()));
-  _nf_stats[1] += cycles.load();
-  _nf_stats[2] += limited.load();
-  _nf_stats[3] += shorts.load();
+  // no host read: the most repeats, and the sums of the other three
+  _nf_stats[0].copy_(
+      torch::maximum(_nf_stats[0], counts.select(1, 0).amax().to(_nf_stats)));
+  _nf_stats.narrow(0, 1, 3).add_(
+      counts.narrow(1, 1, 3).sum(0).to(_nf_stats));
 
   //// ---- the result: the solved increment replaces the explicit one ---- ////
   auto put = [&](torch::Tensor const &rho_rows, torch::Tensor const &mom,

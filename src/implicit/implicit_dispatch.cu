@@ -13,6 +13,7 @@
 
 #include "implicit_dispatch.hpp"
 #include "vic_kernels.h"
+#include "vic_net_flux_impl.h"
 
 namespace snap {
 
@@ -121,11 +122,26 @@ void donor_cap_cuda(at::Tensor& P, at::Tensor const& held, int is, int ie) {
   });
 }
 
+// the net-flux solve, one thread and one scratch a column
+void net_flux_columns_cuda(NetFluxColumns const& columns, int64_t ncol,
+                           at::Tensor& work) {
+  at::cuda::CUDAGuard device_guard(work.device());
+  int64_t const stride = NetFluxWork::size(columns.q.n, columns.q.ng);
+  if (work.numel() < ncol * stride)
+    work = at::empty({ncol, stride}, work.options());
+  auto* scratch = work.data_ptr<double>();
+  auto const cols = columns;
+  at::native::launch_legacy_kernel<128, 1>(ncol, [=] __device__(int c) {
+    cols(c, scratch + c * stride);
+  });
+}
+
 }  // namespace snap
 
 namespace at::native {
 
 REGISTER_CUDA_DISPATCH(vic_stage, &snap::vic_stage<snap::CudaColumns>);
 REGISTER_CUDA_DISPATCH(donor_cap, &snap::donor_cap_cuda);
+REGISTER_CUDA_DISPATCH(net_flux_columns, &snap::net_flux_columns_cuda);
 
 }  // namespace at::native

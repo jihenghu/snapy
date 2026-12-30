@@ -1,7 +1,11 @@
 // eigen
 #include <Eigen/Dense>
 
+// C/C++
+#include <vector>
+
 // torch
+#include <ATen/Parallel.h>
 #include <ATen/TensorIterator.h>
 #include <torch/torch.h>
 
@@ -10,6 +14,7 @@
 
 #include "implicit_dispatch.hpp"
 #include "vic_kernels.h"
+#include "vic_net_flux_impl.h"
 
 namespace snap {
 
@@ -113,15 +118,26 @@ void donor_cap_cpu(at::Tensor& P, at::Tensor const& held, int is, int ie) {
   }
 }
 
+// the net-flux solve, the columns in parallel, one scratch a thread
+void net_flux_columns_cpu(NetFluxColumns const& columns, int64_t ncol,
+                          at::Tensor&) {
+  at::parallel_for(0, ncol, 1, [&](int64_t first, int64_t last) {
+    std::vector<double> work(NetFluxWork::size(columns.q.n, columns.q.ng));
+    for (int64_t c = first; c < last; ++c) columns(c, work.data());
+  });
+}
+
 }  // namespace snap
 
 namespace at::native {
 
 DEFINE_DISPATCH(vic_stage);
 DEFINE_DISPATCH(donor_cap);
+DEFINE_DISPATCH(net_flux_columns);
 
 REGISTER_ALL_CPU_DISPATCH(vic_stage, &snap::vic_stage<snap::CpuColumns>);
 REGISTER_ALL_CPU_DISPATCH(donor_cap, &snap::donor_cap_cpu);
+REGISTER_ALL_CPU_DISPATCH(net_flux_columns, &snap::net_flux_columns_cpu);
 
 REGISTER_MPS_DISPATCH(vic_stage,
                       &snap::OnHost<&snap::vic_stage<snap::CpuColumns>>::run);

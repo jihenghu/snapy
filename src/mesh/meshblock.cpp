@@ -58,13 +58,13 @@ void check_net_flux_attach(HydroImpl const *phydro, bool ok, char const *what) {
   TORCH_CHECK(ok || !icorr || !icorr->net_flux_on(),
               "[MeshBlock] integration/vic-net-flux requires ", what);
 }
-constexpr char const *kNetFluxCpu =
-    "a CPU block: the solve has no CUDA kernel yet";
+constexpr char const *kNetFluxDevice = "a CPU or CUDA block";
 }  // namespace
 
 void MeshBlockImpl::to(torch::Device device, torch::Dtype dtype,
                        bool non_blocking) {
-  check_net_flux_attach(phydro.get(), device.is_cpu(), kNetFluxCpu);
+  check_net_flux_attach(phydro.get(), device.is_cpu() || device.is_cuda(),
+                        kNetFluxDevice);
   if (policy.owns_dtypes())
     torch::nn::Module::to(device, non_blocking);
   else
@@ -86,7 +86,8 @@ void MeshBlockImpl::to(torch::Dtype dtype, bool non_blocking) {
   if (_executor) _executor->invalidate(_executor_index);
 }
 void MeshBlockImpl::to(torch::Device device, bool non_blocking) {
-  check_net_flux_attach(phydro.get(), device.is_cpu(), kNetFluxCpu);
+  check_net_flux_attach(phydro.get(), device.is_cpu() || device.is_cuda(),
+                        kNetFluxDevice);
   torch::nn::Module::to(device, non_blocking);
   if (pcoord) pcoord->build_grid_constants();  // on the new device/dtype
   if (phydro && phydro->picorr) phydro->picorr->build_grid_constants();

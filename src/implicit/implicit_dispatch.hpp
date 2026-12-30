@@ -47,6 +47,8 @@ struct VicParams {
   bool reflect_lower = false, reflect_upper = false;
 };
 
+struct NetFluxColumns;  // vic_net_flux_impl.h
+
 }  // namespace snap
 
 namespace at::native {
@@ -55,9 +57,14 @@ using vic_stage_fn = void (*)(at::TensorIterator& iter,
                               snap::VicParams const& prm);
 using donor_cap_fn = void (*)(at::Tensor& P, at::Tensor const& held, int is,
                               int ie);
+using net_flux_columns_fn = void (*)(snap::NetFluxColumns const& columns,
+                                     int64_t ncol, at::Tensor& work);
 
 //! the VIC column solve, one stage per call (vic_kernels.h)
 DECLARE_DISPATCH(vic_stage_fn, vic_stage);
 DECLARE_DISPATCH(donor_cap_fn, donor_cap);
+//! the net-flux solve of columns 0 .. ncol - 1; work: scratch that a device
+//! allocates at its first call and keeps (a CPU leaves it alone)
+DECLARE_DISPATCH(net_flux_columns_fn, net_flux_columns);
 
 }  // namespace at::native
