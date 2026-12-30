@@ -15,6 +15,7 @@ import sys
 import numpy as np
 import snapy
 import torch
+from test_vic_net_flux import begin
 from test_vic_net_flux_solve import FILTER, G, NINE, RK3, T0, Pair, balanced, contact, filtered, matches_the_equations
 
 ATOM = {"H": 1.008, "He": 4.002602, "N": 14.007, "O": 15.999, "S": 32.06}
@@ -207,10 +208,10 @@ def test_clouds_at_rest_stay():
     """40 steps of 250 s from 5e-5 m/s noise."""
     for species, scheme in ((WATER, 1), (JUPITER, 9)):
         s = cloudy(species, n=48, scheme=scheme)
-        w = s.load(s.mesh, clouds_at(s))[0]["hydro_w"][..., G:-G].clone()
+        w = s.load(s.mesh, clouds_at(s))[0]["hydro_w"][..., G:-G].cpu().clone()
         w = snapy.balance_column(w, torch.full((s.n,), s.dz, dtype=torch.float64), -s.g)[0]
         w[1] = 5.0e-5 * torch.randn(w[1].shape, dtype=w.dtype, generator=torch.manual_seed(1))
-        state = s.mesh.initialize([{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])[0]
+        state = begin(s.mesh, [{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])
         for _ in range(40):
             advance(s, state, 250.0)
             assert int(s.mesh.check_redo(state)) == 0

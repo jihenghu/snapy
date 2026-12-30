@@ -931,6 +931,29 @@ snapy_add_python_test(test_density_ref_width_jump TIMEOUT 300 LABELS "python;hyd
 
 # CUDA variants reuse the same scripts and assertions.
 if(CUDA)
+  # integration/vic-net-flux: CPU against CUDA, then the net-flux tests with
+  # their blocks on the device (DEVICE, test_vic_net_flux.py device())
+  function(net_flux_cuda name script timeout)
+    snapy_add_python_test(${name} SCRIPT ${script}.py ARGS ${ARGN} TIMEOUT ${timeout}
+      LABELS "python;hydro;implicit;cuda")
+    set_tests_properties(${name}_python PROPERTIES SKIP_RETURN_CODE 125)
+    if(NOT script STREQUAL "test_vic_net_flux_cuda")
+      set_tests_properties(${name}_python PROPERTIES ENVIRONMENT "DEVICE=cuda")
+    endif()
+  endfunction()
+  net_flux_cuda(test_vic_net_flux_cuda test_vic_net_flux_cuda 1800
+    test_total_state test_cartesian test_cartesian_closed_everywhere test_no_host_read_added
+    test_auto_execution_is_eager)
+  net_flux_cuda(test_vic_net_flux_cuda_sphere test_vic_net_flux_cuda 1800
+    test_sphere test_saturation_adjustment test_saturation_adjustment_closed_everywhere)
+  net_flux_cuda(test_vic_net_flux_cuda_sphere_closed test_vic_net_flux_cuda 1800
+    test_sphere_closed_everywhere)
+  net_flux_cuda(test_vic_net_flux_cuda_rest test_vic_net_flux_cuda 1800 test_rest)
+  foreach(_t test_vic_net_flux test_vic_net_flux_solve test_vic_net_flux_clouds
+          test_vic_net_flux_sphere test_vic_net_flux_sphere_clouds
+          test_vic_net_flux_fp32 test_vic_net_flux_fp32_sphere)
+    net_flux_cuda(${_t}_on_cuda ${_t} 1800)
+  endforeach()
   snapy_add_python_test(test_fp32_horizontal_sweep_cuda
     SCRIPT test_fp32_horizontal_sweep.py ARGS --device cuda
     TIMEOUT 120 LABELS "python;hydro;cuda;fp32-foundations;fp32-compute")

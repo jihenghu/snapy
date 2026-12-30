@@ -73,8 +73,27 @@ def options(cfg):
         return snapy.MeshOptions.from_yaml(f.name)
 
 
+def device():
+    """Where the blocks of these tests run: DEVICE, which snapy's layout reads
+    too. The CUDA variants of the tests set it (tests/CMakeLists.txt)."""
+    return torch.device(os.environ.get("DEVICE", "cpu"))
+
+
+def place(mesh):
+    """The mesh with its blocks on device()."""
+    if device().type != "cpu":
+        for block in mesh.blocks:
+            block.to(device())
+    return mesh
+
+
+def begin(mesh, states):
+    """mesh.initialize from primitives made on the CPU; the states alone."""
+    return mesh.initialize([{k: v.to(device()) for k, v in q.items()} for q in states])[0]
+
+
 def build(cfg):
-    return snapy.Mesh(options(cfg))
+    return place(snapy.Mesh(options(cfg)))
 
 
 def message(call, *args):
@@ -101,7 +120,7 @@ def step(mesh):
     g = [3 if n > 1 else 0 for n in nx]
     w = torch.zeros(7, 1, nx[1] + 2 * g[1], nx[0] + 2 * g[0], dtype=torch.float64)
     w[0], w[4], w[5], w[6] = 0.1, 1.0e5, 0.2, 0.1
-    state = mesh.initialize([{"hydro_w": w}])[0]
+    state = begin(mesh, [{"hydro_w": w}])
     mesh.forward(state, 0.1, 0)
     return state[0]["hydro_u"]
 
@@ -262,17 +281,16 @@ def test_refuses_user_forcing():
     print("refused  user stage forcing:", said)
 
 
-def test_refuses_cuda_block():
-    # refused before the move, so a CPU build shows it too
-    said = message(build(deck()).blocks[0].to, torch.device("cuda"))
-    assert KEY + " requires a CPU block" in said, said
-    print("refused  move to CUDA:", said)
+def test_refuses_other_devices():
+    """CPU and CUDA blocks are accepted, any other device is refused before the
+    move, so this needs no CUDA build."""
+    said = message(build(deck()).blocks[0].to, torch.device("meta"))
+    assert KEY + " requires a CPU or CUDA block" in said, said
+    print("refused  move to another device:", said)
     opts = options(deck())
-    opts.block().layout().device("cuda")  # as a CUDA backend sets it
-    said = message(snapy.Mesh, opts)
-    assert KEY + " requires a CPU block" in said, said
-    print("refused  CUDA block:", said)
-    build(deck()).blocks[0].to(torch.device("cpu"))
+    opts.block().layout().device("cuda")  # as DEVICE=cuda sets it
+    snapy.Mesh(opts)
+    build(deck()).blocks[0].to(device())
 
 
 def test_refuses_chemistry():
@@ -383,7 +401,7 @@ def test_supported_decks_run():
             mesh = build(deck(**entries))
             w = torch.zeros(5, 1, 1, 22, dtype=torch.float64)
             w[0], w[4] = 0.1, 1.0e5
-            state = mesh.initialize([{"hydro_w": w}])[0]
+            state = begin(mesh, [{"hydro_w": w}])
             mesh.forward(state, 0.1, 0)
         else:
             mesh = build(deck(**entries))
@@ -447,7 +465,7 @@ def switched(**entries):
     """The closure-off block by the explicit call, after one stage."""
     opts = options(deck(**{V: False}, **entries))
     opts.block().hydro().icorr().test_only_closure_off(True)
-    mesh = snapy.Mesh(opts)
+    mesh = place(snapy.Mesh(opts))
     return step(mesh), solves(mesh)
 
 

@@ -20,7 +20,7 @@ import sys
 import numpy as np
 import snapy
 import torch
-from test_vic_net_flux import build, deck, message
+from test_vic_net_flux import begin, build, deck, message
 from test_vic_net_flux_solve import CVR, MU, RK3, RU, T0, balanced
 
 G = 3  # ghost cells
@@ -63,7 +63,7 @@ class Sphere:
             cfg["dynamics"]["acoustic-filter"] = False
             self.twin, self.ready = build(cfg), None
         self.cos = self.cells(self.mesh, "coord.cosine_cell_kj", radial=False)[0]
-        rf = self.buffer(self.mesh, "coord.x1f")[0].numpy()[G:-G]
+        rf = self.buffer(self.mesh, "coord.x1f")[0].cpu().numpy()[G:-G]
         self.rf, self.rc = rf, 0.5 * (rf[1:] + rf[:-1])
         self.h = np.diff(rf)
         self.A = rf**2  # per unit solid angle, as V
@@ -96,7 +96,7 @@ class Sphere:
         out = []
         for t in blocks:
             t = t[..., G : G + self.nc, G : G + self.nc, :]
-            out.append((t[..., G : G + self.n + faces] if radial else t).numpy().copy())
+            out.append((t[..., G : G + self.n + faces] if radial else t).cpu().numpy().copy())
         out = np.stack(out)
         return np.moveaxis(out, 0, -4) if out.ndim > 4 else out[None]
 
@@ -133,7 +133,7 @@ class Sphere:
         rho = r.sum(0, keepdims=True)
         w = torch.from_numpy(np.concatenate((rho, v, p[None], r[1:] / rho)))
         pad = lambda t: torch.nn.functional.pad(t, (G,) * 6, mode="replicate")
-        return mesh.initialize([{"hydro_w": pad(w[:, b])} for b in range(6)])[0]
+        return begin(mesh, [{"hydro_w": pad(w[:, b])} for b in range(6)])
 
     def state(self, state, key="hydro_u"):
         return self.stack([s[key] for s in state])

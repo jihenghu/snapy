@@ -22,7 +22,7 @@ import sys
 import numpy as np
 import snapy
 import torch
-from test_vic_net_flux import build, deck
+from test_vic_net_flux import begin, build, deck
 
 RU = 8.31446261815324
 MU = np.array([0.002016, 0.004002602, 0.018015])
@@ -82,7 +82,7 @@ class Pair:
         """The owned columns, x3 and x2 in one index."""
         t = t[..., G:-G, :] if self.n2 > 1 else t
         t = t[..., G:-G, :, :] if self.n3 > 1 else t
-        return t.flatten(-3, -2).numpy().copy()
+        return t.flatten(-3, -2).cpu().numpy().copy()
 
     def cells(self, t):
         return self.columns(t[..., G:-G])
@@ -113,7 +113,7 @@ class Pair:
         w = w.reshape(-1, self.n3, self.n2, self.n)
         ghosts = [np.pad(np.arange(m), G if m > 1 else 0, mode="edge") for m in (self.n3, self.n2)] + [np.pad(np.arange(self.n), G, mode="edge")]
         full = w[:, ghosts[0]][:, :, ghosts[1]][..., ghosts[2]]
-        return mesh.initialize([{"hydro_w": full}])[0]
+        return begin(mesh, [{"hydro_w": full}])
 
     def fill(self, state):
         """The driver's part with custom ends: copy the end cells outwards."""
@@ -151,7 +151,7 @@ class Pair:
                 more = more.narrow(other, G, more.size(other) - 2 * G)
             kept = [i for i in range(more.size(0)) if i not in (d, 4)]
             assert abs(more[kept]).max() < 1e-13 * abs(b[kept]).max()
-            add = add - dt / self.dx * (more.narrow(axis, 1, n) - more.narrow(axis, 0, n)).flatten(-3, -2).numpy()
+            add = add - dt / self.dx * (more.narrow(axis, 1, n) - more.narrow(axis, 0, n)).flatten(-3, -2).cpu().numpy()
         return add
 
     #### ---- the reference ---- ####
@@ -587,10 +587,10 @@ def test_contact_at_rest_stays():
     """A strong contact at rest, 250 s steps, 40 steps from 5e-5 m/s noise."""
     for rule in RULES:
         s = Pair(rule, n=48)
-        w = s.load(s.mesh, contact(s))[0]["hydro_w"][..., G:-G].clone()
+        w = s.load(s.mesh, contact(s))[0]["hydro_w"][..., G:-G].cpu().clone()
         w = snapy.balance_column(w, torch.full((s.n,), s.dz, dtype=torch.float64), -s.g)[0]
         w[1] = 5.0e-5 * torch.randn(w[1].shape, dtype=w.dtype, generator=torch.manual_seed(1))
-        state = s.mesh.initialize([{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])[0]
+        state = begin(s.mesh, [{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])
         for _ in range(40):
             s.mesh.set_cycle(1)
             for stage in range(3):

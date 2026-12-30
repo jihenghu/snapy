@@ -175,7 +175,7 @@ def test_rest_stays():
             s = SplitSphere(precision, species, **args)
             u = s.start(amount=0.0, cover="even") if species else s.start()
             s.load(s.mesh, u)  # builds the column
-            c = s.buffer(s.mesh, "hydro.ref.column_cells")[0][:, G:-G].numpy()
+            c = s.buffer(s.mesh, "hydro.ref.column_cells")[0][:, G:-G].cpu().numpy()
             w = np.zeros_like(u)
             w[0], w[4], w[5:] = c[0], c[1], c[3:, None, None, None]
             w[1] = 5.0e-5 * np.random.default_rng(1).standard_normal(w[1].shape)

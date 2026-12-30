@@ -15,7 +15,7 @@ import numpy as np
 import snapy
 import test_vic_net_flux_solve as solve_tests
 import torch
-from test_vic_net_flux import KEY, build, deck, message, options
+from test_vic_net_flux import KEY, begin, build, deck, message, options, place
 from test_vic_net_flux_clouds import ATOM, JUPITER, WATER, clouds_at
 from test_vic_net_flux_solve import FILTER, G, RK3, T0, Pair, contact
 
@@ -65,7 +65,7 @@ def closure_at(module, threshold=None, closed=True, ramp=0.0):
         recon.test_only_closure_ramp(ramp)
         if threshold is not None and (cfg["dynamics"]["precision"] == "float32" or ramp > 0):
             recon.test_only_closure_threshold(threshold)
-        return snapy.Mesh(opts)
+        return place(snapy.Mesh(opts))
 
     kept, module.build = module.build, built
     try:
@@ -231,7 +231,7 @@ def test_rest_stays():
             s = Split(precision, species, n=48, **more)
             start = (clouds_at(s, amount=0.0, **CLOUDS) if species else contact(s))
             s.load(s.mesh, start)  # builds the column
-            c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].numpy()
+            c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].cpu().numpy()
             w = np.zeros((4 + s.ng, s.nc, s.n))
             w[0], w[4], w[5:] = c[0], c[1], c[3:, None]
             w[1] = 5.0e-5 * np.random.default_rng(1).standard_normal(w[1].shape)
@@ -285,11 +285,11 @@ def moving_contact(precision, n=192, steps=20, wind=-40.0, dt=1.25, reference="e
     be heard. The reference column is smooth: the jump is all in the departures.
     Returns the largest temperature error within 14 cells and all errors."""
     s = Split(precision, None, n=n, reference=reference, scheme=9, **kw)
-    w = s.load(s.mesh, contact(s))[0]["hydro_w"][..., G:-G].double()
+    w = s.load(s.mesh, contact(s))[0]["hydro_w"][..., G:-G].cpu().double()
     w = snapy.balance_column(w, torch.full((n,), s.dz, dtype=torch.float64), -s.g)[0]
     w[1] = wind
     s = Split(precision, None, n=n, reference=reference, scheme=9, **kw)
-    state = s.mesh.initialize([{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])[0]
+    state = begin(s.mesh, [{"hydro_w": torch.nn.functional.pad(w[:, 0], (G, G), mode="replicate")[:, None]}])
     s.advance(state, dt, steps)
     T = s.prim(s.now(state))[3][0] - T0
     return abs(T[n // 2 - 14 : n // 2 + 10]).max(), T
@@ -381,7 +381,7 @@ def uniform_rest(precision, mixture, noise, steps, **kw):
     make = lambda: Split(precision, None, n=48, vapour=(0.05, 0.05), scheme=9, **kw)
     s = make()
     s.load(s.mesh, contact(s, lower=0.05))
-    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].numpy()
+    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].cpu().numpy()
     w = np.zeros((4 + s.ng, 1, s.n))
     w[0], w[4], w[5:] = c[0], c[1], c[3:, None]
     if mixture == "another":  # the same pressure and density, so another temperature
@@ -435,7 +435,7 @@ def test_one_fp32_transfer_per_face():
             for stage, (_, _, w2) in enumerate(RK3):
                 s.mesh.forward(state, dt, stage)
                 A = s.explicit_input(dt)[1]
-                net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").numpy()
+                net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").cpu().numpy()
                 N = net.reshape(len(net), -1, s.n + 1)
                 inner = N[..., 1:-1]
                 assert np.array_equal(inner, inner.astype(np.float32)), (name, stage, "not FP32 numbers")
@@ -460,7 +460,7 @@ def rest_flips(precision, steps, noise=5e-5, reference="contact", vapour=(0.8, 0
     make = lambda: Split(precision, None, n=48, reference=reference, vapour=vapour, scheme=9, **kw)
     s = make()
     s.load(s.mesh, contact(s, lower=vapour[0], upper=vapour[1]))
-    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].numpy()
+    c = s.buffer(s.mesh, "hydro.ref.column_cells")[:, G:-G].cpu().numpy()
     w = np.zeros((4 + s.ng, 1, s.n))
     w[0], w[4], w[5:] = c[0], c[1], c[3:, None]
     w[1] = noise * np.random.default_rng(1).standard_normal(w[1].shape)
@@ -477,7 +477,7 @@ def rest_flips(precision, steps, noise=5e-5, reference="contact", vapour=(0.8, 0
         for stage, (w0, w1, w2) in enumerate(RK3):
             b = s.now(state)
             s.mesh.forward(state, dt, stage)
-            net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").numpy().reshape(4 + s.ng, -1, s.n + 1)
+            net = s.buffer(s.mesh, "hydro.icorr.net_flux_net").cpu().numpy().reshape(4 + s.ng, -1, s.n + 1)
             L, F1 = s.explicit_input(dt)
             N, A = [q[s.gas].sum(0)[:, 1:-1] for q in (net, F1)]
             now, keep = N <= 0, abs(A) > 1e-10 * w2 * dt * (Z[:, 1:] + Z[:, :-1])
