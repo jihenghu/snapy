@@ -296,6 +296,17 @@ class Pair:
         return np.array(rows), np.array(scale)
 
 
+def balanced(w, dz, g):
+    """The columns of w [rows, ..., cells] in the solver's own hydrostatic
+    balance, p / rho of each cell kept. An analytic profile is not enough: at a
+    jump of the mixture it leaves a net force of 0.2 to 0.5 percent of p."""
+    n = w.shape[-1]
+    if g == 0 or n < 5:  # balance_column needs 5 cells: a shorter column keeps its start
+        return w
+    q = torch.from_numpy(w.reshape(len(w), 1, -1, n))
+    return snapy.balance_column(q, torch.from_numpy(dz + np.zeros(n)), -g)[0].numpy().reshape(w.shape)
+
+
 def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, upper=0.05, shear=(0.0, 0.0), jump=0.0, add=0.0):
     """An isothermal vapour contact in hydrostatic balance, with noise [m/s].
     The tangential wind gets shear [m/s] from the bottom to the top, jump at
@@ -310,6 +321,7 @@ def contact(s, wind=0.0, tangential=(0.0, 0.0), noise=0.0, seed=1, lower=0.8, up
     Rm = np.tensordot(s.R, y, 1)
     p = 1.0e5 * np.exp(np.cumsum(s.g * s.dz / (Rm * T0), -1))
     w[4], w[0] = p, p / (Rm * T0)
+    w = balanced(w, s.dz, s.g)
     rng = np.random.default_rng(seed)
     w[1] = wind + noise * rng.standard_normal((nc, n))
     for i in (0, 1):

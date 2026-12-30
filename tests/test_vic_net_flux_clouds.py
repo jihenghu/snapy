@@ -15,7 +15,7 @@ import sys
 import numpy as np
 import snapy
 import torch
-from test_vic_net_flux_solve import FILTER, G, NINE, RK3, T0, Pair, contact, filtered, matches_the_equations
+from test_vic_net_flux_solve import FILTER, G, NINE, RK3, T0, Pair, balanced, contact, filtered, matches_the_equations
 
 ATOM = {"H": 1.008, "He": 4.002602, "N": 14.007, "O": 15.999, "S": 32.06}
 WATER = [
@@ -68,6 +68,7 @@ def clouds_at(s, amount=0.05, lower=0.6, upper=0.05, T=T0, wind=0.0, noise=0.0, 
     Rm = np.tensordot(s.R, y, 1)
     p = 1.0e5 * np.exp(np.cumsum(s.g * s.dz / (Rm * T), -1))
     w[4], w[0] = p, p / (Rm * T)
+    w = balanced(w, s.dz, s.g)
     rng = np.random.default_rng(seed)
     w[1] = wind + noise * rng.standard_normal((nc, n))
     for i in (0, 1):
