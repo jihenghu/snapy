@@ -98,5 +98,5 @@ At `293c76c7f5818285b75785065aac6b9bdea37fe5`, Release, FP64, on a busy machine 
 ## Not covered
 
 - Several blocks per panel, more than 40 steps, strong wind over many steps (#486), vertical Courant above 1 with clouds.
-- FP32, the perturbation form and CUDA: refused. `vic-net-flux-fp32-cuda-list.md` lists what they need, and `vic-net-flux-fp32.md` describes the FP32 perturbation form that followed.
+- FP32, the perturbation form and CUDA: refused. `vic-net-flux-fp32-cuda-list.md` lists what they need, and `vic-net-flux-fp32.md` describes the FP32 perturbation form that followed. CUDA runs since `vic-net-flux-cuda.md`.
 - Settling, kinetics and Coriolis: refused.

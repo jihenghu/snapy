@@ -1,5 +1,7 @@
 # `vic-net-flux: donor`: what FP32 with the perturbation form, and then CUDA, would change
 
+**Both parts have been done since:** `vic-net-flux-fp32.md` and `vic-net-flux-cuda.md`. The list below is kept as it was written.
+
 From reading the code at `293c76c7f5818285b75785065aac6b9bdea37fe5` only. **Nothing here was coded, built or run.** Line numbers are at that commit. Points marked *hypothesis* need a test.
 
 "FP32" means `dynamics/precision: float32` with `dynamics/perturbation: true`, the form of the Jupiter case in #496: state, primitives and fluxes are stored in FP32 as departures from an FP64 reference column.

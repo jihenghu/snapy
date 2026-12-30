@@ -173,7 +173,7 @@ Before the work on the four conditions, at code `bd4b1bc04bacda736a6fe3d7858d062
 
 ## What remains for CUDA
 
-Items 1 to 9 of the CUDA table in `vic-net-flux-fp32-cuda-list.md` are all open. New with this branch: `_close_perturbation_faces` allocates FP64 copies of the cells and faces and calls the EOS on them at every stage. Its cost on a device was not measured. The two decisions above, the threshold and the closure's fallback, are better made before the device kernel is tested.
+**Done since, on the branch `design-a-fp32-cuda`: see `vic-net-flux-cuda.md`.** Graph capture stays refused. When this note was written, items 1 to 9 of the CUDA table in `vic-net-flux-fp32-cuda-list.md` were all open. New with this branch: `_close_perturbation_faces` allocates FP64 copies of the cells and faces and calls the EOS on them at every stage. Its cost on a device was not measured. The two decisions above, the threshold and the closure's fallback, are better made before the device kernel is tested.
 
 ## Not tested
 
