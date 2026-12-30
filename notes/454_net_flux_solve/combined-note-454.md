@@ -400,9 +400,33 @@ The key does not make a steep contact stable. Growth is the factor per step of a
 - Neither choice is stable at these steps. Why growth is not monotonic in the step is unknown. [[P2:371-377](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L371-L377)]
 - **Not measured:** first only against both where a clamp acts. [[P2:381](https://github.com/jihenghu/snapy/blob/371f2e3e89936131adaa6f6f600104287738482c/notes/454_net_flux_solve/PART2.md?plain=1#L381)]
 
-## C. Refinement tests (Xinyue)
+## C. Does the key change a converged answer? (Xinyue)
 
-*Held until Xinyue confirms the wording of this section.*
+> Source: Xinyue's report "Does the counterflow key change a converged answer?", a PDF posted in the study thread, SHA-256 `1a95b958043f8566d30653d15f933b0f4e18c454d725e800c3a89399aa6f88ec`. It is not on GitHub. Page numbers below refer to it.
+>
+> **In this section only, "key on" means the key of #454** at `b495250d46ffa780a8ea830daa4243a84991971e`, not design A as in section 1.
+
+- **No converged difference between key on and key off was found, and no counter-example,** where the time step resolves the motion. This is numerical evidence over the cases run, not a proof. (p. 1)
+- **What converges is the volume-mean (L1) error.** The maximum temperature error at sharp moving contacts does not fall, with the key on, with it off, or without VIC. (pp. 6, 8)
+- **Formally undecided:** the sharp contacts moving at +100 and -100 m/s, and the columns GE, GF, GD and GB, when layer depth and time step are halved together. They miss the report's own order threshold with the key on and off alike. (pp. 1, 3-5, 8)
+- **Steep contacts at rest, above an onset step:** with the key on, the error grows by a fixed factor per step, and the growth persists when layer depth and time step are halved together. With the key off the same path is far more unstable. (p. 1)
+- **Moving contacts at a fixed layer depth:** in the two worst of 174 contacts the temperature error is 9.5 to 16.1 % larger with the key on. When layer depth and time step are halved together, this gap falls to 0.9 % and 0.3 % at the finest level. For the sharp contact at -100 m/s it is still about 3 % there, with HLLC and with LMARS. (pp. 1, 4, 5, 8)
+- **Sharp 2-D contact: undecided** against a reference. The explicit runs themselves converge only slowly there at 20 m/s, and do not settle at 1 m/s. (p. 7)
+- **How fast the on-off difference falls at sharp contacts in motion** (last two halvings):
+  - At a fixed layer depth its order in the time step is 0.89 to 0.99 at -100 m/s (HLLC and LMARS) and in GE. With the +100 m/s and oscillating contacts and GF included it is 0.89 to 1.06. (pp. 2-6, 8)
+  - At a fixed Courant number, with HLLC, it is 0.54 to 0.72 for -100 m/s, GE and GF, and 0.38 to 0.55 for +100 m/s, not 1. (pp. 2-5)
+  - With LMARS it is 0.53 to 0.62 at -100 m/s and -0.23 to 0.46 at +100 m/s. At +100 m/s the difference is below 0.1 % of the error. (pp. 1, 8)
+
+My own equations draft, not Xinyue's report, measured these orders for the on-off difference in H₂O density, in a column with a 5 m/s standing sound wave: [[D:163-172](https://github.com/jihenghu/snapy/blob/6a4b75eb17bc67798fe6d0ca3fdc67c2789751d7/notes/454-counterflow-equations-draft.md?plain=1#L163-L172)]
+
+| refinement, 16 s | smooth profile | sharp contact |
+|---|---:|---:|
+| layer depth and step halved together | 1.95-2.02 | 1.11-1.76 |
+| step halved, 192 cells | 0.93-1.00 | 0.80-0.98 |
+
+Over 160 s the orders are lower: 1.32-1.60 and 1.00-1.53 when both are halved, 0.31-0.69 and 0.71-0.84 when only the step is.
+
+**The report does not contain this case, so it does not verify the table.** The sharp-contact orders of 1.11-1.76 are well above the report's orders for the ±100 m/s contacts, GE and GF, and should not be applied to them.
 
 ## D. Design A: one net flux
 
