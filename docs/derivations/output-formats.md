@@ -451,10 +451,10 @@ refuse it by name, as ruled (part 1, ruling 3) and as main does.
 [Key refusal](https://github.com/chengcli/snapy/blob/5c9370f02d5034fec7521b1c0c0f11aec6ca56de/src/output/writer_core.cpp#L342-L349)
 
 **Decided on 2026-12-30:** a step is published by its own call,
-`Sink::publish`, which is empty by default and which only the `zarr` sink
-implements. The stream makes this call right after `end_step` and before the
-`combine` line, which does not change. It runs once per step on every process,
-after that process's last block, including blocks with an empty selection.
+`Sink::publish`, which is empty by default. In lane 3's first PR only the
+`zarr` sink implements it. The stream makes this call right after `end_step` and
+before the `combine` line, which does not change. It runs once per step on every
+process, after that process's last block, including blocks with an empty selection.
 `combine: false` is therefore not refused and does not stop publishing, and an
 explicit `combine: true` on a `zarr` entry has no effect. This keeps the
 lane 1 ruling (part 1, ruling 2) that a format's own step completion is
@@ -511,10 +511,26 @@ the final restart file still holds the state if the deck writes restarts. The
 user documentation tells users that ending a run on an output time keeps its
 last state in Zarr. Lane 3's first PR tests stop and resume with the real sink,
 both on and between output times, with every scheduled step stored exactly once.
+A further case is untested: a run resumes with an output due at the restored
+time, stops at once, and is resumed again, and that output must then be stored
+exactly once. It needs a restart from a run that made only the final pass,
+because a restart written after the ordinary output call already holds a later
+due time. The resume must also use a driver that skips the first output call.
 [Final pass on main](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L562-L564) ·
 [Opt-in, off by default](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/output_type.hpp#L120) ·
 [Saved schedule](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/src/output/restart.cpp#L112-L127) ·
-[Stock driver](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/examples/straka.cpp#L155-L176)
+[Stock driver](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/examples/straka.cpp#L155-L176) ·
+[Skipped first call](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/examples/run_hydro.cpp#L156-L158)
+
+Lane 3's first PR also carries the fix for
+[#510](https://github.com/chengcli/snapy/issues/510), where the final restart
+after a stop signal holds the next step's state under the old time and cycle.
+The fix and its tests are Sihe's, on `cshsgy/snapy` branch
+`sihe/510-signal-restart`. They come in by a plain merge that keeps their SHAs,
+starting with [`3bfb700c`](https://github.com/cshsgy/snapy/commit/3bfb700cc0bbc3e24496457e5bd8a53978d5f84a) and
+[`c2a1a41d`](https://github.com/cshsgy/snapy/commit/c2a1a41d0c8ab5bac3c1863a110cc279bdf142b5).
+The PR text names the branch head that was merged. The #510 tests and lane 3's
+resume tests must both pass on the PR's final head.
 
 **Proposed:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
