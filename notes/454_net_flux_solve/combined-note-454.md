@@ -557,7 +557,7 @@ What these rows do not show:
 
 ## K. Before this note can carry a recommendation
 
-- C7 needs a result, and C5 needs an agreed outcome.
+- C7 still needs a result. C5 is recorded as **not passed**: 2 of its 31 scored comparisons are marked, both on `fp32_chemistry`, because the species clamp acted (section 8).
 - The date is three working days after the last phase 1 score is posted. Cheng ruled this, and noted that the note may come out before the cloud and CUDA results. [[PL:466](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L466)]
 - The final choice of face rule and any merge are Cheng's.
 - #454 stays on hold. Its head is `b495250d46ffa780a8ea830daa4243a84991971e`. [[PL:3](https://github.com/jihenghu/snapy/blob/9af2e0288fecfa73e51edcbcab2638857a32fc45/notes/454_net_flux_solve/prototype-plan-454-v2.md?plain=1#L3)]
