@@ -385,8 +385,8 @@ and key validation. Lane 3 carries the direct host-float32 path:
 with a test on the float32 sink. Jiheng identified how the
 existing sink and combine hook could support the core mechanism. Xi's
 ordering still puts the lane 1 seam first. `ZARR` is off by default. It stays
-off in the release wheels until its lane has merged and the CI job with the
-options on has been green on main. It then goes on first, as its own small PR,
+off in the release wheels until its lane has merged and its own CI job has been
+green on main. It then goes on first, as its own small PR,
 with libzstd linked statically and its licence notice ([CANOE-112][q6]).
 Current PNetCDF defaults to on for Linux and off for Apple. [Sink][sink] ·
 [Writer][writer] · [Build options][build-options]
@@ -405,11 +405,14 @@ float64 and the coordinates follow the stream's precision, as ruled (part 1,
 ruling 3, and part 4, ruling 2). [Text of the rulings](https://github.com/cshsgy/snapy/blob/c5d7e9cc04d342ccb51405bb85525af2bb6bdd62/notes/output_rulings/cheng-rulings-2026-12-12.md)
 Compare the float32 cast of `time` against the default NetCDF time.
 For fields missing an axis, use the blocks at index zero along that axis.
-Static coordinates take their values from the matching edge blocks. The root
-process writes the coordinates, `time` and all metadata, as ruled in
-[CANOE-115][chunk-ruling]. **Open, for Cheng:** whether the root computes the
-lon and lat of blocks on other processes or gathers them once when it creates
-the store. [Panel map][panel] ·
+The 1D coordinates take their values from the matching edge blocks.
+**Decided (Cheng, 2026-12-31):** each block's owner writes its own 2D lon/lat
+chunk, into the staging directory on the first step. The root creates all
+metadata, including the metadata of the lon/lat arrays, and writes the 1D
+coordinates and `time`. Nothing is gathered on the root, and a shard has exactly
+one writer. [CANOE-103, comment 11006](https://fridica.atlassian.net/browse/CANOE-103)
+Lon and lat have no x1 axis, so when x1 is split, the rule above applies and the
+blocks at index zero along x1 write the chunks. [Panel map][panel] ·
 [Range and axes][axes] · [NetCDF dimensions and metadata][netcdf-layout]
 
 Use one shard per block and step, holding the block's interior, with inner
@@ -463,7 +466,8 @@ first PR adds the call to lane 1's stream, and Jiachen reviews that part. The
 PR shows that:
 
 - NetCDF, PNetCDF, budget and restart files are byte-identical to main, with
-  the writers' calls in the same order;
+  the writers' calls in the same order, except for the changes described below
+  for #430 and #510;
 - a two-process run with `combine: false` publishes every step, in a test that
   fails without the new call;
 - for `zarr`, any error on one process from frame preparation to `end_step` is
@@ -522,15 +526,40 @@ due time. The resume must also use a driver that skips the first output call.
 [Stock driver](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/examples/straka.cpp#L155-L176) ·
 [Skipped first call](https://github.com/jihenghu/snapy/blob/a5e9ab4f7844987f21d52260bf836d66d045464b/examples/run_hydro.cpp#L156-L158)
 
-Lane 3's first PR also carries the fix for
-[#510](https://github.com/chengcli/snapy/issues/510), where the final restart
+**Base of the first PR.** Lane 3's first PR starts from
+[`229dc9b1`](https://github.com/jihenghu/snapy/commit/229dc9b17a27a063565eb7adda82f04d6907fa52)
+on `jihenghu/snapy` branch `lane3-c123-guard`. That commit is a plain merge of
+the guard for [#430](https://github.com/chengcli/snapy/issues/430) (`a5e9ab4f`) and Sihe's fix for
+[#510](https://github.com/chengcli/snapy/issues/510) (`a08f8452`), so both keep their SHAs. In #510 the final restart
 after a stop signal holds the next step's state under the old time and cycle.
-The fix and its tests are Sihe's, on `cshsgy/snapy` branch
-`sihe/510-signal-restart`. They come in by a plain merge that keeps their SHAs,
-starting with [`3bfb700c`](https://github.com/cshsgy/snapy/commit/3bfb700cc0bbc3e24496457e5bd8a53978d5f84a) and
-[`c2a1a41d`](https://github.com/cshsgy/snapy/commit/c2a1a41d0c8ab5bac3c1863a110cc279bdf142b5).
-The PR text names the branch head that was merged. The #510 tests and lane 3's
-resume tests must both pass on the PR's final head.
+The #510 tests and lane 3's resume tests must both pass on the PR's final head.
+
+The PR also adds a test for a stop signal during a rejected attempt. **Not yet
+run.** The expected result is that the run stops at the last accepted state. It
+updates `docs/api/mesh.rst`, which still says that `check_redo` returns -1 to
+stop and does not describe `stop` or `stop_requested`.
+[Mesh API page](https://github.com/jihenghu/snapy/blob/229dc9b17a27a063565eb7adda82f04d6907fa52/docs/api/mesh.rst#L91-L97)
+
+Two related issues are not part of the PR. [#511](https://github.com/chengcli/snapy/issues/511), the exit code after a
+signal, is decided later, and nothing in lane 3 waits for it. [#512](https://github.com/chengcli/snapy/issues/512) is a
+separate open issue: when the retry budget runs out, the final restart holds the
+rejected step's fields.
+
+**Changed due times in restart files.** The guard changes the due time that a
+restart file saves for each output, on purpose and also in decks without `zarr`:
+
+- an output written at the restart's time saves its first schedule point after
+  that time. With `dt: 0`, or a `dt` too small to move the time, it saves the
+  next representable time. Main can save a due time that has already passed, so a
+  resumed run writes that time again;
+- an output that is due but not written at that time, as in a run that makes only
+  the final pass, saves its last schedule point at or before that time. The
+  resumed run writes the restored time once and then returns to the schedule. An
+  output with `dt: 0` keeps its due time, with the same effect.
+
+Restart files can therefore differ from main in `next_time`, and resumed runs can
+write fewer files. The PR text says so, and tests cover both cases.
+[Saved schedule](https://github.com/jihenghu/snapy/blob/229dc9b17a27a063565eb7adda82f04d6907fa52/src/output/restart.cpp#L100-L127)
 
 **Proposed:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
@@ -555,7 +584,11 @@ the root requires a time array with at least `n` steps and
 ahead of the restored counter is truncated to it, a store behind it is an
 error naming the stream and both counts, and the docs state that
 reordered output entries are not detected. The counter is restored by
-position, so the time check catches only some reorders. **Proposed order:**
+position, so the time check catches only some reorders. **Proposed, open to
+objections until noon EST on 2026-12-31:** a resumed write at a time equal to
+`time[n-1]` is refused by name, so the check becomes `time[n-1] <` the write
+time. The changed due times above land first, in the same PR, because on main a
+`dt: 0` output writes the restored time again. **Proposed order:**
 the truncation shrinks `time` first, and only then are retried shards replaced
 whole, the first step's through the staging step below. **Proposed:** adding a `zarr` output before the
 restart output in a resumed run stays an error when the counter it takes over
@@ -618,14 +651,17 @@ error belongs to its step, not to the stream.
 
 **Proposed first step.** On a stream's first step in a run, each rank writes
 its shards to a staging directory beside the store, on the same filesystem.
+They include the lon/lat chunks of its blocks. An error in writing them is
+shared like any other write error.
 In the publish call the root then:
 
 1. prepares the store. A fresh run renames any old store to an unused sibling
    name on the same filesystem, logs that path, and creates the new store with
-   time length zero. It never deletes a store in place. A restart checks the
-   names, shapes, shards, dtypes and codecs against the deck, then shrinks
+   all metadata, the 1D coordinates and time length zero. It never deletes a
+   store in place. A restart checks the names, shapes, shards, dtypes and codecs against the deck, then shrinks
    `time` first and the field arrays second;
-2. moves in exactly the shards it expects, and fails if one is missing;
+2. moves in exactly the shards it expects, lon/lat chunks included, and fails if
+   one is missing;
 3. publishes the step, growing the field arrays first and `time` last;
 4. on a fresh run, removes the renamed copy.
 
@@ -680,15 +716,16 @@ multi-block processes, deterministic publication ordering with an injected
 pause, restart with a store ahead of or behind the saved counter, and
 existing output and schedule compatibility. Proposed distributed runs use
 `torchrun` with 2 and 4 processes (including two blocks per process) and 6 and 3
-for the six-panel runs. As ruled in
-[CANOE-120](https://fridica.atlassian.net/browse/CANOE-120), one CI job on
-Ubuntu builds with the new options on, and `ZARR` and `ADIOS2` join `NCZARR`
-in it as their lanes land. Main has separate NCZarr and ADIOS2 jobs today,
-which differs from that text. **Open, for Cheng:** whether the split stays.
-The row that enables `ZARR` adds xarray and
+for the six-panel runs. **Decided (Cheng, 2026-12-31,
+[CANOE-258](https://fridica.atlassian.net/browse/CANOE-258)):** CI has one job
+per output library, so that a failure points at one library. This replaces the
+one-job sentence in the
+[CANOE-120](https://fridica.atlassian.net/browse/CANOE-120) ruling. Lane 3 adds
+its own Zarr job on Ubuntu, beside the NCZarr and ADIOS2 jobs on main.
+The Zarr job turns `ZARR` on and adds xarray and
 pinned versions of zarr-python, numcodecs and libzstd. Its gate is ruled in
 [CANOE-107][q1]: the shard files are byte-identical to those zarr-python 3
-writes for the same data. Only that row pins the versions, as one tested set:
+writes for the same data. Only that job pins the versions, as one tested set:
 zarr-python 3.1.6, numcodecs 0.16.6 and libzstd 1.5.6 today. A bump is one
 deliberate change to that set. The three compressible cases stay in the gate.
 Outside that job, where another libzstd is linked, the test checks byte
@@ -733,9 +770,9 @@ steps after 10 warm-up steps, with buffered writes and
 `torch.cuda.synchronize()` around the timing. The numbers go in the PR body,
 and a miss goes to Cheng before review. The limit for queued writes, half of
 that NetCDF write at depth 2, is lane 4's.
-**Lane 3 plan:** NetCDF and Zarr are two output streams of one run, each timed
-separately. A deck can carry both, since main makes one writer per `outputs`
-entry, but one `make_outputs` call writes every stream that is due. The timing
+**Proposed, open to objections until noon EST on 2026-12-31:** NetCDF and Zarr
+are two output streams of one run, each timed separately. A deck can carry both,
+since main makes one writer per `outputs` entry, but one `make_outputs` call writes every stream that is due. The timing
 script therefore makes one stream due at a time through `next_time` and times
 one call for each. Lane 5's script times one format per run, so it needs a
 Zarr arm, both entries in one deck and this split. Not tried yet.
