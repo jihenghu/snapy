@@ -419,7 +419,7 @@ Use one shard per block and step, holding the block's interior, with inner
 chunks that divide the block, `[1, 1, nc3, nc2]` by default
 ([CANOE-115][chunk-ruling]). The cubed sphere adds a singleton face axis.
 `shards: block` is the default, and overridden `chunks` must divide the block.
-**Proposed:** a shard shape smaller than the block is refused by name at setup.
+**Decided on 2026-12-31:** a shard shape smaller than the block is refused by name at setup.
 Keep one writer for each chunk by assigning
 each whole shard to one block owner, with no root gather. Proposal for v1 is
 to refuse unsupported keys
@@ -488,7 +488,7 @@ one block per process the step would never be published.
 [Step end and combine](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L481-L488) ·
 [Call count](https://github.com/chengcli/snapy/blob/fe26387dfa28de7fd38cb46c247d9b75a7d7ea93/src/output/writer_core.cpp#L672-L732)
 
-**Proposed, open to objections until noon EST on 2026-12-31:** the final pass
+**Decided on 2026-12-31:** the final pass
 publishes no `zarr` step, as gridded outputs write nothing in it today, and the
 PR text says so. This needs no extra code: the guard commit for #430 lets an
 output type opt in to that pass, and the default is off.
@@ -561,7 +561,7 @@ Restart files can therefore differ from main in `next_time`, and resumed runs ca
 write fewer files. The PR text says so, and tests cover both cases.
 [Saved schedule](https://github.com/jihenghu/snapy/blob/229dc9b17a27a063565eb7adda82f04d6907fa52/src/output/restart.cpp#L100-L127)
 
-**Proposed:** also refuse by name a deck that lists a
+**Decided on 2026-12-31:** also refuse by name a deck that lists a
 restart output before a `zarr` output or a lane 6 multiscale output. In that
 order the restart file counts the step before the store publishes it, so a
 crash in between leaves the store one step behind.
@@ -584,13 +584,13 @@ the root requires a time array with at least `n` steps and
 ahead of the restored counter is truncated to it, a store behind it is an
 error naming the stream and both counts, and the docs state that
 reordered output entries are not detected. The counter is restored by
-position, so the time check catches only some reorders. **Proposed, open to
-objections until noon EST on 2026-12-31:** a resumed write at a time equal to
+position, so the time check catches only some reorders. **Decided on
+2026-12-31:** a resumed write at a time equal to
 `time[n-1]` is refused by name, so the check becomes `time[n-1] <` the write
 time. The changed due times above land first, in the same PR, because on main a
-`dt: 0` output writes the restored time again. **Proposed order:**
+`dt: 0` output writes the restored time again. **Order, decided on 2026-12-31:**
 the truncation shrinks `time` first, and only then are retried shards replaced
-whole, the first step's through the staging step below. **Proposed:** adding a `zarr` output before the
+whole, the first step's through the staging step below. **Decided on 2026-12-31:** adding a `zarr` output before the
 restart output in a resumed run stays an error when the counter it takes over
 is ahead of its store. The message names the position-based output counter as
 a possible cause. [Restart dump][restart-dump] ·
@@ -649,7 +649,7 @@ also publishes the steps it waited for. A rank whose queued write failed still
 enters the rendezvous and reports the failure there. With the queue on, a held
 error belongs to its step, not to the stream.
 
-**Proposed first step.** On a stream's first step in a run, each rank writes
+**First step, decided on 2026-12-31.** On a stream's first step in a run, each rank writes
 its shards to a staging directory beside the store, on the same filesystem.
 They include the lon/lat chunks of its blocks. An error in writing them is
 shared like any other write error.
@@ -667,8 +667,7 @@ In the publish call the root then:
 
 The root removes the renamed copy only after the first step is published. If
 the run fails before that, the copy stays and the error names its path. The
-path is also logged at the rename, since a killed run raises no error. This
-order is open to objections until noon EST on 2026-12-31.
+path is also logged at the rename, since a killed run raises no error.
 
 Steps 2 and 3 are the same for fresh runs and restarts. Create or truncate,
 move, and publish are separate helpers that accept several levels, so that
@@ -679,15 +678,15 @@ straight into the store.
 A store shorter than the restart file expects remains an error. None of this
 is built or tested in SNAPy.
 
-**Proposed all-fill rule, open to objections until noon EST on 2026-12-31.**
+**All-fill rule, decided on 2026-12-31.**
 SNAPy always writes full shards and also
 stores all-fill inner chunks, so that NaN bits are kept. The port must change
 the prototype encoder, which skips all-fill chunks today. zarr-python leaves
 such chunks out by default, so the byte comparison ruled in [CANOE-107][q1]
 would use a zarr-python reference configured to store them too (see the gates
-below). The ruling does not name that setting, so it is part of this proposal.
+below). The ruling does not name that setting, so it is part of this rule.
 
-**Proposed.** No old shard may become visible again after a resume. Shrinking the metadata
+**Decided on 2026-12-31.** No old shard may become visible again after a resume. Shrinking the metadata
 leaves old shards on disk, so each retried shard is replaced whole before
 `time` grows over it. This works because a field shard holds exactly one step;
 a `shards` or `chunks` override that spans several steps is refused by name.
@@ -732,8 +731,7 @@ Outside that job, where another libzstd is linked, the test checks byte
 identity of everything except the zstd payloads and decoded identity of each
 frame, and prints both versions. The pin puts no constraint on the libzstd that
 a user build links. [CANOE-127](https://fridica.atlassian.net/browse/CANOE-127)
-**Proposed reading of that ruling, open to objections until noon EST on
-2026-12-31:** payloads of another length also change the shard index, so outside
+**Reading of that ruling, decided on 2026-12-31:** payloads of another length also change the shard index, so outside
 the gate job the index is checked for consistency instead of byte identity:
 
 - its checksum is valid, and its offsets and lengths describe exactly the
@@ -749,8 +747,7 @@ the gate job the index is checked for consistency instead of byte identity:
 Everything that is neither a zstd payload nor a shard index is still compared
 byte for byte: metadata files, uncompressed arrays and `time`.
 
-**Proposed,
-open to objections until noon EST on 2026-12-31:** so that full shards can meet that gate, the CI reference is
+**Decided on 2026-12-31:** so that full shards can meet that gate, the CI reference is
 configured to store all-fill chunks too. It sets `zarr.config.set({"array.write_empty_chunks": True})`
 globally. The setting is not recorded in `zarr.json`, and in 3.1.6
 `open_array(config=...)` on an existing array silently ignores it. Zoey
@@ -770,7 +767,7 @@ steps after 10 warm-up steps, with buffered writes and
 `torch.cuda.synchronize()` around the timing. The numbers go in the PR body,
 and a miss goes to Cheng before review. The limit for queued writes, half of
 that NetCDF write at depth 2, is lane 4's.
-**Proposed, open to objections until noon EST on 2026-12-31:** NetCDF and Zarr
+**Decided on 2026-12-31:** NetCDF and Zarr
 are two output streams of one run, each timed separately. A deck can carry both,
 since main makes one writer per `outputs` entry, but one `make_outputs` call writes every stream that is due. The timing
 script therefore makes one stream due at a time through `next_time` and times
