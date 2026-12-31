@@ -76,7 +76,7 @@ def main():
         return a[interior].squeeze(0).T.contiguous().numpy()
 
     for target in sorted({0.0, args.end, *np.arange(1500.0, args.end, 1500.0)}):
-        while time < target:
+        while time < target and not block.stop_requested():
             dt = min(block.max_time_step(fields), target - time)
             if not math.isfinite(dt) or dt <= 0:
                 raise RuntimeError(f"invalid time step at {time} s")
@@ -91,6 +91,9 @@ def main():
             time += dt
             steps += 1
             block.inc_cycle()
+        if time < target:  # stopped by a signal (#510): no output for a target not reached
+            print(f"stopped by a signal at t={time:g} s after {steps} steps", flush=True)
+            break
         block.make_outputs(fields, time)
         state = fields["hydro_w"]
         np.savez_compressed(
@@ -112,6 +115,9 @@ def main():
             f"max |w|={np.max(np.abs(host(state[snapy.kIV1]))):.7g} m/s",
             flush=True,
         )
+        if block.stop_requested():  # the target was reached in the step the signal landed in
+            print(f"stopped by a signal at t={time:g} s after {steps} steps", flush=True)
+            break
     block.finalize(fields, time)
 
 

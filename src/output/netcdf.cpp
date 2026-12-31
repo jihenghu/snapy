@@ -15,57 +15,13 @@
 #include <snap/mesh/meshblock.hpp>
 #include <snap/utils/log.hpp>
 
+#include "netcdf_check.hpp"
 #include "output_utils.hpp"
 #include "writer_core.hpp"
-
-#ifdef NETCDFOUTPUT
-#include <netcdf.h>
-#endif
 
 namespace snap {
 #ifdef NETCDFOUTPUT
 namespace {
-
-// Every netCDF-C call of this writer goes through here: a failed call throws,
-// naming the call, where it failed (`where`, only built on failure) and the
-// netCDF reason, instead of leaving a corrupt file behind a clean exit (#429).
-#define SNAP_NETCDF_CHECK(call, where)                                        \
-  do {                                                                        \
-    int status__ = (call);                                                    \
-    if (status__ != NC_NOERR) {                                               \
-      throw std::runtime_error(std::string(#call) + " failed on " + (where) + \
-                               ": " + nc_strerror(status__));                 \
-    }                                                                         \
-  } while (false)
-
-// "<file>" and, for a variable, ", variable '<name>'": the place of a failure
-std::string nc_where(int f, int v) {
-  std::string where = "netcdf id " + std::to_string(f);
-  size_t len = 0;
-  if (nc_inq_path(f, &len, nullptr) == NC_NOERR) {
-    std::vector<char> path(len + 1, '\0');
-    if (nc_inq_path(f, nullptr, path.data()) == NC_NOERR) where = path.data();
-  }
-  char name[NC_MAX_NAME + 1];
-  if (v == NC_GLOBAL) return where + ", global attributes";
-  if (nc_inq_varname(f, v, name) == NC_NOERR)
-    return where + ", variable '" + name + "'";
-  return where + ", variable id " + std::to_string(v);
-}
-
-void put_text(int f, int v, char const* key, std::string const& text) {
-  SNAP_NETCDF_CHECK(nc_put_att_text(f, v, key, text.size(), text.c_str()),
-                    nc_where(f, v) + ", attribute '" + key + "'");
-}
-
-// closes the file when a failed call throws, so the error does not leak it
-struct OpenFile {
-  int id = -1;
-  ~OpenFile() {
-    if (id >= 0) nc_close(id);
-  }
-  int release() { return std::exchange(id, -1); }
-};
 
 // NC_FLOAT keeps ~7 significant digits: a relative change below ~1e-7 in a
 // field, or a time step below ~1e-7 * t, does not show in the file.
@@ -100,9 +56,10 @@ struct Values {
 // The netcdf sink, or with `zarr` the nczarr sink (lane 2, CANOE-118..120):
 // the same file, written as a Zarr v2 store through netCDF-C's NCZarr layer,
 // one store per block (never combined), `time` of fixed length 1 (NCZarr in
-// netCDF-C 4.8 has no unlimited dimension), uncompressed, and every field
-// chunked as one full x1 column over a horizontal tile of at most 256 x 256
-// (CANOE-115); the block's owner writes every chunk of its store.
+// netCDF-C 4.8 has no unlimited dimension) and always float64 (#503),
+// uncompressed, and every field chunked as one full x1 column over a
+// horizontal tile of at most 256 x 256 (CANOE-115); the block's owner writes
+// every chunk of its store.
 class NetcdfSink : public Sink {
  public:
   explicit NetcdfSink(bool zarr = false) : zarr_(zarr) {}
@@ -169,9 +126,11 @@ void NetcdfSink::write(WriteContext const& ctx, Frame const& fr,
 
   Values val{stream_is_double(op)};
   const nc_type nctype = val.dbl ? NC_DOUBLE : NC_FLOAT;
+  Values tval{zarr_ || val.dbl};  // a netcdf file's time follows the stream
   int ivt = -1, ivx[3] = {-1, -1, -1}, ivxf[3] = {-1, -1, -1};
-  SNAP_NETCDF_CHECK(nc_def_var(ifile, "time", nctype, 1, &idt, &ivt),
-                    fname + ", variable 'time'");
+  SNAP_NETCDF_CHECK(
+      nc_def_var(ifile, "time", tval.dbl ? NC_DOUBLE : NC_FLOAT, 1, &idt, &ivt),
+      fname + ", variable 'time'");
   put_text(ifile, ivt, "axis", "T");
   put_text(ifile, ivt, "units", "s");
   put_text(ifile, ivt, "long_name", "time");
@@ -276,7 +235,7 @@ void NetcdfSink::write(WriteContext const& ctx, Frame const& fr,
   SNAP_NETCDF_CHECK(nc_enddef(ifile), fname);
 
   size_t start[4] = {0, 0, 0, 0}, one = 1;
-  val.put(ifile, ivt, torch::tensor({time}, torch::kFloat64), start, &one);
+  tval.put(ifile, ivt, torch::tensor({time}, torch::kFloat64), start, &one);
 
   // coordinates: the cells (or the selected ones) and their faces; x2 and x3
   // of a cubed-sphere panel shift by its place in the 3 x 2 layout

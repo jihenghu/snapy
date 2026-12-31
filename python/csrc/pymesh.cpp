@@ -292,6 +292,13 @@ FP32 updates, without the water-pair conservation (R2-5).)doc")
            py::overload_cast<snap::Variables&, bool>(
                &snap::MeshBlockImpl::check_redo),
            py::arg("vars"), py::arg("refresh_primitives") = true)
+      .def("stop", &snap::MeshBlockImpl::stop, py::arg("cycle"),
+           py::arg("time"),
+           R"doc(The driver's loop condition: the integrator's cycle and time
+limits, or a stop signal seen by check_redo (#510).)doc")
+      .def("stop_requested", &snap::MeshBlockImpl::stop_requested,
+           R"doc(Whether check_redo saw a stop signal (#510). A method, not a
+property: torch.nn.cpp.ModuleWrapper copies attributes once at wrap time.)doc")
       .def("execution_report", &snap::MeshBlockImpl::execution_report)
       .def(
           "execution_capability",
@@ -389,6 +396,13 @@ last-stage op, before the axial closure, as on a bare block.)doc")
            py::overload_cast<snap::MeshVariables&, bool>(
                &snap::MeshImpl::check_redo),
            py::arg("vars"), py::arg("refresh_primitives") = true)
+      .def("stop", &snap::MeshImpl::stop, py::arg("cycle"), py::arg("time"),
+           R"doc(The driver's loop condition: the integrator's cycle and time
+limits, or a stop signal seen by check_redo (#510).)doc")
+      .def("stop_requested", &snap::MeshImpl::stop_requested,
+           R"doc(Whether check_redo saw a stop signal on any block (#510). A
+method, not a property: torch.nn.cpp.ModuleWrapper copies attributes once at
+wrap time.)doc")
       .def("set_cycle", &snap::MeshImpl::set_cycle, py::arg("cycle"))
       .def("execution_report", &snap::MeshImpl::execution_report)
       .def("finalize", &snap::MeshImpl::finalize, py::arg("vars"),
